@@ -2,10 +2,15 @@ class_name BotoData
 extends ChefeData
 ## Números do Boto cor-de-rosa. Os marcados "GDD" vêm do GDD; os "v1.0" foram
 ## fechados como valores oficiais da versão 1.0 (GDD, Q16) e podem mudar depois do teste.
-## Nome, vida (GDD: 2000), pausa entre ataques (GDD: 2 s), contato, fases e combos ficam em ChefeData
+## Nome, vida (GDD: 2000; agora 1200 no Normal e 1600 no Expert, como a Mula), pausa entre ataques (GDD: 2 s), contato, fases e combos ficam em ChefeData
 ## e estão preenchidos no boto.tres.
 ## Avisos: o Eduardo pediu mais tempo para desviar, então subiram (o valor antigo fica anotado).
 ## Ataques (nomes usados nas fases): jato, beijos, chapeu, salto.
+
+@export_group("Normal")
+## Tempo a mais no aviso do jato, do salto por cima e do rasante, só no Normal (s). Pedido do
+## Eduardo ("um tempinho a mais antes dele fazer"); no Expert ficam os avisos de baixo.
+@export_range(0.0, 2.0, 0.05, "suffix:s") var aviso_extra_normal: float = 0.3
 
 @export_group("Jato de água")
 ## Aviso antes do jato: incha e puxa água para o bico (s). GDD: 0,9 (era 0,7).
@@ -15,8 +20,10 @@ extends ChefeData
 ## Quanto tempo o jato baixo fica ligado (s). Mais curto, porque pular por cima pede tempo
 ## certo: o Curupira fica acima de 60 px por ~0,67 s num pulo. v1.0: 0,35.
 @export_range(0.1, 3.0, 0.05, "suffix:s") var duracao_jato_baixo: float = 0.35
-## Chance de o jato vir baixo (pula-se) em vez de alto (abaixa-se). v1.0: 0,5.
+## Chance de o jato vir baixo (pula-se) em vez de alto (abaixa-se), no Expert. v1.0: 0,5.
 @export_range(0.0, 1.0, 0.05) var chance_jato_baixo: float = 0.5
+## A mesma chance no Normal. Pedido do Eduardo: no Normal o jato vem sempre alto (abaixa-se): 0.
+@export_range(0.0, 1.0, 0.05) var chance_jato_baixo_normal: float = 0.0
 ## Altura do meio do jato acima da areia (px). O jato tem 28 px de espessura.
 ## Alto: acerta o Curupira em pé (172 px de altura) e passa 30 px por cima dele agachado
 ## (86 px). Antes ficava a ~200 px e passava por cima do Curupira em pé. v1.0: 130.
@@ -70,8 +77,8 @@ extends ChefeData
 ## v1.0: 0,8 (era 0,6).
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_chapeu: float = 0.8
 ## No começo do aviso, o Boto afunda (ou sobe) até a nadadeira ficar na altura da ida, e o
-## chapéu sai reto dela. Tempo desse ajuste (s), dentro do aviso; o mesmo tempo para voltar à
-## linha d'água depois de jogar. v1.0: 0,3.
+## chapéu sai reto dela. Tempo desse ajuste (s), dentro do aviso; o mesmo tempo para ir até a
+## altura da volta depois de jogar (a nadadeira espera o chapéu ali). v1.0: 0,3.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var ajuste_chapeu: float = 0.3
 ## Tempo da ida e da volta (s). v1.0: 0,9 e 0,9.
 @export_range(0.2, 3.0, 0.05, "suffix:s") var duracao_ida_chapeu: float = 0.9
@@ -82,8 +89,10 @@ extends ChefeData
 ## abaixa-se. Antes a volta passava a 220, por cima do Curupira em pé. v1.0: 140.
 @export var altura_baixa_chapeu: float = 40.0
 @export var altura_alta_chapeu: float = 140.0
-## Chance de inverter a ordem: vai alto (abaixa-se) e volta baixo (pula-se). v1.0: 0,5.
+## Chance de inverter a ordem: vai alto (abaixa-se) e volta baixo (pula-se), no Expert. v1.0: 0,5.
 @export_range(0.0, 1.0, 0.05) var chance_chapeu_invertido: float = 0.5
+## A mesma chance no Normal. Pedido do Eduardo: no Normal vai sempre baixo e volta alto: 0.
+@export_range(0.0, 1.0, 0.05) var chance_chapeu_invertido_normal: float = 0.0
 ## Onde o chapéu vira, medido da parede do outro lado (px). v1.0: 160.
 @export var margem_chapeu: float = 160.0
 ## Golpes do chapéu. v1.0: 1.

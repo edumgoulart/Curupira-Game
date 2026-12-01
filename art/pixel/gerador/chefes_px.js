@@ -1392,12 +1392,16 @@ const BOTO_ESTADOS = {
     }
   },
   chapeu: {
-    dur: 2.9, nome: 'Chapéu bumerangue', fase: 2, dica: 'olhar a altura da nadadeira: baixa, pular; alta, abaixar',
-    desc: 'Tira o chapéu da cabeça com a nadadeira, puxa o braço para trás e segura, na altura em que vai jogar. No jogo ele afunda ou sobe antes, para a nadadeira ficar na altura da ida. Arremessa: o chapéu vai reto até o outro lado e volta na outra altura, girando. Sem chapéu, o espiráculo espirra água.',
+    dur: 3.0, nome: 'Chapéu bumerangue', fase: 2, dica: 'olhar a altura da nadadeira: baixa, pular; alta, abaixar',
+    desc: 'Tira o chapéu da cabeça com a nadadeira, puxa o braço para trás e segura, na altura em que vai jogar. No jogo ele afunda ou sobe antes, para a nadadeira ficar na altura da ida. Arremessa: o chapéu vai reto até o outro lado e volta na outra altura, girando. Ele estica a nadadeira para a frente, na altura da volta (no jogo, afunda ou sobe para isso), pega o chapéu ali e põe na cabeça. Sem chapéu, o espiráculo espirra água.',
     quadro(s, t) {
       const R = botoBase(t), base = R.finP;
-      // a mesma altura atrás (segurando) e na frente (soltando), já contando a inclinação do corpo
-      const CAB = pt(-4, -72), ALTO = pt(-2, -80), TRAS = pt(15, -46), FRENTE = pt(-32, -50);
+      // a mesma altura atrás (segurando), na frente (soltando) e esperando a volta (pegando), já
+      // contando a inclinação do corpo: o jogo só sobe ou afunda o Boto para a altura certa. A
+      // nadadeira espera abaixo do bico (na altura dele parecia um bico a mais)
+      const CAB = pt(-4, -72), ALTO = pt(-2, -80), TRAS = pt(15, -46), FRENTE = pt(-32, -50), ESPERA = pt(-27, -38);
+      // parado (sem balançar) enquanto espera e pega, para o chapéu chegar certinho na nadadeira
+      const firme = k => { R.y *= 1 - k; R.inc *= 1 - k; };
       if (s < 0.75) {
         // pega o chapéu na cabeça, tira (de galã, inclinando a aba) e puxa o braço para trás
         const pega = suave(trecho(s, 0, 0.2)), tira = suave(trecho(s, 0.2, 0.32)), arma = suave(trecho(s, 0.32, 0.55));
@@ -1412,22 +1416,37 @@ const BOTO_ESTADOS = {
         R.finP = lerp(TRAS, FRENTE, u); R.finP.y -= 4 * Math.sin(u * Math.PI);
         R.chapeu.mao = true; R.chapeu.ang = 0;
         R.inc = mix(-8, 10, u); R.olho = 'bravo';
+      } else if (s < 2.4) {
+        // soltou: o braço acompanha o arremesso e para esticado na frente, esperando a volta
+        const volta = suave(trecho(s, 0.95, 1.25));
+        R.chapeu.solto = true;
+        R.finP = lerp(FRENTE, ESPERA, volta); R.finP.y += 3 * Math.sin(volta * Math.PI);
+        R.inc = 10 * (1 - volta); firme(1);
+        R.olho = s < 1.25 ? 'bravo' : 'galante';
       } else {
-        const solta = suave(trecho(s, 0.95, 1.25));
-        R.chapeu.solto = s < 2.58;
-        R.finP = lerp(FRENTE, base, solta); R.inc = 10 * (1 - solta); R.olho = s < 2.5 ? 'bravo' : 'galante';
-        if (s > 2.4) R.finP = lerp(R.finP, pt(-10, -74), suave(trecho(s, 2.4, 2.55)));
+        // pega na altura da volta (o chapéu bate e empurra a nadadeira), leva por cima da cabeça,
+        // põe o chapéu e baixa o braço
+        const bate = Math.sin(trecho(s, 2.4, 2.48) * Math.PI), sobe = suave(trecho(s, 2.48, 2.66));
+        const poe = suave(trecho(s, 2.66, 2.76)), baixa = suave(trecho(s, 2.76, 2.95));
+        // sobe em curva, pela frente do rosto, até em cima da cabeça
+        const subindo = soma(lerp(soma(ESPERA, pt(2 * bate, 0)), ALTO, sobe), pt(-8 * Math.sin(sobe * Math.PI), 0));
+        R.finP = s < 2.66 ? subindo : s < 2.76 ? lerp(ALTO, CAB, poe) : lerp(CAB, base, baixa);
+        R.chapeu.mao = s < 2.72;
+        R.chapeu.ang = s < 2.66 ? -20 * sobe : -20 * (1 - poe);
+        if (!R.chapeu.mao) { R.chapeu.dy = -2 * (1 - suave(trecho(s, 2.72, 2.82))); R.chapeu.ang = -8 - 6 * (1 - baixa); }
+        firme(1 - baixa);
+        R.olho = s > 2.72 ? 'feliz' : 'galante';
       }
       return {
         R, depois(cam, info) {
-          const u = trecho(s, 0.95, 2.5);
+          const u = trecho(s, 0.95, 2.4);
           if (u > 0 && u < 1) {
-            // ida reta na altura em que saiu da nadadeira, curva na parede e volta na outra altura
+            // ida reta na altura em que saiu da nadadeira, curva na parede e volta na outra altura,
+            // reto até a nadadeira esticada (na galeria a volta é na altura dela)
             const ida = u < 0.5, v = ida ? u / 0.5 : (u - 0.5) / 0.5;
-            const x0 = R.X - 34, yIda = AGUA_Y - 44, yVolta = CHAO_PX - 10;
-            const x = ida ? mix(x0, 30, sai(v)) : mix(30, info.topo.x, v * v);
-            let y = ida ? yIda : mix(yIda, yVolta, sai(Math.min(1, v * 3)));
-            if (!ida && v > 0.7) y = mix(yVolta, info.topo.y, (v - 0.7) / 0.3);
+            const x0 = R.X - 34, yIda = AGUA_Y - 44, yVolta = info.fin.y;
+            const x = ida ? mix(x0, 30, sai(v)) : mix(30, info.fin.x, v * v);
+            const y = ida ? yIda : mix(yIda, yVolta, sai(Math.min(1, v * 3)));
             chapeuPx(cam, x, y, t * 1400, t);
           }
         }

@@ -4,7 +4,9 @@ extends Hitbox
 ## parede do outro lado, e volta na outra altura até ele, girando. Layer enemy_hitbox; mask player.
 ## O Boto sorteia a ordem (baixa e alta, ou alta e baixa) e solta o chapéu já na altura da ida.
 ## Desvia-se pulando a baixa e abaixando na alta.
-## Quem lança chama lancar(); o Boto espera o sinal "voltou" para pegar o chapéu.
+## Quem lança chama lancar(). Na volta ele vem reto até a ponta da nadadeira do Boto (ponto
+## "nadadeira"), que espera esticada na altura da volta; ao chegar avisa ("voltou") e some, e o
+## Boto pega (pega_chapeu).
 
 signal voltou
 
@@ -18,7 +20,7 @@ var _tempo: float = 0.0
 
 
 ## saida: de onde sai (a nadadeira). virada: onde ele vira (perto da parede, na altura da ida).
-## chegada: o node que ele procura na volta (o Boto). altura_volta: quanto acima do chão volta.
+## chegada: o node que ele procura na volta (o Boto, pela nadadeira). altura_volta: quanto acima do chão volta.
 func lancar(saida: Vector2, virada: Vector2, chegada: Node2D, altura_volta: float, duracao_ida: float, duracao_volta: float) -> void:
 	_saida = saida
 	_virada = virada
@@ -43,9 +45,11 @@ func _physics_process(delta: float) -> void:
 		var y: float = lerpf(_saida.y, _virada.y, clampf(u * 3.0, 0.0, 1.0))
 		global_position = Vector2(x, y)
 		return
-	# Volta: vai para a outra altura e vem até o Boto.
+	# Volta: vai para a outra altura e vem reto até a nadadeira do Boto.
 	var v: float = clampf((_tempo - _duracao_ida) / _duracao_volta, 0.0, 1.0)
-	var destino: Vector2 = _chegada.global_position if is_instance_valid(_chegada) else _saida
+	var destino: Vector2 = _saida
+	if is_instance_valid(_chegada):
+		destino = _chegada.call("ponto", "nadadeira") if _chegada.has_method("ponto") else _chegada.global_position
 	var alto: float = _virada.y - _altura_volta
 	var y_volta: float = lerpf(_virada.y, alto, clampf(v * 3.0, 0.0, 1.0))
 	if v > 0.7:

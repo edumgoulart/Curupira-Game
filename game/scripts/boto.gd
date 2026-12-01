@@ -5,7 +5,7 @@ extends Chefe
 ##
 ## Cada ataque, na ordem em que acontece:
 ##   jato    — sorteia a altura: alto (acerta o Curupira em pé; abaixa-se) ou baixo (rente à
-##             areia; pula-se). No aviso, afunda (ou sobe) na água até o bico ficar nessa
+##             areia; pula-se). No Normal, sempre alto. No aviso, afunda (ou sobe) na água até o bico ficar nessa
 ##             altura, incha puxando água, e a água começa a sair do bico, fina, crescendo.
 ##             Então o jato sai reto da boca até a outra margem. Volta para a linha d'água no
 ##             fim do jato e fica parado (janela);
@@ -13,16 +13,19 @@ extends Chefe
 ##             (aviso) e manda N corações que perseguem o Curupira ondulando; um
 ##             tiro estoura cada um. O que encosta, além do golpe, encanta: puxa o Curupira
 ##             para o lado do Boto por um tempo (CoracaoBoto, curupira.gd);
-##   chapeu  — sorteia a ordem: vai baixo e volta alto, ou vai alto e volta baixo. No aviso,
-##             tira o chapéu da cabeça, puxa o braço para trás e segura; ao mesmo tempo afunda
-##             (ou sobe) até a nadadeira ficar na altura da ida. Quem mostra a altura é ele, sem
-##             marca na tela. Arremessa: o chapéu sai da nadadeira e vai reto; ele volta para a
-##             linha d'água e pega o chapéu de volta;
+##   chapeu  — sorteia a ordem: vai baixo e volta alto, ou vai alto e volta baixo (no Normal,
+##             sempre baixo e alto). No aviso, tira o chapéu da cabeça, puxa o braço para trás e
+##             segura; ao mesmo tempo afunda até a nadadeira ficar na altura da ida. Quem mostra a
+##             altura é ele, sem marca na tela. Arremessa: o chapéu sai da nadadeira e vai reto.
+##             Enquanto ele vai, o Boto estica a nadadeira para a frente e sobe (ou afunda) até
+##             ela ficar na altura da volta; o chapéu volta reto até a nadadeira, ele pega ali,
+##             põe na cabeça e volta para a linha d'água;
 ##   salto   — sorteia a forma. Por cima: toma ar e afunda inteiro; a água estufa e borbulha
 ##             em cima dele (aviso). Então sai lá de baixo num arco alto até o outro lado,
 ##             soltando bolhas que descem balançando. Rasante: deita na diagonal e afunda até só
 ##             a cabeça ficar de fora, batendo a cauda (aviso), e salta baixo e reto, deitado, na
 ##             altura do peito do Curupira (abaixa-se ou dá dash).
+## No Normal, o aviso do jato e dos saltos dura aviso_extra_normal a mais.
 ## Sem brilho de aviso (os outros chefes ficam coloridos): o azul pintava a água dele. O aviso é a
 ## pose.
 ## Encadeado (primeiro de um combo): o jato pula a parada do fim.
@@ -120,19 +123,21 @@ func _efeitos_da_transicao() -> void:
 
 
 func _jato(encadeado: bool) -> void:
-	# Alto (abaixa-se) ou baixo (pula-se). Quem mostra a altura é o próprio Boto: ele afunda
-	# (ou sobe) até o bico ficar nela, e o jato sai reto.
-	var baixo: bool = _sorteio.randf() < _d.chance_jato_baixo
+	# Alto (abaixa-se) ou baixo (pula-se); no Normal, sempre alto. Quem mostra a altura é o
+	# próprio Boto: ele afunda (ou sobe) até o bico ficar nela, e o jato sai reto.
+	var baixo: bool = _sorteio.randf() < (_d.chance_jato_baixo if _expert() else _d.chance_jato_baixo_normal)
 	var altura: float = _d.altura_jato_baixo if baixo else _d.altura_jato_alto
 	var duracao: float = _d.duracao_jato_baixo if baixo else _d.duracao_jato
 	var y_jato: float = _chao_da_arena() - altura
-	# O aviso (aviso_jato) se divide em: ajuste da altura, espera e a água crescendo no bico.
-	var ajuste: float = minf(_d.ajuste_jato, _d.aviso_jato)
-	var crescida: float = minf(_d.crescida_jato, _d.aviso_jato - ajuste)
+	# O aviso (aviso_jato) se divide em: ajuste da altura, espera e a água crescendo no bico. O
+	# tempo a mais do Normal fica na espera.
+	var aviso: float = _d.aviso_jato + _aviso_extra()
+	var ajuste: float = minf(_d.ajuste_jato, aviso)
+	var crescida: float = minf(_d.crescida_jato, aviso - ajuste)
 	reiniciar(&"aviso_jato")
 	if not await _ir_para_altura(_y_para_ponto_em(y_jato, &"jato", "bico"), ajuste):
 		return
-	if not await esperar(_d.aviso_jato - ajuste - crescida):
+	if not await esperar(aviso - ajuste - crescida):
 		return
 	if not await _crescer_jato(crescida):
 		return
@@ -237,14 +242,16 @@ func _beijos() -> void:
 
 
 func _chapeu() -> void:
-	# Ordem normal: vai baixo (pula-se) e volta alto (abaixa-se). Invertida: o contrário.
-	var invertido: bool = _sorteio.randf() < _d.chance_chapeu_invertido
+	# Ordem normal: vai baixo (pula-se) e volta alto (abaixa-se). Invertida: o contrário. No Normal,
+	# sempre a ordem normal.
+	var invertido: bool = _sorteio.randf() < (_d.chance_chapeu_invertido if _expert() else _d.chance_chapeu_invertido_normal)
 	var altura_ida: float = _d.altura_alta_chapeu if invertido else _d.altura_baixa_chapeu
 	var altura_volta: float = _d.altura_baixa_chapeu if invertido else _d.altura_alta_chapeu
 	var y_ida: float = _chao_da_arena() - altura_ida
+	var y_volta: float = _chao_da_arena() - altura_volta
 	# Quem mostra a altura é o próprio Boto: enquanto tira o chapéu e puxa o braço para trás,
-	# afunda (ida baixa) ou quase não se mexe (ida alta), até a nadadeira, no quadro em que solta
-	# o chapéu (o último do "arremesso"), ficar na altura da ida.
+	# afunda até a nadadeira, no quadro em que solta o chapéu (o último do "arremesso"), ficar na
+	# altura da ida.
 	var soltura: int = sprite.sprite_frames.get_frame_count(&"arremesso") - 1
 	var ajuste: float = minf(_d.ajuste_chapeu, _d.aviso_chapeu)
 	reiniciar(&"aviso_chapeu")
@@ -267,15 +274,36 @@ func _chapeu() -> void:
 	chapeu.dano = _d.golpes_chapeu
 	chapeu.lancar(saida, virada, self, altura_volta - altura_ida, _d.duracao_ida_chapeu, _d.duracao_volta_chapeu)
 	lancar_na_cena(chapeu)
-	# Volta para a linha d'água enquanto o chapéu vai, e espera ele voltar.
-	tocar(&"fim_arremesso")
-	var subida: float = minf(_d.ajuste_chapeu, _d.duracao_ida_chapeu)
-	if not await _ir_para_altura(_y_agua, subida):
+	# Enquanto o chapéu vai, estica a nadadeira para a frente e sobe (ou afunda) até ela ficar na
+	# altura da volta: o chapéu volta reto até ela.
+	reiniciar(&"fim_arremesso")
+	var ida: float = minf(_d.ajuste_chapeu, _d.duracao_ida_chapeu)
+	if not await _ir_para_altura(_y_para_ponto_em(y_volta, &"sem_chapeu", "nadadeira"), ida):
 		return
 	tocar(&"sem_chapeu")
-	if not await esperar(_d.duracao_ida_chapeu + _d.duracao_volta_chapeu - subida):
+	# Espera o chapéu chegar na nadadeira (ele avisa e some), com um limite se algo der errado.
+	var limite: float = _d.duracao_ida_chapeu + _d.duracao_volta_chapeu + 1.0
+	while is_instance_valid(chapeu) and limite > 0.0:
+		limite -= await passo()
+		if derrotado:
+			return
+	# Pega ali, põe na cabeça e volta para a linha d'água enquanto ajeita o chapéu.
+	reiniciar(&"pega_chapeu")
+	var pega: float = FolhaSprites.duracao(sprite, animacao(&"pega_chapeu"))
+	if not await esperar(pega * 0.5):
 		return
-	await tocar_e_esperar(&"pega_chapeu")
+	if not await _ir_para_altura(_y_agua, pega * 0.5):
+		return
+	tocar(&"idle")
+
+
+func _expert() -> bool:
+	return GameState.dificuldade == GameState.Dificuldade.EXPERT
+
+
+## Tempo a mais no aviso do jato e dos dois saltos no Normal (s). No Expert, nada.
+func _aviso_extra() -> float:
+	return 0.0 if _expert() else _d.aviso_extra_normal
 
 
 ## O chão da arena: a areia fica 24 px (6 px da arte) acima da linha d'água onde o Boto fica.
@@ -301,7 +329,7 @@ func _salto() -> void:
 	var de: Vector2 = global_position
 	var para: Vector2 = destino.global_position
 	var aviso_anim: StringName = &"aviso_rasante" if rasante else &"mergulho"
-	var aviso: float = _d.aviso_rasante if rasante else _d.aviso_salto
+	var aviso: float = (_d.aviso_rasante if rasante else _d.aviso_salto) + _aviso_extra()
 	# O aviso dura o maior entre o .tres e a animação; ele afunda durante a animação.
 	var afundar: float = FolhaSprites.duracao(sprite, aviso_anim)
 	reiniciar(aviso_anim)

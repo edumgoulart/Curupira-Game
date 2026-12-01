@@ -317,6 +317,21 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     a segunda, nos vãos, só começa a brilhar (fraco) quando a primeira começa a cair, e cai 1 s
     depois (`aviso_segunda_onda_expert`). Ver se dá para diferenciar as duas ondas e ler onde
     ficar;
+- **Boto rebalanceado (F6 em `level3`, Normal e Expert)**, pedido do Eduardo, como foi feito com
+  a Mula. Passou no teste das lutas e num teste do chapéu (o chapéu chega certinho na nadadeira
+  nas duas ordens), mas ninguém jogou. Os números estão no `boto.tres` / `boto_data.gd`:
+  - **chapéu refeito:** antes ele voltava para a linha d'água e o chapéu mergulhava no corpo dele.
+    Agora ele tira o chapéu, afunda até a nadadeira ficar na altura da ida e joga; enquanto o
+    chapéu vai, estica a nadadeira para a frente (abaixo do bico) e sobe ou afunda até ela ficar
+    na altura da volta. O chapéu volta reto até a nadadeira, ele pega ali, põe na cabeça e só
+    então volta para a linha d'água (`sem_chapeu` e `pega_chapeu` novas no gerador). Ver se a
+    pega fica natural e se dá para ler a altura da volta pela nadadeira esticada;
+  - **Normal:** o chapéu vai sempre baixo (pular) e volta alto (abaixar), e o jato vem sempre alto
+    (abaixar) (`chance_chapeu_invertido_normal` e `chance_jato_baixo_normal` = 0). O aviso do
+    jato, do salto por cima e do rasante tem 0,3 s a mais (`aviso_extra_normal`). O Expert ficou
+    como estava;
+  - **vida:** 1200 no Normal e 1600 no Expert (`vida_extra_expert` = 400), como a Mula. O GDD e o
+    TDD (já entregues) ainda dizem 2000. O painel do mapa agora mostra "mais vida" no Expert.
 - **Carta de derrota (F6 em `level1..4`, perder de propósito)**, pedido do Eduardo, no estilo do
   Cuphead. Passou no `game/testes/teste_derrota.gd`, mas ninguém jogou. Observar:
   - **refeita** (pedido do Eduardo: "letra muito ruim", "fotos zoadas", "o tamanho dos pixels não
