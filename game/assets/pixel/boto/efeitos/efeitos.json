@@ -1,6 +1,6 @@
 {
- "jato_meio": {
-  "nome": "jato_meio",
+ "jato_meio_azul": {
+  "nome": "jato_meio_azul",
   "fps": 16,
   "loop": true,
   "tamanho": [18, 7],
@@ -8,16 +8,42 @@
   "nota": "emendar lado a lado (18 px); rolar os quadros dá o movimento",
   "quadros": 4
  },
- "jato_ponta": {
-  "nome": "jato_ponta",
+ "jato_ponta_azul": {
+  "nome": "jato_ponta_azul",
   "fps": 12,
   "loop": true,
   "tamanho": [16, 20],
   "centro": [11, 15],
   "quadros": 4
  },
- "bola_agua": {
-  "nome": "bola_agua",
+ "bola_agua_azul": {
+  "nome": "bola_agua_azul",
+  "fps": 8,
+  "loop": false,
+  "tamanho": [12, 12],
+  "centro": [6, 6],
+  "nota": "aviso no bico; cresce durante o aviso",
+  "quadros": 6
+ },
+ "jato_meio_barro": {
+  "nome": "jato_meio_barro",
+  "fps": 16,
+  "loop": true,
+  "tamanho": [18, 7],
+  "centro": [9, 3],
+  "nota": "emendar lado a lado (18 px); rolar os quadros dá o movimento",
+  "quadros": 4
+ },
+ "jato_ponta_barro": {
+  "nome": "jato_ponta_barro",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [16, 20],
+  "centro": [11, 15],
+  "quadros": 4
+ },
+ "bola_agua_barro": {
+  "nome": "bola_agua_barro",
   "fps": 8,
   "loop": false,
   "tamanho": [12, 12],
@@ -121,8 +147,17 @@
   "nota": "centro na linha d'água",
   "quadros": 8
  },
- "jato_crescendo": {
-  "nome": "jato_crescendo",
+ "jato_crescendo_azul": {
+  "nome": "jato_crescendo_azul",
+  "fps": 12,
+  "loop": false,
+  "tamanho": [43, 8],
+  "centro": [41, 4],
+  "nota": "centro no bico; aponta para a esquerda; o código escolhe o quadro pelo tempo do aviso",
+  "quadros": 16
+ },
+ "jato_crescendo_barro": {
+  "nome": "jato_crescendo_barro",
   "fps": 12,
   "loop": false,
   "tamanho": [43, 8],

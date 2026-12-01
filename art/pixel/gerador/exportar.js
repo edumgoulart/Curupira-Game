@@ -184,6 +184,7 @@ function girar90(cam, vezes) {
 function exportarChefe(B, desenhar, ancoraDe, lista, pontosDe) {
   const anims = lista.map(([nome, e, s0, s1, fps, loop, op = {}]) => {
     const n = op.n || Math.max(1, Math.round((s1 - s0) * fps));
+    op.antes?.();
     const quadros = Array.from({ length: n }, (_, k) => {
       const u = loop ? k / n : (n === 1 ? 0 : k / (n - 1));
       const s = op.sFixo ?? mix(s0, s1, u), t = op.sFixo !== undefined ? mix(s0, s1, u) : s;
@@ -193,6 +194,7 @@ function exportarChefe(B, desenhar, ancoraDe, lista, pontosDe) {
       if (op.depois && q.depois) q.depois(cam, info);
       return { cam, pontos: pontosDe(info) };
     });
+    op.fim?.();
     return { nome, quadros, fps, loop, nota: op.nota };
   });
   montarFolha(B.id, ancoraDe, anims);
@@ -274,7 +276,8 @@ function exportarBoto() {
   const ajSalto = R => { aj(R); R.y = 0; };
   exportarChefe(B, (cam, R, t) => botoPx(cam, R, t), pt(X, AGUA_Y), [
     ['idle', 'idle', 0, 2.4, 12, true, { ajuste: aj }],
-    ['aviso_jato', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, nota: 'incha e puxa gotas para o bico' }],
+    ['aviso_jato', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, antes: () => usarAguaBoto('barro'), fim: () => usarAguaBoto(null), nota: 'incha e puxa gotas para o bico (água do Solimões, margem direita)' }],
+    ['aviso_jato_azul', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, antes: () => usarAguaBoto('azul'), fim: () => usarAguaBoto(null), nota: 'igual, com a água do rio Negro (margem esquerda)' }],
     ['jato', 'jato', 0, 0.5, 12, true, { ajuste: aj, sFixo: 1.2, nota: 'boca aberta; o jato sai reto do bico' }],
     ['fim_jato', 'jato', 1.9, 2.4, 12, false, { ajuste: aj }],
     ['aviso_beijos', 'beijos', 0, 0.45, 12, false, { ajuste: aj }],
@@ -295,12 +298,17 @@ function exportarBoto() {
     ['transicao', 'transicao', 0, 2.0, 12, false, { ajuste: ajT, depois: true, nota: 'troca de fase: sobe girando da água, no lugar (a âncora fica na linha d\'água)' }],
     ['dano', 'dano', 0, 0.33, 12, false, { ajuste: ajT, depois: true, nota: 'começa do idle e volta perto dele' }]
   ], info => ({ bico: info.bico, nadadeira: info.fin }));
-  // jato: pedaço do meio (repete na horizontal), boca e ponta
-  efeito('boto', 'jato_meio', [0, 1, 2, 3].map(k => em((c, x, y) => {
-    for (let i = 0; i < 18; i++) { const xx = x - 9 + i; for (let d = -3; d <= 3; d++) c.set(xx, y + d, Math.abs(d) === 3 ? PBO.aguaO : d >= 2 ? PBO.aguaD : PBO.agua); if ((i + k * 2) % 9 < 3) c.set(xx, y - 2 + ((i + k * 2) % 9 === 2 ? 1 : 0), PBO.aguaL); }
-  })), 16, true, [C0.x, C0.y], 'emendar lado a lado (18 px); rolar os quadros dá o movimento');
-  efeito('boto', 'jato_ponta', [0, 0.1, 0.2, 0.3].map(t => em((c, x, y) => { const b = nova(); b.disco(x, y, 4.5, PBO.agua); b.disco(x - 1, y - 1.5, 1.8, PBO.aguaL); c.colar(b.contornar(PBO.aguaO)); for (let i = 0; i < 3; i++) gotaPx(c, x - 4 - i * 3, y - 5 - ((t * 5 + i * 0.3) % 1) * 10); })), 12, true, [C0.x, C0.y]);
-  efeito('boto', 'bola_agua', seq(6, (c, x, y, u) => { const b = nova(); b.disco(x, y, 1 + 5 * u, PBO.agua); b.disco(x - 1, y - 1.5, 2 * u, PBO.aguaL); c.colar(b.contornar(PBO.aguaO)); }), 8, false, [C0.x, C0.y], 'aviso no bico; cresce durante o aviso');
+  // jato: pedaço do meio (repete na horizontal), boca e ponta, e a bola d'água (as bolhas), na cor da
+  // água de cada margem (o código escolhe pelo lado do Boto)
+  for (const cor of Object.keys(AGUA_JATO)) {
+    usarAguaBoto(cor);
+    efeito('boto', 'jato_meio_' + cor, [0, 1, 2, 3].map(k => em((c, x, y) => {
+      for (let i = 0; i < 18; i++) { const xx = x - 9 + i; for (let d = -3; d <= 3; d++) c.set(xx, y + d, Math.abs(d) === 3 ? PBO.aguaO : d >= 2 ? PBO.aguaD : PBO.agua); if ((i + k * 2) % 9 < 3) c.set(xx, y - 2 + ((i + k * 2) % 9 === 2 ? 1 : 0), PBO.aguaL); }
+    })), 16, true, [C0.x, C0.y], 'emendar lado a lado (18 px); rolar os quadros dá o movimento');
+    efeito('boto', 'jato_ponta_' + cor, [0, 0.1, 0.2, 0.3].map(t => em((c, x, y) => { const b = nova(); b.disco(x, y, 4.5, PBO.agua); b.disco(x - 1, y - 1.5, 1.8, PBO.aguaL); c.colar(b.contornar(PBO.aguaO)); for (let i = 0; i < 3; i++) gotaPx(c, x - 4 - i * 3, y - 5 - ((t * 5 + i * 0.3) % 1) * 10); })), 12, true, [C0.x, C0.y]);
+    efeito('boto', 'bola_agua_' + cor, seq(6, (c, x, y, u) => { const b = nova(); b.disco(x, y, 1 + 5 * u, PBO.agua); b.disco(x - 1, y - 1.5, 2 * u, PBO.aguaL); c.colar(b.contornar(PBO.aguaO)); }), 8, false, [C0.x, C0.y], 'aviso no bico; cresce durante o aviso');
+  }
+  usarAguaBoto(null);
   efeito('boto', 'gota', [em((c, x, y) => gotaPx(c, x, y))], 1, false, [C0.x, C0.y]);
   efeito('boto', 'coracao', [0, 0.2].map(t => em((c, x, y) => coracaoPx(c, x, y, t))), 6, true, [C0.x, C0.y]);
   efeito('boto', 'coracao_estoura', seq(4, (c, x, y, u) => coracaoPx(c, x, y, 0, 0.15 + u)), 16, false, [C0.x, C0.y]);
@@ -313,13 +321,17 @@ function exportarBoto() {
     efeito('boto', `agua_respingo_${cor}`, seq(8, (c, x, y, u) => aguaRespingoPx(c, x, y, u, P)), 16, false, [C0.x, C0.y], 'centro na linha d\'água');
   }
   // aviso do jato: JATO_CRESCENDO_NIVEIS tamanhos, duas variantes cada (quadro = nível × 2 + variante)
-  efeito('boto', 'jato_crescendo', Array.from({ length: JATO_CRESCENDO_NIVEIS * 2 }, (_, q) => em((c, x, y) => jatoCrescendoPx(c, x, y, Math.floor(q / 2) / (JATO_CRESCENDO_NIVEIS - 1), q % 2))), 12, false, [C0.x, C0.y], 'centro no bico; aponta para a esquerda; o código escolhe o quadro pelo tempo do aviso');
+  for (const cor of Object.keys(AGUA_JATO)) {
+    usarAguaBoto(cor);
+    efeito('boto', 'jato_crescendo_' + cor, Array.from({ length: JATO_CRESCENDO_NIVEIS * 2 }, (_, q) => em((c, x, y) => jatoCrescendoPx(c, x, y, Math.floor(q / 2) / (JATO_CRESCENDO_NIVEIS - 1), q % 2))), 12, false, [C0.x, C0.y], 'centro no bico; aponta para a esquerda; o código escolhe o quadro pelo tempo do aviso');
+  }
+  usarAguaBoto(null);
 }
 function exportarMaquina() {
   const B = CHEFES_PX.find(b => b.id === 'maquina'), X = 240;
   // a âncora é o ponto do trilho no teto: o braço e a descida já estão no desenho
   const aj = R => { const dx = X - R.X; R.X = X; R.cx += dx; };
-  exportarChefe(B, (cam, R, t) => maquinaPx(cam, R, t), pt(X + 22, MAQ_TETO), [
+  const lista = [
     ['idle', 'idle', 0, 2.4, 12, true, { ajuste: aj }],
     ['aviso_laser', 'laser', 0, 0.4, 12, false, { ajuste: aj, nota: 'a lente abre; a linha de mira é do código' }],
     ['mirando', 'laser', 0, 0.5, 12, true, { ajuste: aj, sFixo: 0.8 }],
@@ -337,7 +349,17 @@ function exportarMaquina() {
     ['derrota', 'derrota', 0, 3.8, 10, false, { ajuste: aj, depois: true, nota: 'nasce um broto da rachadura' }],
     ['transicao', 'transicao', 0, 2.0, 12, false, { ajuste: aj, depois: true, nota: 'troca de fase: treme, abre as abas, a lente brilha e os cabos soltam faíscas' }],
     ['dano', 'dano', 0, 0.33, 12, false, { ajuste: aj, depois: true, nota: 'começa do idle e volta perto dele' }]
-  ], info => ({ lente: info.lente }));
+  ];
+  // estágio 2 (da primeira troca de fase em diante): a mesma lista com o sufixo _2, estragada
+  // (sem o painel, com o fio dando choque e o olho mais vermelho). A derrota já é estragada, e a
+  // transicao_2 é a segunda troca do Expert, que começa estragada.
+  const estragada = R => { aj(R); R.estagio = 2; };
+  for (const [nome, e, s0, s1, fps, loop, op = {}] of lista.slice()) {
+    if (nome === 'derrota') continue;
+    if (nome === 'transicao') lista.push(['transicao_2', 'transicao_2', s0, s1, fps, loop, { ...op, nota: 'segunda troca de fase (Expert): já estragada' }]);
+    else lista.push([nome + '_2', e, s0, s1, fps, loop, { ...op, ajuste: estragada, nota: 'fase 2: estragada' + (op.nota ? '; ' + op.nota : '') }]);
+  }
+  exportarChefe(B, (cam, R, t) => maquinaPx(cam, R, t), pt(X + 22, MAQ_TETO), lista, info => ({ lente: info.lente }));
   efeito('maquina', 'laser_meio', [0, 1, 2, 3].map(k => em((c, x, y) => laserPx(c, pt(x - 8, y), pt(x + 7, y), 2.4, k / 30))), 20, true, [C0.x, C0.y], 'emendar lado a lado (16 px)');
   efeito('maquina', 'laser_impacto', seq(4, (c, x, y, u) => { explosaoPx(c, x, y, u * 0.5, 7, [PMQ.laser, PMQ.laserL, PM.branco], PMQ.laserD); faiscasPx(c, x, y, u, 6, 3); }), 16, true, [C0.x, C0.y]);
   efeito('maquina', 'bomba', [0, 0.1, 0.2, 0.3].map(t => em((c, x, y) => bombaPx(c, x, y, t, true))), 8, true, [C0.x, C0.y], 'em fps 8 pisca devagar; no fim do aviso subir para 16');
@@ -376,8 +398,18 @@ function exportarMapa() {
   ctx.putImageData(im, 0, 0);
 
   // objetos: todos os quadros num atlas só, empilhados em prateleiras
-  const LARG_ATLAS = 2048, lista = [], blocos = [];
+  const LARG_ATLAS = 2048, lista = [], blocos = [], porChave = new Map();
   for (const o of OBJETOS) {
+    // o mesmo desenho (mesma chave) já está no atlas: só aponta para os mesmos quadros
+    const igual = o.chave && porChave.get(o.chave);
+    if (igual) {
+      const item = { nome: o.nome, pos: [o.x, o.y], deslocamento: igual.deslocamento, tamanho: igual.tamanho, quadros: igual.quadros };
+      if (o.mostrar) item.mostrar = o.mostrar;
+      if (o.z !== null) item.z = o.z;
+      if (o.transparente) item.transparente = true;
+      lista.push(item);
+      continue;
+    }
     // n quadros espalhados pelo laço de 2 s (o jogo mostra o quadro q·n/16 do relógio de 16)
     const n = o.animado ? o.quadros : 1;
     const qs = Array.from({ length: n }, (_, k) => objetoQuadro(o, k * LACO_MAPA / n));
@@ -390,6 +422,7 @@ function exportarMapa() {
     if (o.transparente) item.transparente = true;
     qs.forEach(q => blocos.push({ item, tela: q.cam.paraTela(), x0, y0, w, h }));
     lista.push(item);
+    if (o.chave) porChave.set(o.chave, item);
   }
   let px = 0, py = 0, alturaLinha = 0;
   for (const b of blocos.sort((a, c) => c.h - a.h)) {
@@ -411,6 +444,8 @@ function exportarMapa() {
       inicio: v(MAPA_INICIO),
       entradas: Object.fromEntries(Object.entries(ENTRADAS).map(([id, e]) => [id, { centro: v(e.centro), raio: e.raio, volta: v(e.volta) }])),
       portao: { retangulo: PORTAO.retangulo, aviso: v(PORTAO.aviso), raio: PORTAO.raio },
+      // barreiras que bloqueiam além do portão (a ponte alagada do Boto)
+      barreiras: { fase3: { retangulo: BARREIRA_PONTE.retangulo, aviso: v(BARREIRA_PONTE.aviso), raio: BARREIRA_PONTE.raio } },
       conversas: Object.fromEntries(Object.entries(CRIATURAS).map(([id, c]) => [id, { centro: v(c.base), raio: c.raio, mostrar: 'concluiu:' + c.progresso }])),
       objetos: lista
     }

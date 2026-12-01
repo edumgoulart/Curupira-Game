@@ -7,9 +7,6 @@ const SAVE_PATH := "user://save.cfg"
 # Ids de progresso: fase1 = Mula, fase2 = Cuca, fase3 = Boto.
 const FASES := ["fase1", "fase2", "fase3"]
 const BOSS := "boss"
-# Para testar: com true, a Máquina e todos os ataques ficam liberados na seleção, sem
-# precisar vencer as fases. Só vale rodando pelo editor (debug); o jogo exportado ignora.
-const LIBERAR_TUDO_PARA_TESTE := true
 
 ## Dificuldade, escolhida na tela de seleção antes de cada luta (combinado com o Eduardo).
 ## Normal: Mula, Cuca e Boto com 1 fase, Máquina com 2. Expert: 2 fases, Máquina com 3,
@@ -89,8 +86,10 @@ func liberado(fase_que_libera: String) -> bool:
 	return fase_que_libera == "" or concluiu(fase_que_libera) or _liberar_para_teste()
 
 
+## Modo de teste (Opções, só rodando pelo Godot): a Máquina e todos os ataques liberados sem
+## precisar vencer as fases. Desligado, vale só o progresso do save.
 func _liberar_para_teste() -> bool:
-	return LIBERAR_TUDO_PARA_TESTE and OS.is_debug_build()
+	return Configuracoes.modo_teste()
 
 
 ## Guarda a escolha da tela de seleção (só pode trocar antes da fase, GDD).

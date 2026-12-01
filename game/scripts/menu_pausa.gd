@@ -17,6 +17,8 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
+	if _opcoes:
+		return   # as Opções abertas cuidam do Esc / Start
 	if visible:
 		fechar()
 	elif not get_tree().paused:
@@ -48,3 +50,26 @@ func _on_tentar_de_novo_pressed() -> void:
 func _on_selecao_pressed() -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file(CENA_SELECAO)
+
+
+## Opções (som e modo de teste) por cima da pausa: o painel some enquanto ela está aberta.
+const CENA_OPCOES: PackedScene = preload("res://scenes/options_menu.tscn")
+var _opcoes: Control = null
+
+
+func _on_opcoes_pressed() -> void:
+	%Painel.visible = false
+	_opcoes = CENA_OPCOES.instantiate()
+	_opcoes.sobreposta = true
+	_opcoes.fechou.connect(_opcoes_fechou)
+	add_child(_opcoes)
+
+
+func opcoes_abertas() -> bool:
+	return _opcoes != null
+
+
+func _opcoes_fechou() -> void:
+	_opcoes = null
+	%Painel.visible = true
+	%Opcoes.grab_focus()

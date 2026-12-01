@@ -182,12 +182,14 @@ function textoPx(cam, txt, x, y, cor) {
 const RIO_BOTO = { horizonte: 146, fuga: 262, perto: 206, ponta: pt(232, 209) };
 // rampas de longe (refletindo o céu) para perto
 const RAMPA_NEGRO = ['#6A7E8E', '#4A5868', '#323C48', '#232A33', '#181C22', '#121519'];
-const RAMPA_SOLIMOES = ['#CCB290', '#C0A076', '#AE8656', '#9C7244', '#8C6238', '#7E5630'];
+// (o Solimões longe reflete o céu: cinza-azulado, senão parece areia)
+const RAMPA_SOLIMOES = ['#A6B2B0', '#B4A88E', '#B09272', '#9C7244', '#8C6238', '#7E5630'];
 // profundidade na tela: 0 no horizonte, 1 na linha "perto" (passa de 1 embaixo dela)
 const fundoRio = y => (y - RIO_BOTO.horizonte) / (RIO_BOTO.perto - RIO_BOTO.horizonte);
 // o meio do rio: vem reto da frente e dobra à direita lá longe, sumindo atrás da mata
-const meioRio = s => 240 + 44 * (1 - clamp(s, 0, 1)) ** 4;
-const larguraRio = s => 5 + 272 * s;
+// (com a margem do Negro desmatada não há mais mata escondendo a curva: o rio vai largo até o horizonte)
+const meioRio = s => 240 + 30 * (1 - clamp(s, 0, 1)) ** 3;
+const larguraRio = s => 26 + 251 * s;
 // as margens, com umas voltas de barranco (maiores perto)
 const margemE = y => { const s = fundoRio(y); return meioRio(s) - larguraRio(s) + (Math.sin(s * 23) * 2 + Math.sin(s * 9 + 1) * 3) * s; };
 const margemD = y => { const s = fundoRio(y); return meioRio(s) + larguraRio(s) + (Math.sin(s * 19 + 2) * 2 + Math.sin(s * 7) * 4) * s; };
@@ -207,7 +209,145 @@ function ladoAguas(x, y, v) {
   return x - linhaAguas(y) + lingua * amp + Math.sin(z * 3.1 + 1.7 + v * TAU * 2) * amp * 0.4;
 }
 // mata de uma margem: copas do fundo para a frente, cada uma do tamanho da distância
+// margem esquerda (rio Negro) desmatada, como no mapa: terra pelada com marcas de trator, tocos do
+// tamanho da distância, troncos caídos, pilhas de toras e umas árvores mortas em pé. A mata que
+// sobrou é só a fileira azulada do horizonte.
+// até onde (x) vai o desmatamento no horizonte: a curva onde o rio some atrás da mata
+const CORTE_MATA_BOTO = 296;
+const TERRA_DESMATADA = {
+  longe: { base: '#B4A28C', escuro: '#A6927C', claro: '#C2B29C' },
+  meio: { base: '#9E7E5C', escuro: '#8A6C4C', claro: '#B09070' },
+  perto: { base: '#86664A', escuro: '#6E523A', claro: '#9C7C5A' }
+};
+// ruído suave (o mesmo do mapa, que a galeria não carrega)
+function ruidoArena(x, y, e, sem = 0) {
+  const gx = x / e, gy = y / e, x0 = Math.floor(gx), y0 = Math.floor(gy), fx = suave(gx - x0), fy = suave(gy - y0);
+  const h = (i, j) => hash(i * 127.1 + j * 311.7 + sem * 74.7);
+  return mix(mix(h(x0, y0), h(x0 + 1, y0), fx), mix(h(x0, y0 + 1), h(x0 + 1, y0 + 1), fx), fy);
+}
+function tocoArenaPx(cam, x, y, r, sem, longe) {
+  // r: meia largura do corte. Tronco curto, corte claro com anéis, sombra no chão
+  const b = nova(), w = Math.max(1, Math.round(r * 0.7)), h = Math.max(2, Math.round(1 + r * (1.1 + hash(sem) * 0.7)));
+  const casca = longe ? '#8E7E70' : '#5E4434', cascaL = longe ? '#A09080' : '#7A5A42', corte = longe ? '#D2C2A8' : '#DCBC8C', anel = longe ? '#B8A68A' : '#A87C50';
+  for (let xx = Math.round(x - w * 1.6); xx <= x + w * 1.6; xx++) if (!longe || hash(xx) > 0.3) cam.set(xx, y + 1, '#5A4434');
+  for (let yy = 0; yy < h; yy++) for (let xx = -w; xx <= w; xx++) b.set(Math.round(x + xx), y - yy, xx < 0 ? cascaL : casca);
+  // raízes saindo no pé
+  if (r >= 2) { b.set(Math.round(x - w - 1), y, casca); b.set(Math.round(x + w + 1), y, casca); }
+  if (r >= 3) { b.set(Math.round(x - w - 2), y, casca); b.set(Math.round(x + w + 2), y, casca); }
+  // corte em elipse
+  const ry = Math.max(0.4, w * 0.35);
+  for (let xx = -w; xx <= w; xx++) for (let yy = -Math.ceil(ry); yy <= Math.ceil(ry); yy++)
+    if ((xx / (w + 0.3)) ** 2 + (yy / (ry + 0.3)) ** 2 <= 1) b.set(Math.round(x + xx), Math.round(y - h + yy), r >= 3 && (xx / w) ** 2 + (yy / ry) ** 2 > 0.25 && (xx / w) ** 2 + (yy / ry) ** 2 < 0.5 ? anel : corte);
+  cam.colar(r >= 2 ? b.contornar(longe ? '#6E6258' : '#3A2A1E') : b);
+}
+function troncoDeitadoArenaPx(cam, x, y, comp, r, inc, longe) {
+  // tronco caído quase na horizontal (inc: px que sobe por px), com o corte claro numa ponta
+  const b = nova(), casca = longe ? '#8E7E70' : '#5E4434', cascaS = longe ? '#7E6E62' : '#4A3428', cascaL = longe ? '#A09080' : '#7A5A42';
+  for (let i = 0; i <= comp; i++) {
+    const cx = x + i, cy = y - i * inc;
+    for (let d = -r; d <= r; d++) b.set(Math.round(cx), Math.round(cy + d), d < -r * 0.4 ? cascaL : d > r * 0.4 ? cascaS : casca);
+    if (r >= 2 && hash(i * 3.7 + x) > 0.8) b.set(Math.round(cx), Math.round(cy), cascaS);
+  }
+  for (let i = -1; i <= comp + 1; i++) if (hash(i + y) > 0.25) cam.set(Math.round(x + i + 1), Math.round(y - i * inc + r + 1), '#5A4434');
+  const ex = x + comp, ey = y - comp * inc;
+  for (let d = -r; d <= r; d++) for (let e = -1; e <= 0; e++) b.set(Math.round(ex + e + 1), Math.round(ey + d), longe ? '#D2C2A8' : '#DCBC8C');
+  if (r >= 2) b.set(Math.round(ex + 1), Math.round(ey), longe ? '#B8A68A' : '#A87C50');
+  // um galho quebrado para cima
+  if (comp > 10) { const gx = x + comp * 0.35, gy = y - comp * 0.35 * inc - r; for (let k = 0; k < r * 2.5; k++) b.set(Math.round(gx - k * 0.6), Math.round(gy - k), casca); }
+  cam.colar(r >= 2 ? b.contornar(longe ? '#6E6258' : '#3A2A1E') : b);
+}
+function pilhaTorasArenaPx(cam, x, y, r) {
+  // toras cortadas empilhadas em pirâmide, vistas de lado: só os cortes redondos e claros
+  const b = nova(), linhas = [3, 2, 1];
+  linhas.forEach((n, l) => {
+    for (let k = 0; k < n; k++) {
+      const cx = x + (k - (n - 1) / 2) * r * 2, cy = y - r - l * r * 1.7;
+      b.disco(cx, cy, r, '#DCBC8C'); b.disco(cx, cy, r * 0.45, '#B88C5C'); b.set(Math.round(cx), Math.round(cy), '#A87C50');
+    }
+  });
+  for (let xx = Math.round(x - r * 3.5); xx <= x + r * 3.5; xx++) cam.set(xx, y + 1, '#5A4434');
+  cam.colar(b.contornar('#4A3428'));
+}
+function arvoreMortaArenaPx(cam, x, y, h, inc, sem) {
+  // tronco seco e cinzento em pé, quebrado no alto, com uns galhos pelados
+  const b = nova(), c = '#8A7E74', cS = '#6A5E56', cL = '#A89C90';
+  for (let k = 0; k <= h; k++) {
+    const u = k / h, cx = x + inc * u * u, w = 2.2 - 1.2 * u;
+    for (let d = -Math.ceil(w); d <= Math.ceil(w); d++) if (Math.abs(d) <= w) b.set(Math.round(cx + d), y - k, d < -w * 0.3 ? cL : d > w * 0.3 ? cS : c);
+  }
+  // ponta quebrada em lascas
+  const tx = x + inc; b.set(Math.round(tx), y - h - 1, cL); b.set(Math.round(tx + 1), y - h - 2, c);
+  for (const [f, lado, comp] of [[0.45, -1, 10], [0.62, 1, 8], [0.78, -1, 6]]) {
+    const k0 = Math.round(h * f), x0 = x + inc * f * f;
+    for (let i = 0; i < comp + hash(sem + f) * 4; i++) b.set(Math.round(x0 + lado * (i + 1)), Math.round(y - k0 - i * 0.7 - (i > comp * 0.6 ? i - comp * 0.6 : 0)), cS);
+  }
+  for (let xx = -5; xx <= 5; xx++) cam.set(Math.round(x + xx), y + 1, '#5A4434');
+  cam.colar(b.contornar('#3E3630'));
+}
+function margemDesmatadaPx(cam, t) {
+  const parte = nova(), H = RIO_BOTO.horizonte, T = TERRA_DESMATADA;
+  // chão: terra pelada, mais clara e azulada longe; sulcos de trator indo para o fundo, manchas de
+  // capim seco e de lama
+  for (let y = H; y < ARENA_H; y++) {
+    const s = fundoRio(y), xb = margemE(y);
+    for (let x = 0; x < ARENA_W; x++) {
+      if (x >= xb) continue;
+      // a troca de longe para meio e de meio para perto é pontilhada
+      const c = pontilha(x, y, (s - 0.16) / 0.12) ? (pontilha(x, y, (s - 0.48) / 0.14) ? T.perto : T.meio) : T.longe;
+      let cor = c.base;
+      // sulcos: linhas que convergem para o ponto de fuga do rio
+      const sulco = (x - RIO_BOTO.fuga) / Math.max(0.05, s) * 0.09;
+      if (s > 0.12 && Math.abs(Math.sin(sulco)) > 0.94) cor = c.escuro;
+      else if (s > 0.12 && Math.abs(Math.sin(sulco + 0.35)) > 0.97) cor = c.claro;
+      const m = ruidoArena(x, y, 10, 31);
+      if (m > 0.68 && pontilha(x, y, (m - 0.68) / 0.12)) cor = s < 0.22 ? '#A6A288' : '#8C8A56';
+      if (m < 0.28 && pontilha(x, y, (0.28 - m) / 0.12)) cor = c.escuro;
+      parte.set(x, y, cor);
+    }
+  }
+  // beira: a praia branca do Negro continua
+  for (let y = H; y < ARENA_H; y++) {
+    const s = fundoRio(y), xb = margemE(y), larg = 1 + Math.round(2.5 * s);
+    for (let k = 0; k < larg; k++) parte.set(Math.round(xb) - k, y, k === 0 ? '#C8BEA4' : '#E4DAC0');
+  }
+  // a terra pelada vai até o horizonte (a mata do fundo deste lado também foi derrubada): no
+  // céu, um fio de poeira na linha do horizonte
+  for (let x = 0; x < CORTE_MATA_BOTO + 2; x++) {
+    parte.set(x, H - 1, '#BCB0A0');
+    if (pontilha(x, H - 2, 0.5)) parte.set(x, H - 2, '#C6C0B2');
+    if (pontilha(x, H - 3, 0.2)) parte.set(x, H - 3, '#C6C0B2');
+  }
+  cam.colar(parte);
+  // lá longe: tocos que viram pontinhos e umas árvores mortas pequenas e apagadas
+  for (let i = 0; i < 46; i++) {
+    const s = 0.01 + 0.07 * hash(i * 4.3), y = Math.round(H + s * (RIO_BOTO.perto - H)), x = Math.round(hash(i * 7.9) * (margemE(y) - 4));
+    cam.set(x, y, '#9A8A78'); if (hash(i) > 0.5) cam.set(x + 1, y, '#9A8A78'); cam.set(x, y - 1, '#C2B49E');
+  }
+  for (const [x, h] of [[18, 9], [64, 7], [118, 10], [171, 6], [214, 8]]) {
+    for (let k = 0; k < h; k++) cam.set(x, H + 1 - k, '#A49A90');
+    cam.set(x - 1, H + 1 - Math.round(h * 0.6), '#A49A90'); cam.set(x - 2, H - Math.round(h * 0.6), '#A49A90');
+    cam.set(x + 1, H + 1 - Math.round(h * 0.75), '#A49A90'); cam.set(x + 2, H - Math.round(h * 0.75), '#A49A90');
+  }
+  // tocos, troncos e toras, do fundo para a frente
+  const passos = [];
+  for (let s = 0.08; s < 1.0; s *= 1.18) passos.push(s);
+  passos.forEach((s, k) => {
+    const y = Math.round(H + s * (RIO_BOTO.perto - H)), xb = margemE(y), r = Math.max(1, Math.round(0.4 + 4.2 * s)), longe = s < 0.3;
+    const n = 2 + Math.floor(hash(k * 5.1) * 3);
+    for (let j = 0; j < n; j++) {
+      const x = xb - 6 - (j + hash(k * 3 + j)) * (8 + 34 * s);
+      if (x < -6) break;
+      const sorte = hash(k * 11.3 + j * 2.9);
+      if (s > 0.35 && sorte > 0.86) troncoDeitadoArenaPx(cam, x - 10 * s - 6, y, Math.round(10 + 22 * s), Math.max(1, Math.round(r * 0.6)), -0.08 + hash(j + k) * 0.16, longe);
+      else if (s > 0.7 && sorte < 0.12) pilhaTorasArenaPx(cam, x, y, Math.max(2, r * 0.55));
+      else tocoArenaPx(cam, Math.round(x), y, r, k * 9 + j, longe);
+    }
+  });
+  // árvores mortas perto da beira, no lugar dos buritis
+  for (const [y, h, inc, sem, dx] of [[176, 34, -3, 1, 30], [190, 50, 4, 4, 8]]) arvoreMortaArenaPx(cam, margemE(y) - dx, y, h, inc, sem);
+}
 function margemMataPx(cam, lado, t) {
+  if (lado < 0) return margemDesmatadaPx(cam, t);
   const parte = nova(), H = RIO_BOTO.horizonte;
   const PERTO = { luz: '#5E9A4E', base: '#4A8442', sombra: '#386A36' };
   const MEIO = { luz: '#7EA678', base: '#6A946A', sombra: '#5A845E' };
@@ -249,10 +389,34 @@ function margemMataPx(cam, lado, t) {
   }
   cam.colar(parte);
 }
+// a mata do fundo, do outro lado do rio: só copas, umas atrás das outras (as de trás mais altas e
+// mais apagadas), sem bloco liso embaixo. Começa na margem direita do rio, no horizonte.
+function mataDoFundoBotoPx(cam, H) {
+  const fileiras = [
+    { y: H - 9, r: 4.2, passo: 6, c: { luz: '#B4D0CA', base: '#A6C6C0', sombra: '#98BAB6' } },
+    { y: H - 6, r: 4, passo: 5.5, c: { luz: '#A6C8BE', base: '#96BCB2', sombra: '#88B0A8' } },
+    { y: H - 3, r: 3.8, passo: 5, c: { luz: '#98C0AE', base: '#88B4A2', sombra: '#7AA696' } },
+    { y: H, r: 3.4, passo: 4.5, c: { luz: '#8CB8A0', base: '#7CAA92', sombra: '#6E9C86' } }
+  ];
+  const parte = nova();
+  fileiras.forEach((f, l) => {
+    for (let k = 0; ; k++) {
+      const x = CORTE_MATA_BOTO + f.r * 0.6 + k * f.passo + (hash(k * 3.1 + l * 17) - 0.5) * f.passo * 0.5;
+      if (x > ARENA_W + f.r) break;
+      // umas copas mais altas (castanheiras) só nas fileiras de trás
+      const alto = l < 2 && hash(k * 7.7 + l) > 0.8 ? 2 + hash(k + l) * 3 : hash(k * 1.9 + l) * 1.5;
+      tufoPx(parte, x, f.y - alto, f.r * (0.85 + 0.3 * hash(k * 5.3 + l)), f.c, k * 11 + l * 5);
+    }
+  });
+  // embaixo das copas da frente não sobra céu: a sombra da mata até a linha do horizonte + 2
+  for (let y = H - 2; y <= H + 2; y++) for (let x = CORTE_MATA_BOTO + 2; x < ARENA_W; x++) if (!parte.get(x, y)) parte.set(x, y, pontilha(x, y, 0.5) ? '#6E9C86' : '#7CAA92');
+  cam.colar(parte);
+}
 function encontroDasAguasPx(cam, t) {
   const v = volta(t), H = RIO_BOTO.horizonte;
   // mata do fundo, onde o rio dobra e some: fileira baixa e azulada no horizonte
-  mataPx(cam, H - 14, H + 2, 14, 5, { luz: '#A8C8C2', base: '#9ABCB8', sombra: '#8EB0AE' }, 7, 5);
+  // (só do lado do Solimões: o lado do Negro foi todo desmatado até o horizonte)
+  mataDoFundoBotoPx(cam, H);
   // as duas águas, do horizonte até a frente
   for (let y = H; y < ARENA_H; y++) {
     const s = fundoRio(y), xa = margemE(y), xb = margemD(y);
@@ -410,7 +574,7 @@ const ARENAS_PX = {
   },
   boto: {
     nome: 'Encontro das águas', x: X_CURUPIRA_BOTO,
-    desc: 'Ponta de areia no encontro das águas: o rio Negro escuro à esquerda e o Solimões barrento à direita, correndo lado a lado até sumir no fundo entre as margens de mata. O Boto fica na água e salta por cima da areia.',
+    desc: 'Ponta de areia no encontro das águas: o rio Negro escuro à esquerda e o Solimões barrento à direita, correndo lado a lado até sumir no fundo. A margem do Negro foi desmatada (tocos, troncos caídos, toras empilhadas); a do Solimões ainda é mata. O Boto fica na água e salta por cima da areia.',
     quadro(t) {
       const cam = nova(), frente = nova(), v = volta(t);
       ceuPx(cam, ['#5A96C2', '#649FC8', '#70AACC', '#7EB4D2', '#8EBED6', '#A0C8DA', '#B6D4DC', '#CCE0DE'], 0, 166);
@@ -435,11 +599,6 @@ const ARENAS_PX = {
         if (d > 4 && beira >= 4 && Math.sin(x * 0.18 + d * 0.9 + Math.sin(x * 0.05) * 2) > 0.93) c = '#C8985A';
         if (d > 3 && beira >= 4 && hash(Math.floor(x / 2) + y * 7.3) > 0.97) c = '#EED6A0';
         areia.set(x, y, c);
-      }
-      const pontaY = RIO_BOTO.ponta.y, pontaX = RIO_BOTO.ponta.x;
-      for (let y = pontaY; y < CHAO_PX; y++) {
-        const u = (y - pontaY) / (CHAO_PX - pontaY), meia = 3 + u * u * 70;
-        for (let x = Math.round(pontaX - meia); x <= pontaX + meia; x++) areia.set(x, y, y < pontaY + 2 || Math.abs(x - pontaX) > meia - 3 ? '#C49A5C' : '#D8AC68');
       }
       cam.colar(areia.contornar('#9A7240'));
       pedraPx(cam, 132, 244, 9, ['#C8BCAA', '#A89A8A', '#5E544A']); pedraPx(cam, 300, 256, 7, ['#C8BCAA', '#A89A8A', '#5E544A']);

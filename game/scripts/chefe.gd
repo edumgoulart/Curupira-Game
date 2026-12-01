@@ -304,7 +304,7 @@ func _transicao_de_fase() -> bool:
 	EfeitosTela.tremer(self, TREMOR_TRANSICAO_PX, TREMOR_TRANSICAO_DURACAO)
 	EfeitosTela.clarao(self, COR_CLARAO_TRANSICAO, DURACAO_CLARAO_TRANSICAO)
 	_piscar(1.0, 0.4)
-	var duracao: float = maxf(FolhaSprites.duracao(sprite, &"transicao"), dados.duracao_transicao)
+	var duracao: float = maxf(FolhaSprites.duracao(sprite, animacao(&"transicao")), dados.duracao_transicao)
 	reiniciar(&"transicao")
 	_efeitos_da_transicao()  # sem await: roda junto com a espera abaixo
 	if not await esperar(duracao):
@@ -405,11 +405,18 @@ func passo() -> float:
 ## Toca a animação do começo e espera ela terminar (para animações sem loop).
 func tocar_e_esperar(nome: StringName) -> bool:
 	reiniciar(nome)
-	return await esperar(FolhaSprites.duracao(sprite, nome))
+	return await esperar(FolhaSprites.duracao(sprite, animacao(nome)))
+
+
+## O nome da animação que o desenho usa para "nome". Por padrão é o mesmo; a Máquina troca
+## pela versão estragada ("idle" -> "idle_2") da troca de fase em diante.
+func animacao(nome: StringName) -> StringName:
+	return nome
 
 
 ## Toca a animação do primeiro quadro (ex.: o coice de cada bola de fogo).
 func reiniciar(nome: StringName) -> void:
+	nome = animacao(nome)
 	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(nome):
 		return
 	sprite.play(nome)
@@ -502,7 +509,7 @@ func _assustar() -> void:
 
 func _ao_terminar_animacao() -> void:
 	# Fim do susto: volta a respirar (se nada começou no meio).
-	if sprite.animation == &"dano" and estado_luta == EstadoLuta.ESPERANDO:
+	if sprite.animation == animacao(&"dano") and estado_luta == EstadoLuta.ESPERANDO:
 		tocar(&"idle")
 
 
@@ -605,6 +612,7 @@ func lancar_na_cena(no: Node) -> void:
 ## Toca a animação se ela existir no SpriteFrames (se não existir, não dá erro).
 ## Se já é a que está tocando, continua de onde estava.
 func tocar(nome: StringName) -> void:
+	nome = animacao(nome)
 	if sprite.sprite_frames == null or not sprite.sprite_frames.has_animation(nome):
 		return
 	if sprite.animation != nome or not sprite.is_playing():

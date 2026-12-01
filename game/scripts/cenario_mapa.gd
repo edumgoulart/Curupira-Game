@@ -12,6 +12,13 @@ extends Node2D
 ## da Mula e a névoa da Cuca só aparecem antes de cada uma ser libertada, e as criaturas, as
 ## árvores rebrotando e as bandeiras só depois.
 ##
+## Barreiras do caminho da Máquina: cada ser preso fecha o caminho de um jeito. O rio alagou a
+## ponte (Boto: bloqueia o meio da ponte, "barreiras" no dados.json), o fogo da Mula queima na
+## frente do portão e a fumaça verde da Cuca tapa o portão (os dois ficam no portão, que já
+## bloqueia até os três serem libertados). Uma placa em cima do portão mostra o símbolo de cada
+## um, aceso enquanto falta libertar. Com o portão aberto (os três libertados, ou o modo de
+## teste), nenhuma barreira aparece nem bloqueia.
+##
 ## Por que assim:
 ##   - Profundidade: este node tem y-sort, e cada objeto tem a origem na base do tronco. O
 ##     Curupira (filho deste node, origem nos pés) passa atrás da árvore quando está acima da
@@ -51,6 +58,8 @@ var _tempo: float = 0.0
 var _quadro: int = -1
 var _portao_trancado: bool = true
 var _retangulo_portao: Rect2
+## Barreiras além do portão: id da fase que libera -> Rect2 que bloqueia (pixels do mapa).
+var _barreiras: Dictionary = {}
 
 
 func _ready() -> void:
@@ -66,6 +75,10 @@ func _ready() -> void:
 	_portao_trancado = not GameState.boss_liberado()
 	var r: Array = dados.portao.retangulo
 	_retangulo_portao = Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
+	var barreiras: Dictionary = dados.get("barreiras", {})
+	for fase: String in barreiras:
+		var rb: Array = barreiras[fase].retangulo
+		_barreiras[fase] = Rect2(rb[0], rb[1], rb[2] - rb[0], rb[3] - rb[1])
 
 	for i in int(dados.get("quadros", 16)):
 		_quadros_fundo.append(load("%s/fundo_%d.png" % [PASTA, i + 1]))
@@ -95,11 +108,14 @@ func ponto_de_partida(entrada: String) -> Vector2:
 
 
 ## Se dá para pisar nesse ponto (posição na tela). Fora do mapa, na água, na mata fechada e
-## nos troncos, não. O portão trancado também não.
+## nos troncos, não. O portão trancado e as barreiras ainda de pé (a ponte alagada) também não.
 func pode_andar(p: Vector2) -> bool:
 	var a: Vector2 = p / ESCALA
 	if _portao_trancado and _retangulo_portao.has_point(a):
 		return false
+	for fase: String in _barreiras:
+		if barreira_ativa(fase) and (_barreiras[fase] as Rect2).has_point(a):
+			return false
 	var x: int = floori(a.x)
 	var y: int = floori(a.y)
 	if x < 0 or y < 0 or x >= _andavel.get_width() or y >= _andavel.get_height():
@@ -133,6 +149,32 @@ func perto_do_portao_trancado(p: Vector2) -> bool:
 		return false
 	var c: Array = dados.portao.aviso
 	return (p / ESCALA).distance_to(Vector2(c[0], c[1])) <= float(dados.portao.raio)
+
+
+## Se a barreira do ser dessa fase ainda fecha o caminho da Máquina (fase1 = fogo da Mula,
+## fase2 = magia da Cuca, fase3 = ponte alagada do Boto).
+func barreira_ativa(fase: String) -> bool:
+	return _portao_trancado and not GameState.concluiu(fase)
+
+
+## Fase da barreira (fora do portão) perto desse ponto, para o aviso; "" se não tem nenhuma.
+func barreira_perto(p: Vector2) -> String:
+	var barreiras: Dictionary = dados.get("barreiras", {})
+	for fase: String in barreiras:
+		var c: Array = barreiras[fase].aviso
+		if barreira_ativa(fase) and (p / ESCALA).distance_to(Vector2(c[0], c[1])) <= float(barreiras[fase].raio):
+			return fase
+	return ""
+
+
+## Fases cujo ser ainda falta libertar para abrir o portão (vazio com o portão aberto).
+func faltam_para_o_portao() -> Array[String]:
+	var faltam: Array[String] = []
+	if _portao_trancado:
+		for fase: String in GameState.FASES:
+			if not GameState.concluiu(fase):
+				faltam.append(fase)
+	return faltam
 
 
 func _tela(par: Array) -> Vector2:
@@ -179,7 +221,9 @@ func _criar_objetos() -> void:
 
 
 ## "trancado"/"aberto": portão da empresa; "concluiu:fase1": só depois de libertar a Mula
-## (bandeira, criatura, árvores rebrotando); "nao_concluiu:fase1": só antes (fogo, névoa).
+## (bandeira, criatura, árvores rebrotando); "nao_concluiu:fase1": só antes (fogo, névoa);
+## "barreira:fase1": a barreira da Mula no caminho da Máquina (e o símbolo aceso na placa);
+## "livre:fase1": o símbolo apagado, com o portão ainda trancado pelos outros.
 func _deve_aparecer(regra: String) -> bool:
 	if regra == "":
 		return true
@@ -187,6 +231,10 @@ func _deve_aparecer(regra: String) -> bool:
 		return _portao_trancado
 	if regra == "aberto":
 		return not _portao_trancado
+	if regra.begins_with("barreira:"):
+		return barreira_ativa(regra.trim_prefix("barreira:"))
+	if regra.begins_with("livre:"):
+		return _portao_trancado and GameState.concluiu(regra.trim_prefix("livre:"))
 	if regra.begins_with("concluiu:"):
 		return GameState.concluiu(regra.trim_prefix("concluiu:"))
 	if regra.begins_with("nao_concluiu:"):

@@ -17,10 +17,16 @@ extends Chefe
 ## A hurtbox e o contato ficam no "Nucleo", que acompanha a lente do desenho (ponto "lente")
 ## a cada frame, porque o corpo desce e sobe dentro das próprias animações.
 ##
+## Dois visuais: na fase 1 ela está inteira, sem fio para fora. Na primeira troca de fase um
+## painel de baixo estoura e cai, um fio fica pendurado dando choque e o olho fica mais vermelho.
+## Daí em diante ("estragada") toca a versão "_2" de cada animação (ver animacao()).
+##
 ## Animações usadas (maquina_frames.tres):
 ##   idle, aviso_laser, mirando, laser, fim_laser, aviso_bombas, bombas, fim_bombas,
 ##   aviso_pistoes, pistoes, descer, varredura, varredura_chao, subir, derrota,
-##   dano e transicao (usadas pela base Chefe)
+##   dano e transicao (usadas pela base Chefe);
+##   as mesmas com "_2" (estragada), menos a derrota, que já é estragada; transicao_2 é a
+##   segunda troca de fase do Expert, que ela já começa estragada.
 
 ## Brilho de aviso da Máquina: vermelho. Só visual.
 const COR_AVISO_MAQUINA: Color = Color(1.8, 0.6, 0.6)
@@ -34,6 +40,8 @@ const ALTURA_DO_CHAO: float = 824.0
 @onready var _d: MaquinaData = dados as MaquinaData
 ## Hurtbox e contato do corpo (seguem a lente).
 @onready var nucleo: Node2D = $Nucleo
+## true depois da primeira troca de fase: usa o visual estragado (animações "_2").
+var estragada: bool = false
 
 
 func _process(delta: float) -> void:
@@ -51,6 +59,21 @@ func _executar(nome: StringName, encadeado: bool = false) -> void:
 			await _pistoes(encadeado)
 		&"varredura":
 			await _varredura()
+
+
+## Estragada, troca cada animação pela versão "_2", se a folha tiver.
+func animacao(nome: StringName) -> StringName:
+	if estragada and sprite.sprite_frames:
+		var nome_2 := StringName(String(nome) + "_2")
+		if sprite.sprite_frames.has_animation(nome_2):
+			return nome_2
+	return nome
+
+
+## A base já começou a animação da transição (a "transicao" que quebra, ou a "transicao_2" se
+## já estava estragada); daqui em diante tudo usa o visual estragado.
+func _efeitos_da_transicao() -> void:
+	estragada = true
 
 
 ## Pendurada no trilho, ela não se vira na transição (o laser é que mira o Curupira).
@@ -77,7 +100,7 @@ func _laser() -> void:
 	var laser := _novo_laser(_d.golpes_laser)
 	var tempo: float = 0.0
 	while tempo < _d.aviso_laser:
-		if sprite.animation == &"aviso_laser" and not sprite.is_playing():
+		if sprite.animation == animacao(&"aviso_laser") and not sprite.is_playing():
 			tocar(&"mirando")
 		laser.global_position = ponto("lente")
 		# A linha acompanha o Curupira e trava no fim do aviso.
@@ -130,7 +153,7 @@ func _bombas(encadeado: bool) -> void:
 		return
 	# Parada depois das bombas: é a janela para atacar.
 	tocar(&"idle")
-	await esperar(maxf(_d.parada_apos_bombas - FolhaSprites.duracao(sprite, &"fim_bombas"), 0.0))
+	await esperar(maxf(_d.parada_apos_bombas - FolhaSprites.duracao(sprite, animacao(&"fim_bombas")), 0.0))
 
 
 func _pistoes(encadeado: bool) -> void:

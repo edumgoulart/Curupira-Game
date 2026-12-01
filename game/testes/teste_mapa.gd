@@ -80,8 +80,9 @@ func _process(_d: float) -> bool:
 			_soltar()
 			_ok(area == id, "chega na entrada %s em %d quadros (pos %s, área '%s', aviso '%s')" % [id, passos, cur.position / 4.0, area, mapa.get_node("%Aviso").text.replace("\n", " | ")])
 			_foto("area_" + id)
-			# sem beco (Mula e Cuca, que entram na mata): seguindo da entrada para dentro, ou o
-			# chão acaba ou continua dentro da entrada (antes dava para entrar num beco e sair do raio)
+			# sem beco (Mula, que entra na mata em chamas): seguindo da entrada para dentro, ou o
+			# chão acaba ou continua dentro da entrada (antes dava para entrar num beco e sair do raio).
+			# A Cuca não entra: o caldeirão fica no meio da floresta dela, que dá para andar em volta.
 			var c_e := Vector2(e.centro[0], e.centro[1])
 			var para_dentro: Vector2 = (c_e - Vector2(e.volta[0], e.volta[1])).normalized()
 			var fora := false
@@ -90,7 +91,7 @@ func _process(_d: float) -> bool:
 					var p: Vector2 = (c_e + para_dentro * passo_px + para_dentro.orthogonal() * lado * 10.0) * 4.0
 					if cen.pode_andar(p) and cen.entrada_em(p) == "" and p.distance_to(c_e * 4.0) < float(e.raio) * 4.0 + 120.0:
 						fora = true
-			if id == "mula" or id == "cuca":
+			if id == "mula":
 				_ok(not fora, "%s: sem beco depois da entrada" % id)
 			if id == "mula":
 				etapa = 3
@@ -116,8 +117,17 @@ func _process(_d: float) -> bool:
 		cen._portao_trancado = true
 		_ok(not cen.pode_andar(meio), "portão trancado bloqueia")
 		_ok(cen.perto_do_portao_trancado(Vector2(cen.dados.portao.aviso[0], cen.dados.portao.aviso[1]) * 4.0), "aviso do portão trancado")
+		# barreiras: a ponte alagada bloqueia o meio da ponte; fogo, magia e a placa no portão
+		var bp: Dictionary = cen.dados.barreiras.fase3
+		var meio_ponte := Vector2((bp.retangulo[0] + bp.retangulo[2]) / 2.0, (bp.retangulo[1] + bp.retangulo[3]) / 2.0) * 4.0
+		_ok(not cen.pode_andar(meio_ponte), "ponte alagada bloqueia")
+		_ok(cen.barreira_perto(Vector2(bp.aviso[0], bp.aviso[1]) * 4.0) == "fase3", "aviso da ponte alagada")
+		_ok(cen.has_node("PonteAlagada") and cen.has_node("FogoPortao") and cen.has_node("MagiaPortao") and cen.has_node("PlacaSelos") and cen.has_node("SeloFogo"), "barreiras no caminho da Máquina")
+		_ok(cen.faltam_para_o_portao().size() == 3, "faltam os três para o portão")
 		cen._portao_trancado = false
 		_ok(cen.pode_andar(meio), "portão aberto deixa passar")
+		_ok(cen.pode_andar(meio_ponte), "portão aberto: a ponte deixa passar")
+		set_meta("meio_ponte", meio_ponte)
 		# antes de libertar: fogo e névoa no mapa, nenhuma criatura
 		_ok(cen.has_node("FogoMata") and cen.has_node("Nevoa") and not cen.has_node("MulaLivre"), "antes: fogo e névoa, sem criaturas")
 		_ok(cen.conversa_em(Vector2(cen.dados.conversas.mula.centro[0], cen.dados.conversas.mula.centro[1]) * 4.0) == "", "antes: não dá para conversar")
@@ -135,6 +145,8 @@ func _process(_d: float) -> bool:
 			cen = mapa.get_node("Mundo")
 			_ok(not cen.has_node("FogoMata") and not cen.has_node("Nevoa") and cen.has_node("Brotos"), "depois: o fogo apagou, a névoa levantou e brotou mato")
 			_ok(cen.has_node("MulaLivre") and cen.has_node("CucaLivre") and cen.has_node("BotoLivre"), "depois: as três criaturas no mapa")
+			_ok(not cen.has_node("PonteAlagada") and not cen.has_node("FogoPortao") and not cen.has_node("MagiaPortao") and cen.has_node("PortaoAberto"), "depois: sem barreiras, portão aberto")
+			_ok(cen.pode_andar(get_meta("meio_ponte")), "depois: a ponte deixa passar")
 			etapa = 11
 			i_id = 0
 			passos = 0

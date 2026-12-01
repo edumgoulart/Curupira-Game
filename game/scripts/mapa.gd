@@ -5,7 +5,8 @@ extends Node2D
 ##   - Cuca: entra na mata fechada, com névoa e a luz verde das poções (em cima, à esquerda);
 ##   - Boto: o encontro das águas (embaixo, à direita); vai pela praia até a ponta de areia;
 ##   - Máquina de IA: o prédio da empresa (em cima, à direita), atrás de um portão que só
-##     abre depois que os três foram libertados (GDD: chefe final liberado após os três).
+##     abre depois que os três foram libertados (GDD: chefe final liberado após os três). No
+##     caminho, a ponte alagada (Boto), o fogo (Mula) e a magia verde (Cuca) mostram quem falta.
 ## Na entrada aparece o nome da área; A / Espaço abre o painel com ataques e dificuldade, e de
 ## lá se vai para a luta. Depois da luta, o Curupira volta para a frente da área de onde saiu.
 ## Depois de libertada, cada criatura fica na sua área, e perto dela A / Espaço abre a conversa
@@ -31,6 +32,13 @@ const CONVERSAS: Dictionary = {
 	"cuca": preload("res://dados/mapa/conversa_cuca.tres"),
 	"boto": preload("res://dados/mapa/conversa_boto.tres"),
 }
+
+## Aviso perto de cada barreira fora do portão (a do Boto alaga a ponte).
+const AVISOS_BARREIRA: Dictionary = {
+	"fase3": "A ponte está alagada\nLiberte o Boto para o rio baixar",
+}
+## Como cada ser aparece no aviso do portão.
+const NOMES_NO_AVISO: Dictionary = {"fase1": "a Mula", "fase2": "a Cuca", "fase3": "o Boto"}
 
 var _area_perto: String = ""
 var _conversa_perto: String = ""
@@ -100,11 +108,23 @@ func _atualizar_aviso() -> void:
 		aviso.text = "%s\nA / Espaço: entrar" % CHEFES[_area_perto].nome
 	elif _conversa_perto != "":
 		aviso.text = "%s\nA / Espaço: conversar" % CONVERSAS[_conversa_perto].nome
+	elif cenario.barreira_perto(curupira.position) != "":
+		aviso.text = AVISOS_BARREIRA[cenario.barreira_perto(curupira.position)]
 	elif cenario.perto_do_portao_trancado(curupira.position):
-		aviso.text = "Portão trancado\nLiberte a Mula, a Cuca e o Boto"
+		aviso.text = "Portão selado\nFalta libertar %s" % _lista_de_nomes(cenario.faltam_para_o_portao())
 	else:
 		aviso.text = ""
 	caixa_aviso.visible = aviso.text != ""
+
+
+## "a Mula, a Cuca e o Boto" (só os que faltam).
+func _lista_de_nomes(fases: Array[String]) -> String:
+	var nomes: Array[String] = []
+	for f in fases:
+		nomes.append(NOMES_NO_AVISO[f])
+	if nomes.size() <= 1:
+		return "".join(nomes)
+	return ", ".join(nomes.slice(0, nomes.size() - 1)) + " e " + nomes[-1]
 
 
 func _lutar(id_area: String) -> void:

@@ -17,7 +17,9 @@ config/icon="res://icon.svg"
 
 [autoload]
 
+Configuracoes="*res://scripts/configuracoes.gd"
 GameState="*uid://bt6ju2vpqvxow"
+Audio="*res://scripts/audio.gd"
 
 [display]
 

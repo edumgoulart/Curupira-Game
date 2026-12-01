@@ -1,6 +1,12 @@
 /* mapa_px.js — o mapa do mundo: visão de cima, em diagonal (uns 45°), como um tabuleiro.
    1440×810 px de arte (×4 = 5760×3240, a câmera segue o Curupira; a tela mostra 480×270 por vez).
-   No meio, a samaúma do Curupira; dela saem trilhas de terra vermelha para as quatro áreas:
+   No meio, a samaúma do Curupira, enorme, numa clareira de terra batida com uma placa na saída de
+   cada trilha (fogo, caldeirão, boto e fábrica, apontando para a área). Dela saem trilhas de terra
+   vermelha para as quatro áreas, por dentro da mata fechada (só os corredores das trilhas são
+   abertos). A mata muda de jeito no caminho: para a Cuca fica escura, de árvores tortas com
+   barba-de-velho; para a Mula fica cinza de fumaça (e volta a ficar verde quando ela é libertada);
+   para a fábrica aparecem tocos, troncos caídos e árvores marcadas com X para o corte; e perto dos
+   rios e do Boto, buritis, açaís e embaúbas brancas.
      - Mula (embaixo, à esquerda): mata pegando fogo; entra-se por um arco de castanheiras em chamas.
      - Cuca (em cima, à esquerda): mata fechada e escura, com névoa e a luz verde do caldeirão.
      - Boto (embaixo, à direita): o encontro das águas, como o desenho do Eduardo. O rio Negro
@@ -31,8 +37,11 @@ const CONTORNO_MAPA = '#14200E';
 
 /* ---------- geometria ---------- */
 const HUB = pt(720, 570);
-const MAPA_INICIO = pt(720, 560);
+const MAPA_INICIO = pt(720, 562);
 const SAMAUMA = pt(720, 500);
+// a clareira de terra em volta da samaúma (elipse: a vista é inclinada)
+const CLAREIRA = { c: pt(720, 516), rx: 98, ry: 56 };
+const naClareira = (x, y) => Math.hypot((x - CLAREIRA.c.x) / CLAREIRA.rx, (y - CLAREIRA.c.y) / CLAREIRA.ry);
 // os rios: o Negro desce do alto, faz a curva e corre para a direita; o Solimões sobe na diagonal
 // e encosta nele por baixo na ponta da areia (a entrada do Boto). Dali os dois correm lado a lado
 // (cada um na sua faixa, coladas) até a borda, e a linha entre as duas águas fica onde elas se tocam
@@ -45,19 +54,29 @@ const RIO_SOLIMOES = [pt(1132, 850), pt(1138, 792), pt(1160, 728), pt(1196, 668)
 // a ponta de areia entre os dois rios, que avança até a linha das duas águas (entrada do Boto)
 const ESPIGA = [pt(1146, 612), pt(1240, 556)];
 const TRILHAS = {
-  cuca: [HUB, pt(657, 507), pt(562, 428), pt(483, 368), pt(423, 323), pt(406, 307)],
-  mula: [HUB, pt(618, 603), pt(488, 638), pt(384, 660), pt(318, 675), pt(290, 689)],
-  boto: [HUB, pt(800, 598), pt(890, 632), pt(970, 652), pt(1050, 648), pt(1120, 634)],
-  maquina: [HUB, pt(788, 528), pt(837, 432), pt(878, 348), pt(938, 303), pt(1043, 311), pt(1148, 318), pt(1148, 279), pt(1200, 249), pt(1250, 225)]
+  cuca: [HUB, pt(600, 522), pt(548, 452), pt(483, 368), pt(423, 323), pt(406, 307)],
+  mula: [HUB, pt(612, 588), pt(488, 638), pt(384, 660), pt(318, 675), pt(290, 689)],
+  boto: [HUB, pt(820, 590), pt(890, 632), pt(970, 652), pt(1050, 648), pt(1120, 634)],
+  maquina: [HUB, pt(842, 522), pt(868, 430), pt(878, 348), pt(938, 303), pt(1043, 311), pt(1148, 318), pt(1148, 279), pt(1200, 249), pt(1250, 225)]
 };
-// a trilha da Cuca e a da Mula terminam na beira da mata (sem beco para dentro dela)
+// as trilhas saem da clareira pelos lados (as de cima não passam por baixo da copa da samaúma)
+// a trilha da Cuca termina na beira da floresta dela (o caldeirão fica lá dentro) e a da Mula na
+// beira da mata em chamas (sem beco para dentro dela)
+// placas em volta da samaúma, uma na saída de cada trilha, com a seta para a área e o desenho dela
+const PLACAS = [
+  { id: 'cuca', pos: pt(640, 512), dir: -1, icone: 'caldeirao' },
+  { id: 'maquina', pos: pt(800, 512), dir: 1, icone: 'fabrica' },
+  { id: 'mula', pos: pt(662, 552), dir: -1, icone: 'fogo' },
+  { id: 'boto', pos: pt(778, 554), dir: 1, icone: 'boto' }
+];
 const CERCA = { x0: 1072, x1: 1380, y: 285, portao: [1128, 1168] };
 const PREDIO = { x0: 1137, x1: 1347, teto: 54, frente: 120, base: 219, porta: [1230, 1269] };
-const CALDEIRAO = pt(452, 310);
+// o caldeirão fica no fundo da floresta da Cuca: não tem trilha até ele, o Curupira acha pela luz verde
+const CALDEIRAO = pt(232, 196);
 // onde cada área começa (o jogo mostra o nome e abre o painel), e onde o Curupira volta depois da luta
 const ENTRADAS = {
   mula: { centro: pt(286, 691), raio: 22, volta: pt(369, 663) },
-  cuca: { centro: pt(403, 304), raio: 22, volta: pt(468, 360) },
+  cuca: { centro: pt(CALDEIRAO.x, CALDEIRAO.y + 14), raio: 22, volta: pt(CALDEIRAO.x, CALDEIRAO.y + 40) },
   boto: { centro: pt(1192, 584), raio: 16, volta: pt(1104, 638) },
   maquina: { centro: pt(1250, 231), raio: 20, volta: pt(1200, 255) }
 };
@@ -66,7 +85,7 @@ const PORTAO = { retangulo: [CERCA.portao[0], CERCA.y - 8, CERCA.portao[1], CERC
 // contado da base: dá para falar chegando por qualquer lado, não só pela frente
 const CRIATURAS = {
   mula: { base: pt(330, 612), raio: 54, progresso: 'fase1' },
-  cuca: { base: pt(536, 318), raio: 44, progresso: 'fase2' },
+  cuca: { base: pt(CALDEIRAO.x + 58, CALDEIRAO.y + 6), raio: 44, progresso: 'fase2' },
   boto: { base: pt(1222, 642), raio: 60, progresso: 'fase3' }
 };
 // tamanho das criaturas no mapa: a mesma proporção do combate. Na luta o Curupira tem 52 px de
@@ -125,8 +144,8 @@ function sombraChao(cam, cx, cy, rx, ry) {
 }
 
 /* ---------- terreno ---------- */
-const TRN = { GRAMA: 0, TRILHA: 1, AREIA: 2, AGUA: 3, MATA: 4, MATA_CUCA: 5, MATA_FOGO: 6, QUEIMADO: 7, DEVASTADO: 8, PATIO: 9, PONTE: 11 };
-const ANDAVEL = new Set([TRN.GRAMA, TRN.TRILHA, TRN.AREIA, TRN.QUEIMADO, TRN.DEVASTADO, TRN.PATIO, TRN.PONTE]);
+const TRN = { GRAMA: 0, TRILHA: 1, AREIA: 2, AGUA: 3, MATA: 4, MATA_CUCA: 5, MATA_FOGO: 6, QUEIMADO: 7, DEVASTADO: 8, PATIO: 9, PONTE: 11, CLAREIRA: 12 };
+const ANDAVEL = new Set([TRN.GRAMA, TRN.TRILHA, TRN.AREIA, TRN.QUEIMADO, TRN.DEVASTADO, TRN.PATIO, TRN.PONTE, TRN.CLAREIRA, TRN.MATA_CUCA]);
 const PAL_CHAO = {
   grama: ['#4C8C36', '#5A9A3C', '#68A844'], tufo: '#80C056', flores: ['#FFFFFF', '#F4F0C8'],
   terra: '#B8683A', terraL: '#C67C48', terraD: '#A65C34', terraBorda: '#86462A', pedrinha: '#D8A070',
@@ -139,7 +158,7 @@ const PAL_CHAO = {
   queimado: ['#3E322C', '#4A3C34', '#56483E'], cinza: '#8A7E76', carvao: '#241C18',
   devastado: ['#967450', '#A88660', '#B8966C'], trilhoPneu: '#7E6044',
   patio: '#A8AEB4', patioJunta: '#8E949A', patioL: '#BAC0C6',
-  bocaCuca: ['#2A4436', '#34523E', '#1A2E26'],
+  bocaCuca: ['#1A2E26', '#22382E', '#2A4436'],
   mata: '#1E3E1E', mataCuca: '#0A1616', mataFogo: '#1A1010'
 };
 const COPA = {
@@ -150,20 +169,47 @@ const COPA = {
   castanheiraEsc: { luz: '#58A044', base: '#347A34', sombra: '#22562C', contorno: CONTORNO_MAPA },
   // embaúba: folhas grandes, verde-prateadas por baixo
   embauba: { luz: '#C2D6B0', base: '#86A87C', sombra: '#5A7A56', contorno: '#18281A' },
+  // cinza de fumaça (a mata perto do fogo da Mula)
+  cinza: { luz: '#9C9A8C', base: '#7A786C', sombra: '#5A584E', contorno: '#1C1C16' },
   samauma: { luz: '#62A848', base: '#3A8034', sombra: '#265C2A', contorno: '#0E1C0A' },
   broto: { luz: '#9AD86A', base: '#6AB04A', sombra: '#4A8A3A', contorno: '#1A2A10' }
 };
 const TRONCO_M = { luz: '#946240', base: '#6E462A', sombra: '#4C301C', risco: '#3A2416' };
 const TRONCO_CAST = { luz: '#A08A72', base: '#7A6650', sombra: '#56463A', risco: '#3E3228' };
 const TRONCO_EMB = { luz: '#E6E2D6', base: '#C6C0B0', sombra: '#948E80', anel: '#6E6A60' };
+const TRONCO_CINZA = { luz: '#8E8880', base: '#6A645E', sombra: '#4C4844', risco: '#363230' };
 const TRONCO_QUEIM = { luz: '#4A3630', base: '#2E2220', sombra: '#201816', risco: '#140E0C' };
 
 let TER = null;    // código do terreno por pixel
 let BLOQ = null;   // 1 = algo desenhado em cima (árvore, prédio, pedra): não dá para andar
 let AGUA_COR = null; // 0 = rio Negro, 1 = Solimões
 let PROF = null;   // quão longe da margem (px), na água
+let AREIA_F = null; // largura da praia menos a distância até o rio: > 0 é areia; um pouco abaixo, a beira pontilhada
+let DEV_F = null;  // força da devastação perto da fábrica: > 0 é terra arrasada; um pouco abaixo de 0, a beira pontilhada
 let RIO_U = null;  // posição ao longo do rio (para a correnteza)
 let LADO = null;   // no Amazonas: distância até a linha onde as duas águas se encontram (NaN fora)
+// a trilha mais perto de cada pixel (até 30 px dela): qual (índice em NOMES_TRILHA), a distância e
+// quanto dela já se andou, de 0 (a samaúma) a 1 (a área). É o que deixa a trilha no jeito da área
+let TRILHA_ID = null, TRILHA_D = null, TRILHA_U = null;
+const NOMES_TRILHA = Object.keys(TRILHAS);
+const COMPR_TRILHA = Object.fromEntries(Object.entries(TRILHAS).map(([n, tr]) => {
+  const acc = [0];
+  for (let i = 1; i < tr.length; i++) acc.push(acc[i - 1] + Math.hypot(tr[i].x - tr[i - 1].x, tr[i].y - tr[i - 1].y));
+  return [n, acc];
+}));
+const arcoTrilha = (nome, r) => { const acc = COMPR_TRILHA[nome]; return (acc[r.i] + r.u * (acc[r.i + 1] - acc[r.i])) / acc[acc.length - 1]; };
+// o ponto da trilha a uma fração u do caminho
+function pontoDaTrilha(nome, u) {
+  const tr = TRILHAS[nome], acc = COMPR_TRILHA[nome], s = u * acc[acc.length - 1];
+  let i = 0;
+  while (i < tr.length - 2 && acc[i + 1] < s) i++;
+  const f = (s - acc[i]) / (acc[i + 1] - acc[i]), dir = unit(sub(tr[i + 1], tr[i]));
+  return { p: pt(mix(tr[i].x, tr[i + 1].x, f), mix(tr[i].y, tr[i + 1].y, f)), dir };
+}
+// onde a trilha da Máquina entra e sai da ponte (fração do caminho): da saída até a fábrica é calçada
+let U_PONTE_INI = 0, U_PONTE_FIM = 1;
+// a ponte alagada (barreira do Boto): o quadrado que bloqueia no meio dela e onde aparece o aviso
+let BARREIRA_PONTE = null;
 
 // de que lado de um rio (na ordem da correnteza) fica o ponto: > 0 à direita de quem desce o rio
 function ladoRio(p, rio) {
@@ -173,8 +219,8 @@ function ladoRio(p, rio) {
 
 function classificar() {
   const N = MAPA_W * MAPA_H;
-  TER = new Uint8Array(N); AGUA_COR = new Uint8Array(N); PROF = new Float32Array(N); RIO_U = new Float32Array(N); LADO = new Float32Array(N).fill(NaN);
-  const trilhas = Object.values(TRILHAS);
+  TER = new Uint8Array(N); AGUA_COR = new Uint8Array(N); PROF = new Float32Array(N); DEV_F = new Float32Array(N); AREIA_F = new Float32Array(N).fill(-99); RIO_U = new Float32Array(N); LADO = new Float32Array(N).fill(NaN);
+  TRILHA_ID = new Int8Array(N).fill(-1); TRILHA_D = new Float32Array(N).fill(Infinity); TRILHA_U = new Float32Array(N);
   for (let y = 0; y < MAPA_H; y++) for (let x = 0; x < MAPA_W; x++) {
     const p = pt(x + 0.5, y + 0.5), i = y * MAPA_W + x;
     const n = ruido(x, y, 45, 1), n2 = ruido(x, y, 16, 2);
@@ -186,10 +232,18 @@ function classificar() {
     const kP = 64, hP = Math.max(kP - Math.abs(dN - dS), 0) / kP;
     const dAgua = Math.min(dN, dS) - hP * hP * kP / 4;
     let dTrilha = Infinity;
-    for (const tr of trilhas) dTrilha = Math.min(dTrilha, distPoli(p, tr).d);
-    const hwTrilha = 6 + (ruido(x, y, 10, 3) - 0.5) * 2.4;
+    NOMES_TRILHA.forEach((nome, k) => {
+      const r = distPoli(p, TRILHAS[nome]);
+      if (r.d < dTrilha) { dTrilha = r.d; if (r.d < 30) { TRILHA_ID[i] = k; TRILHA_D[i] = r.d; TRILHA_U[i] = arcoTrilha(nome, r); } }
+    });
+    const hwTrilha = 7 + (ruido(x, y, 10, 3) - 0.5) * 2.4;
     const borda = Math.min(x, y, MAPA_W - 1 - x, MAPA_H - 1 - y);
-    const devast = x > 900 && y < 430 && dAgua > 24;
+    // terra arrasada em volta da fábrica e na margem de cá da ponte: o contorno vem do ruído em duas
+    // escalas, para não sair um canto reto (antes eram as retas x = 900 e y = 430)
+    const fDev = Math.min((x - 905) / 26, (425 - y) / 26, (dAgua - 26) / 12)
+      + (ruido(x, y, 24, 61) - 0.5) * 2.4 + (ruido(x, y, 8, 62) - 0.5) * 0.8;
+    DEV_F[i] = fDev;
+    const devast = fDev > 0;
     const larguraBorda = devast ? 12 + 15 * n : 27 + 27 * n;
     const cuca = (x / 562) ** 2 + (y / 428) ** 2 < 1 + (n - 0.5) * 0.14;
     const fogo = (x / 333) ** 2 + ((MAPA_H - y) / 210) ** 2 < 1 + (n - 0.5) * 0.16;
@@ -203,7 +257,11 @@ function classificar() {
     const ep = distSeg(p, ESPIGA[0], ESPIGA[1]), naEspiga = ep.d < mix(30, 5, ep.u) + (n2 - 0.5) * 3 && dAgua > -1;
     // praia de areia branca larga nas duas margens do Negro e na margem de dentro do Solimões (a da
     // ponta); a margem de fora do Solimões tem barranco e mata
-    const praia = dAgua < 22 + n * 14 && x > 950 + ruido(x, y, 20, 7) * 70 && y > 380 + ruido(x, y, 20, 8) * 40 && !lesteRios;
+    // ponta: em vez de cortar reto onde a praia começa, a faixa vai afinando até sumir colada no rio
+    const larguraPraia = lesteRios ? 0 : (22 + n * 14)
+      * suave((x - 950 - ruido(x, y, 20, 7) * 70) / 110) * suave((y - 380 - ruido(x, y, 20, 8) * 40) / 80);
+    AREIA_F[i] = larguraPraia - dAgua;
+    const praia = dAgua < larguraPraia;
     let t = TRN.GRAMA;
     if (naEspiga) t = TRN.AREIA;
     else if (dAgua < 0) {
@@ -222,8 +280,10 @@ function classificar() {
     else if (fogo) t = TRN.MATA_FOGO;
     else if (patio) t = TRN.PATIO;
     else if (lesteAmazonas || norteNegro) t = TRN.MATA;
-    else if (borda < larguraBorda && dTrilha > hwTrilha + 6 && dAgua > 20) t = TRN.MATA;
+    // a beira do mapa é mata (com arbustos), menos na terra arrasada da fábrica: lá vão pilhas de toras
+    else if (borda < larguraBorda && dTrilha > hwTrilha + 6 && dAgua > 20 && !devast) t = TRN.MATA;
     else if (praia) t = TRN.AREIA;
+    else if (naClareira(x, y) + (n2 - 0.5) * 0.1 < 1) t = TRN.CLAREIRA;
     else if (dTrilha < hwTrilha) t = TRN.TRILHA;
     else if (queim) t = TRN.QUEIMADO;
     else if (devast) t = TRN.DEVASTADO;
@@ -235,10 +295,103 @@ function classificar() {
     const i = y * MAPA_W + x;
     if (TER[i] === TRN.AGUA && distPoli(pt(x + 0.5, y + 0.5), TRILHAS.maquina).d < 8) TER[i] = TRN.PONTE;
   }
+  // depois da ponte a trilha vira calçada: largura certa, sem a beira irregular da terra
+  const iMaq = NOMES_TRILHA.indexOf('maquina');
+  U_PONTE_FIM = 0; U_PONTE_INI = 1;
+  for (let i = 0; i < N; i++) if (TER[i] === TRN.PONTE && TRILHA_ID[i] === iMaq) { U_PONTE_FIM = Math.max(U_PONTE_FIM, TRILHA_U[i]); U_PONTE_INI = Math.min(U_PONTE_INI, TRILHA_U[i]); }
+  // o quadrado de 16 px no meio da ponte atravessa a largura dela toda (a ponte tem 16 px e corre
+  // na diagonal, e a diagonal do quadrado tem 22)
+  {
+    const m = pontoDaTrilha('maquina', (U_PONTE_INI + U_PONTE_FIM) / 2).p, a = pontoDaTrilha('maquina', U_PONTE_INI - 0.012).p;
+    BARREIRA_PONTE = { retangulo: [Math.round(m.x) - 8, Math.round(m.y) - 8, Math.round(m.x) + 8, Math.round(m.y) + 8], aviso: a, raio: 30 };
+  }
+  for (let i = 0; i < N; i++) {
+    if (TRILHA_ID[i] !== iMaq || TRILHA_U[i] <= U_PONTE_FIM) continue;
+    const t = TER[i];
+    if (t !== TRN.TRILHA && t !== TRN.GRAMA && t !== TRN.DEVASTADO) continue;
+    const x = i % MAPA_W;
+    TER[i] = TRILHA_D[i] < 7 ? TRN.TRILHA : (DEV_F[i] > 0 ? TRN.DEVASTADO : TRN.GRAMA);
+  }
 }
 const ter = (x, y) => (x < 0 || y < 0 || x >= MAPA_W || y >= MAPA_H) ? TRN.MATA : TER[y * MAPA_W + x];
 const ehAgua = (x, y) => { const v = ter(x, y); return v === TRN.AGUA || v === TRN.PONTE; };
 const coresAgua = i => AGUA_COR[i] ? PAL_CHAO.solimoes : PAL_CHAO.negro;
+
+/* ---------- a mata mudando no caminho de cada área ---------- */
+// quanto um ponto puxa para cada área (0..1). A Cuca e a Mula pela distância da mata delas, a
+// fábrica pela distância da terra devastada, e o rio pela distância da água e da praia do Boto.
+function bioma(x, y) {
+  const n = (ruido(x, y, 50, 21) - 0.5) * 0.5;
+  const xi = clamp(Math.round(x), 0, MAPA_W - 1), yi = clamp(Math.round(y), 0, MAPA_H - 1), dAg = Math.max(0, -PROF[yi * MAPA_W + xi]);
+  return {
+    cuca: clamp((1.6 - Math.hypot(x / 562, y / 428)) / 0.6 + n, 0, 1),
+    mula: clamp((1.42 - Math.hypot(x / 543, (MAPA_H - y) / 347)) / 0.42 + n, 0, 1),
+    maquina: clamp(1 - Math.hypot(Math.max(0, 905 - x), Math.max(0, y - 430)) / 230 + n, 0, 1),
+    rio: clamp(Math.max(1 - dAg / 120, 1 - Math.hypot(x - 1150, y - 660) / 430) + n, 0, 1)
+  };
+}
+// a área que mais puxa: [nome, força]
+function biomaForte(x, y) {
+  const b = bioma(x, y);
+  return Object.entries(b).sort((p, q) => q[1] - p[1])[0];
+}
+// mistura duas paletas de copa em degraus de 1/4 (poucas cores, como pixel art)
+const _palMix = new Map();
+function palMix(a, b, k) {
+  k = Math.round(clamp(k, 0, 1) * 4) / 4;
+  if (!k) return a;
+  if (k >= 1) return b;
+  const ch = a.luz + a.base + b.luz + b.base + k;
+  if (!_palMix.has(ch)) {
+    const p = {};
+    for (const nome of Object.keys(a)) p[nome] = nome === 'contorno' ? (k >= 0.5 ? b.contorno : a.contorno) : b[nome] ? tingir(a[nome], b[nome], k) : a[nome];
+    _palMix.set(ch, p);
+  }
+  return _palMix.get(ch);
+}
+// cor do chão puxada para a área: escuro-esverdeado na Cuca, cinza de cinza na Mula, terra seca na
+// fábrica. A força vira degraus com pontilhado na borda, para não sair um degradê liso
+const ALVO_CHAO = { cuca: ['#22403A', 0.62], mula: ['#6E685A', 0.66], maquina: ['#A89060', 0.5] };
+function chaoDoBioma(c, x, y) {
+  const [qual, w] = biomaForte(x, y), alvo = ALVO_CHAO[qual];
+  if (!alvo || w < 0.05) return c;
+  const v = w * 4, k = Math.floor(v) + (pontilha(x, y, v - Math.floor(v)) ? 1 : 0);
+  return k ? tingir(c, alvo[0], alvo[1] * k / 4) : c;
+}
+
+// a trilha muda conforme chega perto da área: cinza de cinzas para a Mula, areia para o Boto, chão de
+// musgo escuro para a Cuca (a névoa verde vem por cima, em camadasDoProgresso) e, depois da ponte
+// da Máquina, uma calçada de pedra com meio-fio. Pontilhado com ruído: a troca vem em manchas
+const TRILHA_TEMA = {
+  mula: { de: 0.3, ate: 0.8, borda: '#3A3430', cores: ['#8A8278', '#7A7268', '#9C948A'], pedrinha: '#2A2220', brasa: true },
+  boto: { de: 0.3, ate: 0.75, borda: '#C8B48C', cores: ['#E6D8B8', '#D8C8A2', '#F0E6CC'], pedrinha: '#FFFFFF' },
+  cuca: { de: 0.35, ate: 0.85, borda: '#16221C', cores: ['#3A4632', '#30392A', '#4A563C'], pedrinha: '#6A7A4A' }
+};
+const CALCADA = { pedras: ['#C8C0B0', '#BAB2A2', '#D4CCBC'], junta: '#8A8478', meioFio: '#E8E4DC', beira: '#5A5650' };
+function corDaTrilha(x, y, i, borda, h) {
+  const P = PAL_CHAO, nome = NOMES_TRILHA[TRILHA_ID[i]], u = TRILHA_U[i];
+  if (nome === 'maquina' && u > U_PONTE_FIM) {
+    // calçada: pedras retangulares desencontradas, meio-fio claro e a beira escura
+    if (borda) return CALCADA.beira;
+    if (TRILHA_D[i] > 5.6) return CALCADA.meioFio;
+    const linha = Math.floor(y / 4), off = linha % 2 ? 3 : 0, col = Math.floor((x + off) / 7);
+    if (y % 4 === 0 || (x + off) % 7 === 0) return CALCADA.junta;
+    return CALCADA.pedras[Math.floor(hash(col * 7.7 + linha * 3.1) * 3)];
+  }
+  let c = borda ? P.terraBorda : ruido(x, y, 5, 6) > 0.7 ? P.terraL : ruido(x, y, 7, 7) < 0.25 ? P.terraD : P.terra;
+  if (!borda && h > 0.985) c = P.pedrinha;
+  const tema = TRILHA_TEMA[nome];
+  if (!tema) return c;
+  const w = clamp((u - tema.de) / (tema.ate - tema.de), 0, 1);
+  // manchas: o ruído decide onde a troca já chegou; só na beira de cada mancha um pontilhado
+  const m = ruido(x, y, 6, 61) * 0.9 + 0.05 - w;
+  if (m > 0.04 || (m > -0.04 && !pontilha(x, y, 0.5))) return c;
+  if (borda) return tema.borda;
+  c = ruido(x, y, 5, 6) > 0.7 ? tema.cores[2] : ruido(x, y, 7, 7) < 0.25 ? tema.cores[1] : tema.cores[0];
+  if (h > 0.985) c = tema.pedrinha;
+  else if (tema.brasa && w > 0.7 && h < 0.006) c = '#C8501A';
+  return c;
+}
 
 function pintarChao(cam) {
   const P = PAL_CHAO;
@@ -255,12 +408,27 @@ function pintarChao(cam) {
         c = nivel(x, y, P.grama, 33, 4);
         if (h > 0.986) c = P.tufo;
         if (ruido(x, y, 13, 5) > 0.78 && h > 0.965) c = P.flores[Math.floor(hash(x * 3.1 + y) * 2)];
+        // folhas secas caídas no chão da mata
+        else if (h < 0.012) c = h < 0.006 ? '#B8863A' : '#7A5A2E';
+        c = chaoDoBioma(c, x, y);
+        // perto da terra arrasada a grama vai rareando num pontilhado (sem beira reta)
+        if (DEV_F[i] > -0.45 && pontilha(x, y, (DEV_F[i] + 0.45) / 0.45)) c = P.devastado[h > 0.5 ? 1 : 0];
+        // e perto da praia a areia vai entrando na grama aos poucos
+        else if (AREIA_F[i] > -5 && pontilha(x, y, (AREIA_F[i] + 5) / 5.5)) c = h > 0.5 ? P.areiaD : P.areia;
+        break;
+      }
+      case TRN.CLAREIRA: {
+        // terra batida, mais gasta num anel em volta do tronco (onde todo mundo passa)
+        const borda = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const v = ter(x + dx, y + dy); return v !== TRN.CLAREIRA && v !== TRN.TRILHA; });
+        const e = naClareira(x, y), anel = Math.abs(e - 0.66) < 0.07 && pontilha(x, y, 1 - Math.abs(e - 0.66) / 0.07);
+        c = borda ? P.terraBorda : anel ? P.terraL : ruido(x, y, 6, 40) > 0.7 ? P.terraL : ruido(x, y, 9, 41) < 0.24 ? P.terraD : P.terra;
+        if (!borda && h > 0.988) c = P.pedrinha;
+        else if (!borda && h < 0.01) c = h < 0.005 ? '#D8A848' : '#8A5A2E';
         break;
       }
       case TRN.TRILHA: {
-        const borda = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const v = ter(x + dx, y + dy); return v !== TRN.TRILHA && v !== TRN.PONTE; });
-        c = borda ? P.terraBorda : ruido(x, y, 5, 6) > 0.7 ? P.terraL : ruido(x, y, 7, 7) < 0.25 ? P.terraD : P.terra;
-        if (!borda && h > 0.985) c = P.pedrinha;
+        const borda = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => { const v = ter(x + dx, y + dy); return v !== TRN.TRILHA && v !== TRN.PONTE && v !== TRN.CLAREIRA; });
+        c = corDaTrilha(x, y, i, borda, h);
         break;
       }
       case TRN.AREIA: {
@@ -274,9 +442,25 @@ function pintarChao(cam) {
         c = pr < 3 ? cores[2] : pr < 8 ? (pontilha(x, y, (8 - pr) / 5) ? cores[2] : cores[1]) : pr > 22 ? cores[0] : pr > 15 ? (pontilha(x, y, (pr - 15) / 7) ? cores[0] : cores[1]) : cores[1];
         break;
       }
-      case TRN.MATA: c = P.mata; break;
-      case TRN.MATA_CUCA: c = P.mataCuca; break;
-      case TRN.MATA_FOGO: c = P.mataFogo; break;
+      case TRN.MATA: {
+        // chão da mata fechada: grama escura, à sombra das copas, com folhas caídas
+        c = escurecer(nivel(x, y, P.grama, 33, 4), 0.8);
+        if (h < 0.02) c = h < 0.01 ? '#7A5A2E' : '#5A6A2A';
+        c = chaoDoBioma(c, x, y);
+        break;
+      }
+      case TRN.MATA_CUCA: {
+        // chão da floresta da Cuca: escuro, úmido, folhas podres e cogumelos
+        c = nivel(x, y, P.bocaCuca, 25, 30);
+        if (h < 0.018) c = h < 0.009 ? '#4A3A2A' : '#3A4A30';
+        else if (h > 0.996) c = '#C8D8A0';
+        break;
+      }
+      case TRN.MATA_FOGO: {
+        c = escurecer(nivel(x, y, P.queimado, 21, 9), 0.82);
+        if (h > 0.975) c = P.carvao; else if (h < 0.012) c = '#8A3A1A';
+        break;
+      }
       case TRN.QUEIMADO: {
         c = nivel(x, y, P.queimado, 21, 9);
         if (h > 0.975) c = P.cinza; else if (h < 0.02) c = P.carvao;
@@ -317,26 +501,26 @@ function colarObjeto(cam, local, ox, oy, bloqueia = true) {
   cam.colar(local, ox, oy);
   if (bloqueia) bloquear(local, ox, oy);
 }
-function mataFechada(cam) {
-  const passo = 16, blobs = [];
-  for (let gy = -8; gy < MAPA_H + 18; gy += passo * 0.8) for (let gx = -8; gx < MAPA_W + 18; gx += passo) {
-    const k = gx * 0.31 + gy * 1.7;
-    const x = gx + (hash(k) - 0.5) * passo * 0.9 + ((gy / (passo * 0.8)) % 2 ? passo / 2 : 0), y = gy + (hash(k + 5) - 0.5) * passo * 0.6;
-    const t = ter(clamp(Math.round(x), 0, MAPA_W - 1), clamp(Math.round(y), 0, MAPA_H - 1));
-    if (t !== TRN.MATA && t !== TRN.MATA_CUCA && t !== TRN.MATA_FOGO) continue;
-    const r = 13 + hash(k + 9) * 6;
-    blobs.push({ x, y, t, r, sem: k });
+// chamas no chão da mata em chamas (entre as castanheiras pegando fogo)
+function chamasDaMata() {
+  for (let gy = 450; gy < MAPA_H; gy += 22) for (let gx = 0; gx < 360; gx += 26) {
+    const k = gx * 0.31 + gy * 1.7, x = gx + (hash(k) - 0.5) * 20, y = gy + (hash(k + 5) - 0.5) * 14;
+    if (ter(Math.round(x), Math.round(y)) !== TRN.MATA_FOGO || hash(k + 2) < 0.45) continue;
+    CHAMAS_MATA.push({ x, y, larg: 8 + hash(k) * 6, alt: 8 + hash(k + 1) * 9, sem: k });
   }
-  blobs.sort((a, b) => a.y - b.y);
-  for (const b of blobs) {
-    const pal = b.t === TRN.MATA_CUCA ? COPA.cuca : b.t === TRN.MATA_FOGO ? COPA.fogo : COPA.verde;
-    const R = Math.ceil(b.r * 1.3) + 3, local = new Camada(R * 2 + 1, R * 2 + 10);
-    // tronco curto (só aparece na beira de baixo da mata)
-    for (let yy = R + Math.round(b.r * 0.6); yy < R + Math.round(b.r * 0.6) + 7; yy++) for (let xx = R - 1; xx <= R + 1; xx++) local.set(xx, yy, xx === R - 1 ? TRONCO_M.base : TRONCO_M.sombra);
-    tufoPx(local, R, R, b.r, pal, b.sem);
-    local.contornar(pal.contorno);
-    colarObjeto(cam, local, Math.round(b.x) - R, Math.round(b.y) - R);
-    if (b.t === TRN.MATA_FOGO && hash(b.sem + 2) > 0.74) CHAMAS_MATA.push({ x: b.x, y: b.y - b.r * 0.4, larg: 10 + hash(b.sem) * 7, alt: 9 + hash(b.sem + 1) * 10, sem: b.sem });
+}
+// arbustos na beira do mapa, no jeito da área (escuros na Cuca, chamuscados no fogo)
+function arbustosDaBorda(cam) {
+  for (let gy = 4; gy < MAPA_H; gy += 9) for (let gx = 4; gx < MAPA_W; gx += 12) {
+    const k = gx * 0.53 + gy * 2.1, x = Math.round(gx + (hash(k) - 0.5) * 8), y = Math.round(gy + (hash(k + 3) - 0.5) * 6);
+    const borda = Math.min(x, y, MAPA_W - 1 - x, MAPA_H - 1 - y);
+    if (borda > 10 + hash(k + 7) * 10 || x < 0 || y < 0 || x >= MAPA_W || y >= MAPA_H) continue;
+    const t = ter(x, y);
+    if (t === TRN.AGUA || t === TRN.PONTE || t === TRN.TRILHA || t === TRN.AREIA || t === TRN.PATIO || t === TRN.DEVASTADO || PROF[y * MAPA_W + x] > -8) continue;
+    const [qual, w] = biomaForte(x, y);
+    const pal = t === TRN.MATA_CUCA ? COPA.cuca : t === TRN.MATA_FOGO || t === TRN.QUEIMADO ? COPA.fogo
+      : qual === 'mula' ? palMix(COPA.castanheiraEsc, COPA.cinza, w) : qual === 'cuca' ? palMix(COPA.castanheiraEsc, COPA.cuca, w) : COPA.castanheiraEsc;
+    arbustoMapa(cam, x, y, Math.floor(k), pal);
   }
 }
 
@@ -344,10 +528,11 @@ function mataFechada(cam) {
 // { nome, x, y, desenhar(cam, x, y, t), animado, quadros, mostrar, pe, z, transparente, caixa }
 //   quadros: quantos quadros no laço de 2 s (padrão 16; menos para objetos grandes e lentos);
 //   z: camada fixa (-9 = logo acima do chão, 9 = por cima de tudo); sem z, entra no y-sort;
-//   transparente: a copa fica translúcida quando o Curupira passa atrás.
+//   transparente: a copa fica translúcida quando o Curupira passa atrás;
+//   chave: objetos com a mesma chave são o mesmo desenho e dividem os quadros no atlas.
 const OBJETOS = [];
-function objeto(nome, x, y, desenhar, { animado = false, quadros = QUADROS_MAPA, mostrar = '', pe = [3, 2], sombra = null, z = null, transparente = false, caixa = [200, 180, 100, 160] } = {}) {
-  OBJETOS.push({ nome, x: Math.round(x), y: Math.round(y), desenhar, animado, quadros, mostrar, pe, sombra, z, transparente, caixa });
+function objeto(nome, x, y, desenhar, { animado = false, quadros = QUADROS_MAPA, mostrar = '', pe = [3, 2], sombra = null, z = null, transparente = false, caixa = [200, 180, 100, 160], chave = null } = {}) {
+  OBJETOS.push({ nome, x: Math.round(x), y: Math.round(y), desenhar, animado, quadros, mostrar, pe, sombra, z, transparente, caixa, chave });
 }
 // camada que cobre um retângulo do mapa (fogo, névoa, luz): o objeto fica no canto de cima
 function sobreposicao(nome, x0, y0, x1, y1, desenhar, opcoes) {
@@ -356,8 +541,10 @@ function sobreposicao(nome, x0, y0, x1, y1, desenhar, opcoes) {
 }
 
 // castanheira: tronco alto e reto, copa larga e achatada lá em cima
-function castanheiraMapa(cam, x, y, { sem = 0, h = 56, r = 24, pal = COPA.castanheira, tronco = TRONCO_CAST } = {}) {
+function castanheiraMapa(cam, x, y, { sem = 0, h = 56, r = 24, pal = COPA.castanheira, tronco = TRONCO_CAST, marca = false } = {}) {
   troncoArvPx(cam, x, y - h, y, 8, tronco, { sem, curva: 1.2, raiz: 1.3, wTopo: 4.5, contorno: pal.contorno });
+  // marcada para o corte (perto da fábrica): um X de tinta vermelha no tronco
+  if (marca) for (let k = -2; k <= 2; k++) { cam.set(x + k, y - 16 + k, '#D8261B'); cam.set(x + k, y - 16 - k, '#D8261B'); cam.set(x + k + 1, y - 16 + k, '#A81A12'); }
   const topo = y - h;
   for (const [a, L] of [[-150, r * 0.7], [-30, r * 0.75], [-100, r * 0.4]]) {
     const b = pt(x + Math.cos(rad(a)) * L, topo + 6 + Math.sin(rad(a)) * L * 0.5);
@@ -448,26 +635,222 @@ function castanheiraRebrotando(cam, x, y, sem) {
   cam.colar(g.contornar('#0E0606'));
   for (const [i, p] of pontas.entries()) { const f = nova(); tufoPx(f, p.x, p.y - 2, 5 + hash(sem + i) * 2, COPA.broto, sem + i); cam.colar(f.contornar(COPA.broto.contorno)); }
 }
-function arvoreTorta(cam, x, y, sem) {
-  const g = nova(), cor = '#2A2420';
-  for (let k = 0; k <= 26; k++) { const xx = x + Math.round(Math.sin(k * 0.24 + sem) * 3); g.set(xx - 1, y - k, '#3E3430'); g.set(xx, y - k, cor); g.set(xx + 1, y - k, cor); g.set(xx + 2, y - k, cor); }
-  galhoPx(g, pt(x, y - 19), pt(x - 12, y - 31), pt(x - 20, y - 27), 2.6, cor);
-  galhoPx(g, pt(x + 1, y - 22), pt(x + 12, y - 30), pt(x + 18, y - 36), 2.2, cor);
-  cam.colar(g.contornar(COPA.cuca.contorno));
-  copaPx(cam, x + 3, y - 40, 18, COPA.cuca, sem, COPA.cuca.contorno);
+function arvoreTorta(cam, x, y, sem, pal = COPA.cuca, barba = true, e = 1) {
+  const g = nova(), cor = '#2A2420', alto = Math.round(26 * e);
+  for (let k = 0; k <= alto; k++) {
+    const xx = x + Math.round(Math.sin(k * 0.24 / e + sem) * 3 * e), larg = e > 1.2 && k < alto * 0.3 ? 1 : 0;
+    g.set(xx - 1 - larg, y - k, '#3E3430'); for (let j = -larg; j <= 2 + larg; j++) g.set(xx + j, y - k, cor);
+  }
+  galhoPx(g, pt(x, y - 19 * e), pt(x - 12 * e, y - 31 * e), pt(x - 20 * e, y - 27 * e), 2.6, cor);
+  galhoPx(g, pt(x + 1, y - 22 * e), pt(x + 12 * e, y - 30 * e), pt(x + 18 * e, y - 36 * e), 2.2, cor);
+  cam.colar(g.contornar(pal.contorno));
+  if (e > 1.2) { copaPx(cam, x - 13 * e, y - 33 * e, 10 * e, pal, sem + 7, pal.contorno); copaPx(cam, x + 16 * e, y - 37 * e, 10 * e, pal, sem + 8, pal.contorno); }
+  copaPx(cam, x + 3, y - 40 * e, 18 * e, pal, sem, pal.contorno);
   // barba-de-velho pendurada, com um brilho verde da luz do caldeirão
-  for (const [dx, l] of [[-14, 10], [-6, 15], [4, 12], [13, 9], [-20, 7], [18, 6]]) for (let k = 0; k < l; k++) cam.set(x + dx + (k % 3 === 2 ? 1 : 0), y - 30 + k, k === l - 1 ? '#7ABF7A' : '#4A6A5A');
+  if (barba) for (const [dx, l] of [[-14, 10], [-6, 15], [4, 12], [13, 9], [-20, 7], [18, 6]]) for (let k = 0; k < l * e; k++) cam.set(x + dx * e + (k % 3 === 2 ? 1 : 0), y - 30 * e + k, k >= l * e - 1 ? '#7ABF7A' : '#4A6A5A');
 }
+const SAMAUMA_E = 1.32;   // tamanho da samaúma (1 = a de antes)
 function samaumaMapa(cam, x, y) {
-  troncoArvPx(cam, x, y - 46, y, 28, TRONCO_M, { sem: 3, curva: 2, raiz: 1.4, wTopo: 16, contorno: CONTORNO_MAPA });
+  const E = SAMAUMA_E;
+  const base = new Camada(cam.W, cam.H);
+  baseSamaumaPx(base, x, y);
+  cam.colar(base.contornar(CONTORNO_MAPA));
   // copa enorme em três andares de tufos
   for (const [dx, dy, r, s] of [[-52, -66, 38, 1], [52, -63, 40, 2], [0, -87, 44, 3], [-27, -117, 36, 4], [30, -120, 37, 5], [0, -144, 33, 6]])
-    copaPx(cam, x + dx, y + dy, r, COPA.samauma, s + 40, COPA.samauma.contorno);
+    copaPx(cam, x + dx * E, y + dy * E, r * E, COPA.samauma, s + 40, COPA.samauma.contorno);
   // cipós caindo da copa
-  for (const [dx, l] of [[-64, 24], [-39, 33], [45, 27], [66, 18], [-12, 20]]) for (let k = 0; k < l; k++) {
-    const yy = y - 57 + k, xx = x + dx + Math.round(Math.sin(k * 0.3) * 1.2);
+  for (const [dx, l] of [[-64, 24], [-39, 33], [45, 27], [66, 18], [-12, 20], [22, 30]]) for (let k = 0; k < l * E; k++) {
+    const yy = y - 57 * E + k, xx = x + dx * E + Math.round(Math.sin(k * 0.3) * 1.2);
     cam.set(xx, yy, k % 4 === 0 ? '#86B83C' : '#2C6A2C');
   }
+}
+// Tronco e sapopemas da samaúma: um relevo só. As sapopemas são tábuas finas e altas ("raiz chata",
+// em tupi) que saem do tronco lá no alto e descem em curva até o chão, serpenteando. Em vez de pintar
+// cada uma chapada, o desenho guarda a altura de cada ponto do chão (tronco e tábuas juntos, com a
+// emenda arredondada) e pinta pela inclinação: a cor, a sombra entre as tábuas e os riscos da casca
+// seguem a forma de cada raiz.
+//   a = direção no chão (graus, 0 = direita, 90 = para a frente), L = comprimento, H = altura junto
+//   do tronco, s = semente (o jeito como serpenteia), w = grossura na emenda.
+const SAPOPEMAS = [
+  { a: -160, L: 48, H: 38, s: 1, w: 5.5 }, { a: -124, L: 30, H: 30, s: 2, w: 5 }, { a: -88, L: 24, H: 34, s: 3, w: 5 },
+  { a: -54, L: 34, H: 32, s: 4, w: 5 }, { a: -16, L: 50, H: 42, s: 5, w: 5.5 },
+  { a: 174, L: 58, H: 48, s: 6, w: 6 }, { a: 140, L: 40, H: 34, s: 7, w: 5.5 }, { a: 106, L: 36, H: 44, s: 8, w: 6.5 },
+  { a: 72, L: 44, H: 36, s: 9, w: 6 }, { a: 38, L: 46, H: 46, s: 10, w: 6 }, { a: 6, L: 56, H: 40, s: 11, w: 6 },
+  // galhos de tábua: saem do meio de outra e seguem para o lado, mais baixos
+  { de: 5, u: 0.42, a: 150, L: 26, H: 14, s: 12, w: 4 }, { de: 10, u: 0.45, a: 28, L: 22, H: 12, s: 13, w: 3.8 },
+  { de: 0, u: 0.5, a: -140, L: 18, H: 10, s: 14, w: 3.5 }, { de: 8, u: 0.5, a: 90, L: 16, H: 11, s: 15, w: 3.8 }
+];
+// casca da samaúma: cinza puxado para o marrom, do fundo da fresta até a luz
+const CASCA_SAM = ['#2C221E', '#43362E', '#5C4C40', '#766452', '#907C66', '#AA967C', '#C4B294', '#D8CAAC'];
+const MUSGO_SAM = ['#4A5430', '#5E6A3A', '#76824A'];
+function baseSamaumaPx(cam, x, y) {
+  const E = SAMAUMA_E, K = 0.5;              // K: quanto um passo no chão sobe na tela (visão de cima)
+  const DX = 0.5, DY = 0.25, X0 = -100, Y0 = -80, NI = 401, NJ = 681;
+  const H = new Float32Array(NI * NJ), HF = new Float32Array(NI * NJ), FID = new Int16Array(NI * NJ).fill(-1), FU = new Float32Array(NI * NJ);
+  const idx = (i, j) => j * NI + i;
+  // tronco: coluna que alarga embaixo (o pé) e afina devagar para cima
+  const R = 10 * E, F = 6 * E, ZF = 16 * E, ALTO = 52 * E, AFINA = 0.07;
+  const alturaTronco = d => {
+    if (d <= R) return Math.min(ALTO, ZF + (R - d) / AFINA);
+    if (d >= R + F) return 0;
+    return ZF * Math.pow(1 - (d - R) / F, 2.2);
+  };
+  for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) H[idx(i, j)] = alturaTronco(Math.hypot(X0 + i * DX, Y0 + j * DY));
+  // tábuas: cada uma é varrida ao longo do seu caminho, com o corte arredondado em cima
+  const carimbar = (id, cam0, alturaEm, largEm, L, passo = 0.3) => {
+    const n = Math.ceil(L / passo);
+    for (let k = 0; k <= n; k++) {
+      const u = k / n, p = cam0(u), h = alturaEm(u), w = largEm(u);
+      if (h <= 0.05) continue;
+      const ia = Math.max(0, Math.floor((p.x - w - X0) / DX)), ib = Math.min(NI - 1, Math.ceil((p.x + w - X0) / DX));
+      const ja = Math.max(0, Math.floor((p.y - w - Y0) / DY)), jb = Math.min(NJ - 1, Math.ceil((p.y + w - Y0) / DY));
+      for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) {
+        const t = Math.hypot(X0 + i * DX - p.x, Y0 + j * DY - p.y) / w;
+        if (t >= 1) continue;
+        const v = h * (1 - t * t), q = idx(i, j);
+        if (v > HF[q]) { HF[q] = v; FID[q] = id; FU[q] = u; }
+      }
+    }
+  };
+  const caminhos = [];
+  SAPOPEMAS.forEach((f, id) => {
+    const L = f.L * E, H0 = f.H * E, w0 = f.w * E, ar = rad(f.a);
+    // o caminho no chão: começa dentro do tronco e serpenteia (a direção vai e volta)
+    const pts = [];
+    let px = Math.cos(ar) * R * 0.35, py = Math.sin(ar) * R * 0.35, h0 = H0;
+    if (f.de !== undefined) { const m = caminhos[f.de], q = m.em(f.u); px = q.x; py = q.y; h0 = Math.min(H0, m.alt(f.u) * 0.9); }
+    const N = 80;
+    for (let k = 0; k <= N; k++) {
+      const u = k / N;
+      pts.push(pt(px, py));
+      const dir = ar + rad(36) * Math.sin(u * 3.6 + f.s * 1.9) * suave(u * 2.5) + rad(14) * Math.sin(u * 9 + f.s * 4.3);
+      px += Math.cos(dir) * (L / N); py += Math.sin(dir) * (L / N);
+    }
+    const em = u => { const t = u * N, k = Math.min(N - 1, Math.floor(t)), r = t - k; return pt(mix(pts[k].x, pts[k + 1].x, r), mix(pts[k].y, pts[k + 1].y, r)); };
+    // a beira de cima: alta junto do tronco e caindo em curva, com uma ondulação leve; a ponta
+    // afunda no chão
+    const alt = u => (f.de !== undefined ? h0 * Math.pow(1 - u, 1.6) * suave(u * 6 + 0.3) : h0 * Math.pow(1 - u, 2.3)) * (1 + 0.25 * Math.sin(u * 8 + f.s * 2.7) * u * (1 - u) * 4) + 2.2 * E * (1 - u) * suave((1 - u) * 5);
+    const larg = u => mix(w0, 1.6 * E, Math.pow(u, 0.6));
+    caminhos.push({ em, alt, larg, L });
+    carimbar(id, em, alt, larg, L);
+  });
+  // emenda arredondada entre o tronco e as tábuas (máximo suave)
+  const KS = 5 * E;
+  for (let q = 0; q < H.length; q++) {
+    const a = H[q], b = HF[q], h = clamp(0.5 + 0.5 * (b - a) / KS, 0, 1);
+    H[q] = Math.max(a, b, mix(a, b, h) + KS * h * (1 - h) * (a > 0.5 && b > 0.5 ? 1 : 0));
+  }
+  const alturaEm = (gx, gy) => {
+    const i = Math.round((gx - X0) / DX), j = Math.round((gy - Y0) / DY);
+    return i < 0 || j < 0 || i >= NI || j >= NJ ? 0 : H[idx(i, j)];
+  };
+  // pinta de trás para a frente: cada ponto do chão é uma coluna da altura dele; o que fica na
+  // frente cobre o de trás
+  const W = cam.W, Hh = cam.H, quem = new Int32Array(W * Hh).fill(-1), zEm = new Float32Array(W * Hh);
+  const i0 = Math.round((0.5 - X0) / DX);   // coluna da grade no meio do pixel x
+  for (let j = 0; j < NJ; j++) {
+    const gy = Y0 + j * DY, sy = y + 0.5 + gy * K;
+    for (let sx = Math.max(0, Math.floor(x + X0)); sx < Math.min(W, Math.ceil(x + X0 + NI * DX)); sx++) {
+      const i = i0 + (sx - x) * 2;
+      if (i < 1 || i >= NI - 1) continue;
+      const h = H[idx(i, j)];
+      if (h < 0.35) continue;
+      for (let r = Math.ceil(sy - h - 0.5); r + 0.5 <= sy; r++) {
+        if (r < 0 || r >= Hh) continue;
+        quem[r * W + sx] = idx(i, j); zEm[r * W + sx] = sy - (r + 0.5);
+      }
+    }
+  }
+  // luz de cima, da esquerda e um pouco da frente
+  const LX = -0.6, LY = 0.45, LZ = 0.66, ln = Math.hypot(LX, LY, LZ);
+  const tom = new Int8Array(W * Hh).fill(-1), musgo = new Uint8Array(W * Hh);
+  const prof = q => Math.floor(q / NI);   // a linha da grade: quanto mais alta, mais para a frente
+  for (let p = 0; p < W * Hh; p++) {
+    const q = quem[p];
+    if (q < 0) continue;
+    const i = q % NI, j = prof(q), sx = p % W, sy = (p - sx) / W, z = zEm[p];
+    const gx = X0 + i * DX, gy = Y0 + j * DY;
+    const hx = (H[idx(Math.min(NI - 1, i + 1), j)] - H[idx(Math.max(0, i - 1), j)]) / (2 * DX);
+    const hy = (H[idx(i, Math.min(NJ - 1, j + 2))] - H[idx(i, Math.max(0, j - 2))]) / (4 * DY);
+    const nn = Math.hypot(hx, hy, 1), nx = -hx / nn, ny = -hy / nn, nz = 1 / nn;
+    let luz = Math.max(0, (nx * LX + ny * LY + nz * LZ) / ln);
+    // fresta: o que está fundo entre paredes altas recebe menos luz
+    let oc = 0;
+    for (let a = 0; a < 8; a++) for (const d of [3, 7]) {
+      const ex = alturaEm(gx + Math.cos(a * TAU / 8) * d, gy + Math.sin(a * TAU / 8) * d) - z;
+      if (ex > 0) oc += Math.min(1, ex / (d * 2.2));
+    }
+    oc /= 16;
+    let v = 0.14 + luz * 0.84 - oc * 0.5;
+    // o pé no chão escurece (terra e sombra da copa) e o alto do tronco fica na sombra da copa
+    v -= 0.2 * (1 - suave(z / 5)) + 0.22 * suave((z - ALTO * 0.6) / (ALTO * 0.4));
+    // riscos da casca, seguindo a forma: nas tábuas correm junto da beira de cima (a uma fração da
+    // altura); no tronco sobem em pé, retorcendo de leve
+    const f = FID[q];
+    let risco = 0;
+    if (f >= 0 && HF[q] >= H[q] - 2.5 && f < 100) {
+      const c = caminhos[f], hu = c.alt(FU[q]), rel = z / Math.max(1, hu), uu = FU[q] * c.L;
+      for (const [nivel, sem] of [[0.3, 1], [0.58, 2], [0.8, 3]]) {
+        const alvo = nivel + (ruido(uu, f * 9 + sem, 7, 5) - 0.5) * 0.14;
+        if (Math.abs(rel - alvo) * hu < 0.55 && ruido(uu, f * 13 + sem * 3, 5, 9) < 0.66 && hu > 6) risco = 1;
+      }
+    } else if (f < 0 || HF[q] < H[q] - 2.5) {
+      const th = Math.atan2(gy, gx), n = 11;
+      const fr = th * n / TAU + 0.06 * Math.sin(z * 0.12 + th * 4) + (ruido(z, th * 10, 9, 3) - 0.5) * 0.25;
+      if (Math.abs(fr - Math.round(fr)) < 0.06 && z > ZF * 0.5 && ruido(z, Math.round(fr) * 7, 6, 11) < 0.75) risco = 1;
+    }
+    let t = v * (CASCA_SAM.length - 1);
+    const b = Math.floor(t), fr = t - b;
+    t = clamp(b + (fr > 0.62 || (fr > 0.38 && pontilha(sx, sy, (fr - 0.38) / 0.24)) ? 1 : 0), 0, CASCA_SAM.length - 1);
+    if (risco) t = Math.max(0, t - (t >= 4 ? 2 : 1));
+    tom[p] = t;
+    // musgo: rente ao chão, no que olha para cima e pega pouca luz
+    if (z < 5 && nz > 0.35 && oc > 0.12 && ruido(gx, gy, 3, 41) > 0.45) musgo[p] = 1 + (luz > 0.6 ? 1 : 0);
+  }
+  // beiras: onde uma tábua passa na frente de outra coisa, o de trás escurece (sombra de contato)
+  // e a beira de cima da tábua da frente pega luz
+  const final = tom.slice();
+  for (let p = 0; p < W * Hh; p++) {
+    if (tom[p] < 0) continue;
+    const sx = p % W, dj = prof(quem[p]);
+    for (const o of [-1, 1, -W, W]) {
+      const n = p + o;
+      if (n < 0 || n >= W * Hh || (o === 1 && sx === W - 1) || (o === -1 && sx === 0) || tom[n] < 0) continue;
+      if (prof(quem[n]) - dj > 10) { final[p] = Math.max(0, Math.min(final[p], tom[p] - 2)); break; }
+    }
+    const cima = p - W;
+    if (cima >= 0 && (tom[cima] < 0 || dj - prof(quem[cima]) > 10) && tom[p] >= 3 && zEm[p] > 4) final[p] = Math.min(CASCA_SAM.length - 1, tom[p] + 1);
+  }
+  for (let p = 0; p < W * Hh; p++) {
+    if (final[p] < 0) continue;
+    const sx = p % W, sy = (p - sx) / W;
+    cam.set(sx, sy, musgo[p] ? MUSGO_SAM[Math.min(2, musgo[p] - 1 + (final[p] > 4 ? 1 : 0))] : CASCA_SAM[final[p]]);
+  }
+}
+// placa de madeira com a seta para a área e o desenho dela (sem texto: dá para ler de longe)
+const ICONES_PLACA = {
+  fogo: { px: ['...r...', '..rr.r.', '.rryrr.', '.ryyyr.', 'rryWyrr', 'ryyWyyr', '.rrrrr.'], cores: { r: '#D83A1A', y: '#F2A02A', W: '#FFE07A' } },
+  caldeirao: { px: ['..g.G..', '.g..g..', 'KGGGGGK', '.kkkkk.', 'kkkkkkk', '.kkkkk.', '.k...k.'], cores: { g: '#A8FFB0', G: '#5AF07A', K: '#6E6C78', k: '#26242C' } },
+  boto: { px: ['...p...', '..ppp..', '.ppppp.', 'LLLLLLL', 'bLbbLbb', 'bbbbbbb'], cores: { p: '#E88AB0', L: '#8AC8F0', b: '#2E6AB0' } },
+  fabrica: { px: ['.....s.', '....ss.', '.....c.', 'd..d.c.', 'dd.ddcd', 'ddddddd', 'dydydyd', 'ddddddd'], cores: { s: '#D8D4D0', c: '#C8261B', d: '#4A5058', y: '#F2C230' } }
+};
+function placaDirecaoMapa(cam, x, y, dir, icone) {
+  const p = new Camada(cam.W, cam.H), W = 15, H = 11, topo = y - 25;
+  for (let yy = topo + 3; yy <= y; yy++) { p.set(x, yy, '#7A4A28'); p.set(x + 1, yy, '#5A341C'); }
+  // tábua (i = 0..W-1) e a ponta da seta (i = W..W+4), espelhada quando aponta para a esquerda
+  const X = i => dir > 0 ? x - 4 + i : x + 5 - i;
+  for (let j = 0; j < H; j++) {
+    const ponta = Math.max(0, 5 - Math.round(Math.abs(j - (H - 1) / 2) * 0.95));
+    for (let i = 0; i < W + ponta; i++) {
+      const cor = j === 0 && i < W ? '#C8925A' : j === H - 1 && i < W ? '#7A4A28' : (i * 7 + j * 3) % 11 === 0 ? '#966434' : '#A8743E';
+      p.set(X(i), topo + j, cor);
+    }
+  }
+  for (const i of [1, W - 2]) p.set(X(i), topo + 2, '#5A341C');   // pregos
+  const I = ICONES_PLACA[icone], wI = I.px[0].length, hI = I.px.length;
+  const meio = (X(0) + X(W - 1)) / 2;
+  p.carimbo(I.px, Math.round(meio - wI / 2 + 0.5), topo + Math.round((H - hI) / 2), I.cores);
+  cam.colar(p.contornar(CONTORNO_MAPA));
 }
 function bandeiraMapa(cam, x, y, t) {
   for (let yy = y - 22; yy <= y; yy++) { cam.set(x, yy, '#6B3A20'); cam.set(x + 1, yy, '#A86A38'); }
@@ -484,36 +867,79 @@ function bandeiraMapa(cam, x, y, t) {
   const dy = Math.round(Math.sin(v - 3) * 1.2);
   cam.carimbo(['..L..', '.LVL.', 'LVVVL', '.LVL.', '..L..'], x + 6, y - 20 + dy, { L: '#C6E070', V: '#86B83C' });
 }
-function placaMapa(cam, x, y) {
-  const p = new Camada(cam.W, cam.H);
-  for (let yy = y - 18; yy <= y; yy++) { p.set(x, yy, '#7A4A28'); p.set(x + 1, yy, '#5A341C'); }
-  for (const [dy, dir, w] of [[-17, 1, 12], [-11, -1, 11], [-5, 1, 10]]) for (let k = 0; k < w; k++) for (let j = 0; j < 4; j++) {
-    const xx = dir > 0 ? x + 2 + k : x - 1 - k, ponta = k === w - 1 && (j === 0 || j === 3);
-    if (!ponta) p.set(xx, y + dy + j, j === 0 ? '#C8925A' : j === 3 ? '#7A4A28' : '#A8743E');
+// cerca da fábrica: tela de arame em losango entre postes, alta, com arame farpado enrolado (rolos
+// de concertina) em cima. A da frente é objeto (o Curupira passa na frente dela); as dos lados são
+// pintadas no chão, vistas de lado: uma faixa estreita com os rolos por cima, para aparecer bem.
+const ALTURA_CERCA = 20, ALTURA_PORTAO = ALTURA_CERCA - 2;
+// um rolo de arame visto de frente (eixo = 'x', a cerca da frente) ou de lado ('y', as dos lados).
+// parte = 0 desenha a metade de trás (escura), 1 a da frente (clara, com farpas brilhando)
+function roloDeArame(c, cx, cy, rx, ry, parte) {
+  for (let yy = Math.floor(cy - ry - 1); yy <= cy + ry + 1; yy++) for (let xx = Math.floor(cx - rx - 1); xx <= cx + rx + 1; xx++) {
+    const d = Math.hypot((xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry);
+    if (d < 0.7 || d > 1.15) continue;
+    const frente = yy + 0.5 >= cy;
+    if (frente !== (parte === 1)) continue;
+    c.set(xx, yy, frente ? (hash(xx * 1.7 + yy * 3.1) > 0.8 ? '#E2E6EA' : '#7E868E') : '#2E3238');
   }
-  cam.colar(p.contornar(CONTORNO_MAPA));
+}
+// farpas: pontinhos escuros espetados para fora do rolo
+function farpas(c, cx, cy, rx, ry, sem) {
+  for (let k = 0; k < 3; k++) {
+    const a = hash(sem * 2.3 + k * 7.1) * TAU, xx = Math.round(cx + Math.cos(a) * (rx + 1)), yy = Math.round(cy + Math.sin(a) * (ry + 1));
+    if (!c.get(xx, yy)) c.set(xx, yy, '#2A2E34');
+  }
 }
 function cercaMapa(cam, x0, x1, y, aberturas = []) {
-  const c = new Camada(cam.W, cam.H);
-  const livre = x => aberturas.every(([a, b]) => x < a || x > b);
+  const H = ALTURA_CERCA, livre = x => aberturas.every(([a, b]) => x < a || x > b);
+  // tela em losango (sem contorno, para os furos ficarem abertos)
+  const tela = new Camada(cam.W, cam.H);
+  for (let x = x0; x <= x1; x++) if (livre(x)) for (let yy = y - H + 2; yy < y; yy++)
+    if ((x + yy) % 4 === 0 || (x - yy + 4000) % 4 === 0) tela.set(x, yy, '#6E767E');
+  cam.colar(tela);
+  // postes e os dois arames esticados (em cima e embaixo), com contorno escuro
+  const ferro = new Camada(cam.W, cam.H);
   for (let x = x0; x <= x1; x++) {
     if (!livre(x)) continue;
-    const poste = (x - x0) % 10 === 0;
-    for (let yy = y - 11; yy <= y; yy++) {
-      if (poste) c.set(x, yy, yy === y - 11 ? '#C8CED4' : '#6E767E');
-      else if (yy === y - 10) c.set(x, yy, '#9AA2AA');   // arame de cima
-      else if (yy > y - 10 && yy < y && (x + yy) % 3 === 0) c.set(x, yy, '#8A929A');   // tela
-    }
+    const poste = (x - x0) % 12 === 0 || x === x1 || !livre(x - 1) || !livre(x + 1);
+    if (poste) for (let yy = y - H; yy <= y; yy++) { ferro.set(x, yy, yy === y - H ? '#E2E6EA' : '#8A929A'); ferro.set(x + 1, yy, yy === y - H ? '#C8CED4' : '#4A5058'); }
+    ferro.set(x, y - H + 1, '#B6BEC6');
+    ferro.set(x, y - 1, '#7E868E');
   }
-  cam.colar(c);
+  cam.colar(ferro.contornar('#1A1C20'));
+  // rolos de arame farpado em cima, encavalados (primeiro as metades de trás, depois as da frente)
+  const rolos = new Camada(cam.W, cam.H), centros = [];
+  for (let x = x0 + 2; x <= x1 - 2; x += 5) if (livre(x - 4) && livre(x + 4)) centros.push(x);
+  for (const parte of [0, 1]) for (const cx of centros) roloDeArame(rolos, cx + 0.5, y - H - 3, 3.6, 3.4, parte);
+  for (const cx of centros) farpas(rolos, cx + 0.5, y - H - 3, 3.6, 3.4, cx);
+  cam.colar(rolos);
+}
+// cerca do lado, de y0 (lá em cima) até y1 (o canto com a da frente), vista de lado
+function cercaLadoMapa(cam, x, y0, y1) {
+  const H = ALTURA_CERCA, c = new Camada(cam.W, cam.H);
+  // sombra no chão do lado de fora (a luz vem da esquerda)
+  for (let y = y0; y <= y1; y++) for (const dx of [2, 3]) { const cor = cam.get(x + dx, y); if (cor) cam.set(x + dx, y, escurecer(cor, 0.82)); }
+  // a tela vista de lado vira uma faixa de 3 px, com os postes subindo e o boné claro no alto deles
+  for (let y = y0 - H; y <= y1; y++) {
+    c.set(x - 1, y, '#9AA2AA'); c.set(x, y, (y % 3 === 0) ? '#B6BEC6' : '#6E767E'); c.set(x + 1, y, '#4A5058');
+  }
+  for (let y = y1; y >= y0; y -= 12) {
+    for (let k = 0; k < 2; k++) for (let dx = -2; dx <= 2; dx++) c.set(x + dx, y - H + k, k === 0 ? '#E2E6EA' : '#8A929A');
+    for (let dx = -2; dx <= 2; dx++) c.set(x + dx, y, '#4A5058');
+  }
+  cam.colar(c.contornar('#1A1C20'));
+  // rolos de arame em cima, um atrás do outro ao longo da cerca
+  const rolos = new Camada(cam.W, cam.H);
+  for (const parte of [0, 1]) for (let y = y0; y <= y1 - 2; y += 4) roloDeArame(rolos, x + 0.5, y - H - 1.5, 4.2, 2.8, parte);
+  for (let y = y0; y <= y1 - 2; y += 4) farpas(rolos, x + 0.5, y - H - 1.5, 4.2, 2.8, y);
+  cam.colar(rolos);
 }
 const MEIO_PORTAO = (CERCA.portao[1] - CERCA.portao[0]) / 2;
 function portaoMapa(cam, aberto, xm, y) {
   const a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
   const c = new Camada(cam.W, cam.H);
   if (!aberto) {
-    for (let x = a; x <= b; x++) for (let yy = y - 12; yy <= y; yy++) {
-      const quadro = x === a || x === b || x === Math.round((a + b) / 2) || yy === y - 12 || yy === y;
+    for (let x = a; x <= b; x++) for (let yy = y - ALTURA_PORTAO; yy <= y; yy++) {
+      const quadro = x === a || x === b || x === Math.round((a + b) / 2) || yy === y - ALTURA_PORTAO || yy === y;
       if (quadro) c.set(x, yy, '#4A5058'); else if ((x + yy) % 3 === 0) c.set(x, yy, '#8A929A');
     }
     cam.colar(c.contornar('#1A1C20'));
@@ -524,8 +950,8 @@ function portaoMapa(cam, aberto, xm, y) {
     cam.carimbo(['RRRRRRR', 'RWWWWWR', 'RWRRRWR', 'RWWWWWR', 'RRRRRRR'], a + 3, y - 10, { R: '#C8261B', W: '#FFFFFF' });
   } else {
     // as duas folhas abertas para dentro do pátio
-    for (const [x, dir] of [[a, 1], [b, -1]]) for (let k = 0; k < 9; k++) for (let yy = y - 12 - k; yy <= y - k; yy++) {
-      const xx = x + dir * Math.round(k * 0.4), quadro = k === 0 || k === 8 || yy === y - 12 - k || yy === y - k;
+    for (const [x, dir] of [[a, 1], [b, -1]]) for (let k = 0; k < 9; k++) for (let yy = y - ALTURA_PORTAO - k; yy <= y - k; yy++) {
+      const xx = x + dir * Math.round(k * 0.4), quadro = k === 0 || k === 8 || yy === y - ALTURA_PORTAO - k || yy === y - k;
       if (quadro) c.set(xx, yy, '#4A5058'); else if ((k + yy) % 3 === 0) c.set(xx, yy, '#8A929A');
     }
     cam.colar(c);
@@ -559,7 +985,20 @@ function predioMapa(cam) {
     p.set(x, y, x === P.porta[0] || x === P.porta[1] || y === P.base - 26 || meio ? '#2A2E34' : (x + y) % 7 < 2 ? '#4A6A8A' : '#1E2A38');
   }
   for (let y = P.base - 40; y < P.base - 29; y++) for (let x = P.porta[0] - 14; x <= P.porta[1] + 14; x++) p.set(x, y, y === P.base - 40 || y === P.base - 30 ? '#1A1C20' : '#2E3440');
-  noMapa(p, (P.porta[0] + P.porta[1]) / 2, P.base - 35, (l, x, y) => chipPx(l, x, y, 0, true));
+  // o nome da empresa no letreiro, em letras vermelhas acesas com sombra vinho (a fonte do menu, GLIFOS)
+  {
+    const nome = 'OGIREP', larg = [...nome].reduce((s, ch) => s + GLIFOS[ch][0].length + 1, -1);
+    let x = Math.round((P.porta[0] + P.porta[1]) / 2 - larg / 2);
+    for (const ch of nome) {
+      const g = GLIFOS[ch];
+      g.forEach((linha, j) => [...linha].forEach((q, i) => {
+        if (q !== '#') return;
+        p.set(x + i + 1, P.base - 38 + j + 1, '#6A1410');
+        p.set(x + i, P.base - 38 + j, '#FF3A2E');
+      }));
+      x += g[0].length + 1;
+    }
+  }
   // chaminé e antena no telhado
   for (let y = P.teto - 30; y < P.teto + 18; y++) for (let x = P.x1 - 24; x < P.x1 - 10; x++) p.set(x, y, Math.floor((y - P.teto + 30) / 7) % 2 ? '#C8261B' : '#E6EAED');
   for (let x = P.x1 - 24; x < P.x1 - 10; x++) p.set(x, P.teto - 30, '#2A2E34');
@@ -577,7 +1016,15 @@ function tratorMapa(cam, x, y) {
   p.contornar('#121418');
   colarObjeto(cam, p, 0, 0);
 }
+// perto da cerca da fábrica (dos lados ou logo embaixo da da frente) não vai toco nem tronco caído:
+// eles são pintados no chão e ficavam atravessados por cima da cerca
+function pertoDaCerca(x, y, d) {
+  const lados = y < CERCA.y + 8 && (Math.abs(x - CERCA.x0) < d || Math.abs(x - CERCA.x1) < d);
+  const frente = y > CERCA.y - 4 && y < CERCA.y + 12 && x > CERCA.x0 - d && x < CERCA.x1 + d;
+  return lados || frente;
+}
 function tocoMapa(cam, x, y, sem) {
+  if (pertoDaCerca(x, y, 13)) return;
   const p = new Camada(MAPA_W, MAPA_H), r = 4 + Math.round(hash(sem) * 3);
   for (let yy = y - 5; yy <= y; yy++) for (let xx = x - r; xx <= x + r; xx++) p.set(xx, yy, xx < x - r + 2 ? '#8A5A34' : '#6B4428');
   elipse(p, x + 0.5, y - 5.5, r + 0.5, 2.4, '#D6A86E');
@@ -627,6 +1074,90 @@ function vitoriaRegia(cam, x, y, r) {
   for (let k = 0; k < r; k++) p.apagar(x + k, y);   // o corte da folha
   p.contornar('#1E4A1E');
   cam.colar(p);
+}
+// a placa do portão com os três seres que a Máquina prendeu: fogo (Mula), caldeirão (Cuca) e boto
+const SELOS = [{ icone: 'fogo', fase: 'fase1' }, { icone: 'caldeirao', fase: 'fase2' }, { icone: 'boto', fase: 'fase3' }];
+const TOPO_SELOS = 44;   // altura da placa acima do pé do portão (acima dos rolos de arame da cerca)
+function placaSelosMapa(cam, xm, y) {
+  const p = new Camada(cam.W, cam.H), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO), topo = y - TOPO_SELOS;
+  // dois postes de metal nas beiras do portão segurando a placa
+  for (const x of [a, b]) for (let yy = topo + 2; yy <= y; yy++) { p.set(x, yy, '#6E767E'); p.set(x + 1, yy, '#4A5058'); }
+  for (let yy = topo; yy < topo + 13; yy++) for (let xx = xm - 18; xx <= xm + 18; xx++) {
+    const beira = yy === topo || yy === topo + 12 || xx === xm - 18 || xx === xm + 18;
+    p.set(xx, yy, beira ? '#2A2E34' : yy === topo + 1 ? '#5A6068' : '#3A3F46');
+  }
+  for (const xx of [xm - 16, xm + 16]) { p.set(xx, topo + 2, '#9AA2AA'); p.set(xx, topo + 10, '#9AA2AA'); }   // parafusos
+  cam.colar(p.contornar(CONTORNO_MAPA));
+}
+// um símbolo da placa: aceso (colorido, com um brilho) ou apagado (cinza, com o risco verde de livre)
+function seloMapa(cam, x, y, icone, aceso) {
+  const I = ICONES_PLACA[icone], topo = y - TOPO_SELOS, x0 = x - 3, y0 = topo + 3;
+  if (aceso) {
+    cam.carimbo(I.px, x0, y0, I.cores);
+  } else {
+    const cinza = Object.fromEntries(Object.keys(I.cores).map(k => [k, '#5E646C']));
+    cam.carimbo(I.px, x0, y0, cinza);
+    for (const [dx, dy] of [[1, 5], [2, 6], [3, 5], [4, 4], [5, 3]]) cam.set(x0 + dx, y0 + dy, '#7AE07A');
+  }
+}
+// magia verde da Cuca: uma fumaça verde grossa tapando o portão, rolando e subindo em tufos, com
+// cipó de espinho nas grades e faíscas verdes
+const FUMACA_CUCA = { luz: '#B8F0B0', base: '#6CC88A', sombra: '#3E8A5E' };
+// cipós com espinhos nas grades do portão (objeto à parte, atrás do fogo da Mula)
+function cipoPortaoMapa(cam, xm, y) {
+  const a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  const cipo = new Camada(cam.W, cam.H);
+  for (const [x0, s] of [[a + 2, 1], [a + 9, 2], [b - 9, 3], [b - 2, 4]]) for (let k = 0; k <= ALTURA_PORTAO + 1; k++) {
+    const xx = x0 + Math.round(Math.sin(k * 0.7 + s * 2) * 1.5);
+    cipo.set(xx, y - k, k % 3 === 0 ? '#4AA05A' : '#2E6A3A');
+    if (k % 4 === 2) cipo.set(xx + (s % 2 ? 1 : -1), y - k, '#A8D88A');
+  }
+  cam.colar(cipo);
+}
+const FRENTE_FUMACA = 22;   // quanto a frente do arco de fumaça da Cuca passa da cerca (px)
+function magiaPortaoMapa(cam, xm, yFrente, t) {
+  const v = voltaM(t), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  // a fumaça faz um arco deitado no chão em volta do portão e do fogo da Mula (sem subir, senão
+  // parece a fumaça do fogo): sai da cerca de um lado, passa na frente das chamas e volta para a
+  // cerca do outro. O objeto fica na frente do arco (y + FRENTE_FUMACA), para tapar o pé do fogo.
+  const cerca = yFrente - FRENTE_FUMACA, RX = 46, RY = FRENTE_FUMACA - 1;
+  const noArco = (th, dr = 0) => [xm + (RX + dr) * Math.cos(th), cerca + (RY + dr * 0.45) * Math.sin(th)];
+  // o corpo do arco: uma parede de névoa em duas camadas (embaixo, tufos grandes colados; em
+  // cima, menores, deixando o alto irregular), respirando e balançando no lugar; de trás para a frente
+  const tufos = [];
+  for (let k = 0; k < 33; k++) {
+    const th = -0.1 + (Math.PI + 0.2) * k / 32, fase = v * TAU + k * 0.9;
+    const [x, yy] = noArco(th, Math.sin(fase) * 1.3);
+    tufos.push([yy, x, 5.6 + Math.sin(fase * 2) * 0.6, 0.6, k]);
+    if (k % 2 === 0) tufos.push([yy - 0.1, x + Math.sin(fase) * 1.5, 4.2 + hash(k * 1.9) * 1.4 + Math.cos(fase * 2) * 0.5, 2.1 + hash(k * 2.7) * 0.5, k + 50]);
+  }
+  tufos.sort((p, q) => p[0] - q[0]);
+  for (const [yy, x, r, alto, k] of tufos) tufoPx(cam, x + Math.cos(v * TAU + k) * 0.8, yy - r * alto, r, FUMACA_CUCA, k, true);
+  // fiapos correndo pelo arco, de uma ponta à outra, nascendo e sumindo
+  for (let k = 0; k < 6; k++) {
+    const u = (v + k / 6) % 1, th = k % 2 ? Math.PI * u : Math.PI * (1 - u);
+    const [x, yy] = noArco(th, 3 * Math.sin(u * TAU + k)), r = Math.sin(u * Math.PI) * 2.8;
+    if (r > 0.8) tufoPx(cam, x, yy - 14, r, FUMACA_CUCA, k + 30, true);
+  }
+  // faíscas verdes pulando baixinho em cima do arco
+  for (let i = 0; i < 10; i++) {
+    const u = (v * 2 + hash(i * 3.1)) % 1, [xx, yy] = noArco(Math.PI * hash(i * 5.3), 0);
+    if (u < 0.8) cam.set(Math.round(xx + Math.sin(u * TAU + i) * 1.5), Math.round(yy - 12 - u * 10), u < 0.35 ? '#E8FFE0' : '#5AF07A');
+  }
+}
+// fogo da Mula: uma fileira de chamas na frente do portão, com brasas pulando
+function fogoPortaoMapa(cam, xm, y, t) {
+  const v = voltaM(t), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  for (let k = 0; k < 6; k++) {
+    const x = mix(a - 2, b + 2, k / 5), alt = 7 + (k % 2) * 3 + hash(k * 2.3) * 2;
+    noMapa(cam, x, y, (l, X, Y) => chamaPx(l, X, Y, 270, 7, alt, v * TAU * 2 + k * 1.7, { n: 3, vel: 1, semente: k * 5 }));
+  }
+  for (let i = 0; i < 10; i++) {
+    const u = (v * 2 + hash(i * 1.7)) % 1, x = a - 2 + hash(i * 4.3) * (b - a + 4) + Math.sin(u * TAU + i) * 3, yy = y - 4 - u * 18;
+    if (u < 0.8) cam.set(x, yy, u < 0.35 ? '#FFD07A' : '#E0602A');
+  }
+  // chão em brasa embaixo das chamas
+  for (let x = a - 4; x <= b + 4; x++) for (let yy = y - 1; yy <= y + 1; yy++) if (pontilha(x, yy, 0.55)) cam.set(x, yy, Math.sin(v * TAU * 2 + x * 0.7) > 0 ? '#C8401A' : '#7A2A12');
 }
 function ponteMapa(cam) {
   // tábuas atravessadas na direção da trilha, com corrimão nas beiras
@@ -701,9 +1232,148 @@ function botoLivre(cam, x, y, t) {
   }
 }
 
+// tronco derrubado no chão, com o corte claro na ponta (perto da fábrica)
+function troncoCaidoMapa(cam, x, y, sem) {
+  if (pertoDaCerca(x, y, 22)) return;
+  const p = new Camada(MAPA_W, MAPA_H), L = 20 + Math.round(hash(sem) * 10), dir = hash(sem + 1) > 0.5 ? 1 : -1;
+  for (let i = 0; i <= L; i++) for (let j = -3; j <= 2; j++) p.set(x + dir * (i - L / 2), y + j - Math.round(i * 0.12), j < -1 ? TRONCO_CAST.luz : j > 0 ? TRONCO_CAST.sombra : TRONCO_CAST.base);
+  const ponta = pt(x + dir * L / 2, y - Math.round(L * 0.12) - 0.5);
+  elipse(p, ponta.x, ponta.y, 2.4, 3.4, '#D6A86E');
+  p.set(ponta.x, ponta.y, '#B88A54');
+  p.contornar(CONTORNO_MAPA);
+  colarObjeto(cam, p, 0, 0);
+}
+// pilha de toras cortadas, com as pontas viradas para a frente: 3 embaixo, 2 no meio e 1 em cima
+function pilhaDeTorasMapa(cam, x, y, sem) {
+  const p = new Camada(MAPA_W, MAPA_H), r = 3.2, n = hash(sem) > 0.5 ? 3 : 2;
+  const pontas = [];
+  for (let fila = 0; fila < n; fila++) for (let j = 0; j < n - fila; j++) pontas.push([x + (j - (n - fila - 1) / 2) * 6.4, y - 3 - fila * 5.4]);
+  // o corpo das toras, indo para trás (para cima na tela)
+  for (const [cx, cy] of pontas) for (let yy = Math.round(cy - 9); yy <= cy; yy++) for (let xx = Math.round(cx - r); xx <= cx + r; xx++)
+    p.set(xx, yy, xx < cx - 1.5 ? TRONCO_CAST.luz : xx > cx + 1.5 ? TRONCO_CAST.sombra : TRONCO_CAST.base);
+  // as pontas cortadas: casca escura, madeira clara e os anéis
+  for (const [cx, cy] of pontas) {
+    elipse(p, cx + 0.5, cy + 0.5, r + 0.6, r + 0.6, TRONCO_CAST.sombra);
+    elipse(p, cx + 0.5, cy + 0.5, r - 0.3, r - 0.3, '#D6A86E');
+    p.set(Math.round(cx), Math.round(cy), '#B88A54'); p.set(Math.round(cx) + 1, Math.round(cy) - 1, '#B88A54');
+  }
+  p.contornar(CONTORNO_MAPA);
+  sombraChao(cam, x + 2, y + 1, n * 4 + 2, 3);
+  colarObjeto(cam, p, 0, 0);
+}
+// um tronco grande derrubado no meio da trilha da fábrica: casca, galhos quebrados com folha murcha e
+// o corte de motosserra na ponta
+function troncoNaTrilha(cam, x, y) {
+  const p = new Camada(MAPA_W, MAPA_H), L = 40;
+  for (let i = 0; i <= L; i++) {
+    const yy = y - Math.round((i - L / 2) * 0.18);
+    for (let j = -4; j <= 3; j++) p.set(x + i - L / 2, yy + j, j < -2 ? TRONCO_M.luz : j > 1 ? TRONCO_M.sombra : (i * 3 + j * 5) % 11 === 0 ? TRONCO_M.risco : TRONCO_M.base);
+  }
+  // galhos quebrados saindo de cima, com umas folhas secas
+  for (const [i, alto, inc] of [[10, 7, -1], [24, 9, 1], [31, 5, 1]]) {
+    const yy = y - Math.round((i - L / 2) * 0.18) - 4;
+    for (let k = 0; k < alto; k++) { p.set(x + i - L / 2 + Math.round(k * 0.5 * inc), yy - k, TRONCO_M.base); p.set(x + i - L / 2 + Math.round(k * 0.5 * inc) + 1, yy - k, TRONCO_M.sombra); }
+    const fx = x + i - L / 2 + Math.round(alto * 0.5 * inc), fy = yy - alto;
+    for (const [dx, dy, cor] of [[0, -1, '#8A7A3A'], [1, 0, '#6A5A2A'], [-1, 0, '#A08A44'], [1, -2, '#8A7A3A'], [-1, -1, '#6A5A2A']]) p.set(fx + dx, fy + dy, cor);
+  }
+  // o corte na ponta da direita (a madeira clara, com os anéis)
+  const ponta = pt(x + L / 2, y - Math.round(L / 2 * 0.18) - 0.5);
+  elipse(p, ponta.x, ponta.y, 2.6, 4.2, '#D6A86E');
+  elipse(p, ponta.x, ponta.y, 1.4, 2.4, '#C49058');
+  p.set(ponta.x, ponta.y, '#A87848');
+  // a ponta da esquerda lascada (onde quebrou)
+  for (const [dx, dy] of [[-1, -3], [-2, -1], [-1, 1], [-2, 2]]) p.set(x - L / 2 + dx, y + Math.round(L / 2 * 0.18) + dy, TRONCO_M.luz);
+  p.contornar(CONTORNO_MAPA);
+  sombraChao(cam, x + 2, y + 4, L * 0.55, 4);
+  colarObjeto(cam, p, 0, 0);
+}
+// poste de luz da calçada da fábrica: haste escura e a luminária branca
+function posteMapa(cam, x, y) {
+  for (let k = 0; k < 26; k++) { cam.set(x, y - k, '#3A3E44'); cam.set(x + 1, y - k, k < 2 ? '#3A3E44' : '#5A6068'); }
+  for (let k = 0; k < 5; k++) cam.set(x + 1 + k, y - 26, '#3A3E44');
+  cam.carimbo(['ooooo', 'oLLLo', '.oLo.'], x + 3, y - 27, { o: '#2A2E34', L: '#F4F0D0' });
+  cam.set(x - 1, y, '#2A2E34'); cam.set(x + 2, y, '#2A2E34');
+}
+// quantos desenhos diferentes de cada tipo de árvore (as árvores repetem o desenho)
+const VARIANTES_ARV = 10;
+// uma árvore no jeito da área que mais puxa ali (bioma); longe = longe o bastante da trilha para
+// um tronco caído (que é mais largo que um tronco em pé)
+function arvoreDoBioma(cam, x, y, k, longe) {
+  const [qual, w] = biomaForte(x, y), r = hash(k * 3.3), sem = 400 + k % VARIANTES_ARV;
+  const h = 46 + Math.round(hash(sem * 4.4) * 22), rc = 20 + Math.round(hash(sem * 5.5) * 8), he = 44 + Math.round(hash(sem * 4.4) * 16);
+  const verde = hash(k) > 0.5 ? COPA.castanheira : COPA.castanheiraEsc;
+  const castanheira = (nome, op, extra = {}) => objeto(nome, x, y, (c, X, Y) => castanheiraMapa(c, X, Y, { sem, h, r: rc, ...op }), {
+    pe: [5, 2], sombra: [rc * 1.2, rc * 0.42], transparente: true, chave: ['cast', (op.pal || verde).base, (op.tronco || TRONCO_CAST).base, sem, op.marca ? 1 : 0].join('|'), ...extra });
+  const embauba = () => objeto('embauba', x, y, (c, X, Y) => embaubaMapa(c, X, Y, { sem, h: he }), { pe: [3, 1], sombra: [18, 6], transparente: true, chave: 'emb|' + sem });
+  const palmeira = (nome, fn, anima, pe, sombra) => objeto(nome, x, y, (c, X, Y, t) => fn(c, X, Y, t, sem), { animado: anima, quadros: 8, pe, sombra, transparente: true, chave: nome + '|' + sem + (anima ? 'a' : '') });
+  if (w > 0.15 && r < w) {
+    if (qual === 'cuca') {
+      // escurece e entorta; perto da floresta dela, com barba-de-velho
+      const pal = palMix(verde, COPA.cuca, w);
+      if (r < w * 0.6) objeto('arvore_cuca', x, y, (c, X, Y) => arvoreTorta(c, X, Y, sem, pal, w > 0.5, 1.5), { pe: [4, 2], sombra: [20, 7], transparente: true, chave: ['torta', pal.base, w > 0.5 ? 1 : 0, sem].join('|') });
+      else castanheira('castanheira', { pal: palMix(verde, COPA.cuca, w * 0.8) });
+    } else if (qual === 'mula') {
+      // cinza de fumaça enquanto a Mula está presa; verde de novo quando ela é libertada
+      castanheira('castanheira_cinza', { pal: palMix(verde, COPA.cinza, w), tronco: palMix(TRONCO_CAST, TRONCO_CINZA, w) }, { mostrar: 'nao_concluiu:fase1' });
+      castanheira('castanheira', { pal: verde }, { mostrar: 'concluiu:fase1' });
+    } else if (qual === 'maquina') {
+      // o desmatamento chegando: tocos, troncos no chão e árvores marcadas para o corte
+      if (r < w * 0.35) tocoMapa(cam, x, y, k);
+      else if (r < w * 0.55 && longe) troncoCaidoMapa(cam, x, y, k);
+      else castanheira('castanheira', { pal: verde, marca: hash(k * 9.1) < 0.6 });
+    } else {
+      // rio e Boto: buritis, açaís e embaúbas brancas (só algumas balançam)
+      const anima = hash(k * 2.2) < 0.25;
+      if (r < w * 0.4) palmeira('buriti', buritiMapa, anima, [2, 1], [16, 5]);
+      else if (r < w * 0.65) palmeira('acai', acaiMapa, anima, [5, 2], [18, 6]);
+      else embauba();
+    }
+    return;
+  }
+  const s2 = hash(k * 7.1);
+  if (s2 < 0.66) castanheira('castanheira', { pal: verde });
+  else if (s2 < 0.88) embauba();
+  else palmeira('acai', acaiMapa, hash(k * 2.2) < 0.3, [5, 2], [18, 6]);
+}
+// uma árvore em qualquer ponto do mapa, conforme o chão: na mata em chamas, castanheiras pegando
+// fogo; no chão queimado, árvores peladas com brasa; na floresta da Cuca, árvores tortas e
+// castanheiras escuras; na praia, palmeiras; no resto, a árvore do bioma
+// t: o terreno que decide a árvore (as de baixo, com o pé fora do mapa, usam o da beira)
+function arvoreDoChao(cam, x, y, k, longe, t = ter(x, y)) {
+  const v = k % VARIANTES_ARV, r = hash(k * 3.7);
+  if (t === TRN.MATA_FOGO) {
+    const sem = 100 + v % 6;
+    objeto('castanheira_fogo', x, y, (c, X, Y, tt) => castanheiraEmChamas(c, X, Y, tt, sem), { animado: true, quadros: 8, mostrar: 'nao_concluiu:fase1', pe: [5, 2], sombra: [22, 7], transparente: true, chave: 'fogo|' + sem });
+    objeto('castanheira_rebrota', x, y, (c, X, Y) => castanheiraRebrotando(c, X, Y, sem), { mostrar: 'concluiu:fase1', pe: [5, 2], transparente: true, chave: 'rebrota|' + sem });
+  } else if (t === TRN.QUEIMADO) {
+    const sem = 200 + v;
+    objeto('arvore_queimada', x, y, (c, X, Y, tt) => arvoreQueimada(c, X, Y, tt, sem, { k: 2.7 }), { animado: true, quadros: 8, mostrar: 'nao_concluiu:fase1', pe: [3, 1], sombra: [14, 5], chave: 'queim|' + sem });
+    objeto('arvore_rebrota', x, y, (c, X, Y, tt) => arvoreQueimada(c, X, Y, tt, sem, { brasa: 0, k: 2.7 }), { mostrar: 'concluiu:fase1', pe: [3, 1], chave: 'queimrebrota|' + sem });
+  } else if (t === TRN.MATA_CUCA) {
+    const sem = 300 + v;
+    if (r < 0.62) objeto('arvore_cuca', x, y, (c, X, Y) => arvoreTorta(c, X, Y, sem, COPA.cuca, true, 1.5), { pe: [4, 2], sombra: [20, 7], transparente: true, chave: 'tortacuca|' + sem });
+    else objeto('castanheira', x, y, (c, X, Y) => castanheiraMapa(c, X, Y, { sem, h: 50 + v * 2, r: 22 + v % 5, pal: COPA.cuca, tronco: TRONCO_QUEIM }), { pe: [5, 2], sombra: [26, 9], transparente: true, chave: 'castcuca|' + sem });
+  } else if (t === TRN.AREIA) {
+    if (r < 0.5) objeto('buriti', x, y, (c, X, Y, tt) => buritiMapa(c, X, Y, tt, 500 + v), { animado: v < 3, quadros: 8, pe: [2, 1], sombra: [16, 5], transparente: true, chave: 'buriti|' + (500 + v) + (v < 3 ? 'a' : '') });
+  } else if (t === TRN.DEVASTADO || bioma(x, y).maquina > 0.6) {
+    // em volta da empresa a mata foi toda derrubada: só tocos e troncos no chão
+    if (r < 0.62) tocoMapa(cam, x, y, k);
+    else if (r < 0.85 && longe) troncoCaidoMapa(cam, x, y, k);
+  } else arvoreDoBioma(cam, x, y, k, longe);
+}
+
 /* ---------- montagem ---------- */
 const FRASCOS = [[CALDEIRAO.x - 18, CALDEIRAO.y + 2, '#5AF07A'], [CALDEIRAO.x + 17, CALDEIRAO.y - 3, '#A06AF0'], [CALDEIRAO.x + 22, CALDEIRAO.y + 6, '#5AF07A'], [CALDEIRAO.x - 12, CALDEIRAO.y + 10, '#F06AA8']];
 let MAPA_BASE = null, ANDA = null, AGUA_PIX = null, BRASAS = null;
+
+// espaço mínimo entre dois troncos (px; em y conta 1,4×): menor = mata mais densa. A floresta da
+// Cuca é a mais fechada.
+const ESPACO_ARV = 25, ESPACO_ARV_CUCA = 21, ESPACO_ARV_QUEIM = 19;
+// até onde, abaixo do mapa, ainda se plantam árvores (px): as mais de baixo só mostram a copa, que
+// é a última coisa que se vê na beira (como se a mata continuasse para baixo)
+const ALEM_DE_BAIXO = 78;
+// o tronco caído atravessado na trilha da Máquina, antes da ponte (dá para dar a volta por ele)
+const TRONCO_TRILHA = pt(855, 470);
 
 function montarMapa() {
   if (MAPA_BASE) return;
@@ -712,36 +1382,89 @@ function montarMapa() {
   const cam = new Camada(MAPA_W, MAPA_H);
   pintarChao(cam);
   ponteMapa(cam);
-  mataFechada(cam);
+  chamasDaMata();
+  arbustosDaBorda(cam);
 
-  // samaúma do Curupira e a placa no cruzamento
-  objeto('samauma', SAMAUMA.x, SAMAUMA.y, (c, x, y) => samaumaMapa(c, x, y), { pe: [16, 5], sombra: [84, 20], transparente: true, caixa: [320, 240, 160, 228] });
-  objeto('placa', 760, 586, (c, x, y) => placaMapa(c, x, y), { pe: [2, 1] });
+  // samaúma do Curupira, no meio da clareira, e as placas em volta dela
+  objeto('samauma', SAMAUMA.x, SAMAUMA.y, (c, x, y) => samaumaMapa(c, x, y), { pe: [30, 9], sombra: [56, 12], transparente: true, caixa: [440, 270, 220, 238] });   // as peças desenham em camadas de 480×270: a caixa não passa disso (a copa sobe ~234 px, as tábuas da frente descem ~30)
+  for (const pl of PLACAS) objeto('placa_' + pl.id, pl.pos.x, pl.pos.y, (c, x, y) => placaDirecaoMapa(c, x, y, pl.dir, pl.icone), { pe: [2, 1], caixa: [60, 40, 30, 32] });
 
   // Máquina: prédio, cerca, portão, trator e tocos da mata derrubada
   predioMapa(cam);
-  for (const [x, y0, y1] of [[CERCA.x0, 20, CERCA.y], [CERCA.x1, 20, CERCA.y]]) {
-    for (let y = y0; y <= y1; y++) {
-      if ((y - y0) % 8 === 0) for (let k = 0; k < 11; k++) cam.set(x, y - k, k === 10 ? '#C8CED4' : '#6E767E');
-      cam.set(x, y - 10, '#9AA2AA');
-      if (y % 3 === 0) cam.set(x + 1, y - 5, '#8A929A');
-    }
+  for (const [x, y0, y1] of [[CERCA.x0, 24, CERCA.y], [CERCA.x1, 24, CERCA.y]]) {
+    cercaLadoMapa(cam, x, y0, y1);
     // a cerca do lado fecha o pátio do alto do mapa até a cerca da frente (sem fresta nas pontas)
     for (let y = 0; y <= y1; y++) for (let k = -1; k <= 1; k++) BLOQ[y * MAPA_W + x + k] = 1;
   }
   const meioCerca = Math.round((CERCA.x1 - CERCA.x0) / 2);
   objeto('cerca', CERCA.x0 + meioCerca, CERCA.y, (c, x, y) => cercaMapa(c, x - meioCerca, x + meioCerca, y,
-    [[x - meioCerca + CERCA.portao[0] - CERCA.x0, x - meioCerca + CERCA.portao[1] - CERCA.x0]]), { pe: [0, 0], caixa: [meioCerca * 2 + 12, 22, meioCerca + 6, 18] });
+    [[x - meioCerca + CERCA.portao[0] - CERCA.x0, x - meioCerca + CERCA.portao[1] - CERCA.x0]]), { pe: [0, 0], caixa: [meioCerca * 2 + 12, ALTURA_CERCA + 14, meioCerca + 6, ALTURA_CERCA + 10] });
   for (let x = CERCA.x0; x <= CERCA.x1; x++) if (x < CERCA.portao[0] || x > CERCA.portao[1]) for (let y = CERCA.y - 2; y <= CERCA.y; y++) BLOQ[y * MAPA_W + x] = 1;
   const mPortao = Math.round((CERCA.portao[0] + CERCA.portao[1]) / 2);
-  objeto('portao_fechado', mPortao, CERCA.y, (c, x, y) => portaoMapa(c, false, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [56, 26, 28, 22] });
-  objeto('portao_aberto', mPortao, CERCA.y - 1, (c, x, y) => portaoMapa(c, true, x, y + 1), { mostrar: 'aberto', pe: [0, 0], caixa: [56, 34, 28, 29] });
+  objeto('portao_fechado', mPortao, CERCA.y, (c, x, y) => portaoMapa(c, false, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [56, ALTURA_PORTAO + 14, 28, ALTURA_PORTAO + 10] });
+  objeto('portao_aberto', mPortao, CERCA.y - 1, (c, x, y) => portaoMapa(c, true, x, y + 1), { mostrar: 'aberto', pe: [0, 0], caixa: [56, ALTURA_PORTAO + 22, 28, ALTURA_PORTAO + 17] });
+  // as três barreiras do portão, uma de cada ser ainda preso pela Máquina: a placa em cima do portão
+  // com o símbolo de cada um (aceso enquanto falta libertar, apagado depois), o fogo da Mula na
+  // frente do portão e a fumaça verde da Cuca num arco em volta dos dois. A do Boto é a ponte alagada.
+  objeto('placa_selos', mPortao, CERCA.y - 1, (c, x, y) => placaSelosMapa(c, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [60, 50, 30, 46] });
+  SELOS.forEach((s, k) => {
+    for (const aceso of [true, false])
+      objeto('selo_' + s.icone + (aceso ? '' : '_apagado'), mPortao + (k - 1) * 11, CERCA.y, (c, x, y) => seloMapa(c, x, y, s.icone, aceso),
+        { mostrar: (aceso ? 'barreira:' : 'livre:') + s.fase, pe: [0, 0], caixa: [14, 50, 7, 46] });
+  });
+  objeto('cipo_portao', mPortao, CERCA.y + 1, (c, x, y) => cipoPortaoMapa(c, x, y), { mostrar: 'barreira:fase2', pe: [0, 0], caixa: [50, 26, 25, 23] });
+  objeto('magia_portao', mPortao, CERCA.y + FRENTE_FUMACA, (c, x, y, t) => magiaPortaoMapa(c, x, y, t), { animado: true, quadros: 8, mostrar: 'barreira:fase2', pe: [0, 0], caixa: [116, 80, 58, 70] });
+  objeto('fogo_portao', mPortao, CERCA.y + 5, (c, x, y, t) => fogoPortaoMapa(c, x, y, t), { animado: true, mostrar: 'barreira:fase1', pe: [0, 0], caixa: [70, 44, 35, 38] });
   tratorMapa(cam, 978, 168);
   for (let k = 0; k < 70; k++) {
     const x = 915 + hash(k * 3.7) * 510, y = 30 + hash(k * 5.1) * 390;
     const t = ter(Math.round(x), Math.round(y));
     if (t !== TRN.DEVASTADO || distPoli(pt(x, y), TRILHAS.maquina).d < 18) continue;
     tocoMapa(cam, Math.round(x), Math.round(y), k);
+  }
+  // a margem de cá da ponte também foi derrubada: tocos e troncos caídos, fora da trilha
+  {
+    const postos = [];
+    for (let k = 0; k < 600 && postos.length < 16; k++) {
+      const x = Math.round(885 + hash(k * 7.3 + 900) * 130), y = Math.round(325 + hash(k * 4.9 + 900) * 112);
+      const i = y * MAPA_W + x, caido = postos.filter(q => q[2]).length < 5 && hash(k * 2.1 + 900) < 0.6;
+      if (TER[i] !== TRN.DEVASTADO || DEV_F[i] < 0.3 || PROF[i] > -12) continue;
+      if (distPoli(pt(x, y), TRILHAS.maquina).d < (caido ? 20 : 15)) continue;
+      if (postos.some(([px, py]) => Math.hypot(px - x, (py - y) * 1.4) < 20)) continue;
+      let livre = true;
+      for (let dy = -6; dy <= 1 && livre; dy++) for (let dx = caido ? -16 : -8; dx <= (caido ? 16 : 8); dx++) if (BLOQ[(y + dy) * MAPA_W + x + dx]) { livre = false; break; }
+      if (!livre) continue;
+      postos.push([x, y, caido]);
+      if (caido) troncoCaidoMapa(cam, x, y, k + 700); else tocoMapa(cam, x, y, k + 700);
+    }
+  }
+
+  // na beira do mapa em volta da fábrica: pilhas de toras cortadas (no lugar dos arbustos)
+  {
+    const lugares = [];
+    for (let x = 14; x < MAPA_W - 10; x += 30) lugares.push([x, 13]);
+    for (let y = 40; y < MAPA_H - 10; y += 26) lugares.push([MAPA_W - 15, y]);
+    lugares.forEach(([x0, y0], k) => {
+      const x = Math.round(x0 + (hash(k * 3.3 + 70) - 0.5) * 8), y = Math.round(y0 + (hash(k * 4.1 + 70) - 0.5) * 4);
+      const i = y * MAPA_W + x;
+      if (TER[i] !== TRN.DEVASTADO || DEV_F[i] < 0.4 || BLOQ[i] || pertoDaCerca(x, y, 22)) return;
+      if (distPoli(pt(x, y), TRILHAS.maquina).d < 22) return;
+      pilhaDeTorasMapa(cam, x, y, k);
+    });
+  }
+  troncoNaTrilha(cam, TRONCO_TRILHA.x, TRONCO_TRILHA.y);
+  // a calçada da fábrica tem postes de luz, um de cada lado, alternando
+  {
+    const L = COMPR_TRILHA.maquina[COMPR_TRILHA.maquina.length - 1];
+    let lado = 1;
+    for (let s = U_PONTE_FIM * L + 14; s < L; s += 34) {
+      const { p, dir } = pontoDaTrilha('maquina', s / L), q = pt(Math.round(p.x - dir.y * 12 * lado), Math.round(p.y + dir.x * 12 * lado));
+      lado = -lado;
+      const tq = ter(q.x, q.y);
+      // nenhum poste na frente do portão (atrapalha ver as barreiras)
+      if ((tq !== TRN.GRAMA && tq !== TRN.DEVASTADO) || Math.hypot(q.x - PORTAO.aviso.x, q.y - CERCA.y) < 30) continue;
+      objeto('poste', q.x, q.y, (c, X, Y) => posteMapa(c, X, Y), { pe: [1, 1], caixa: [24, 40, 12, 37] });
+    }
   }
 
   // Mula: castanheiras grandes pegando fogo dos dois lados da trilha (o arco da entrada).
@@ -751,11 +1474,7 @@ function montarMapa() {
     objeto('castanheira_rebrota', x, y, (c, X, Y) => castanheiraRebrotando(c, X, Y, s), { mostrar: 'concluiu:fase1', pe: [5, 2], transparente: true });
   }
 
-  // Cuca: duas árvores tortas e escuras com barba-de-velho, uma de cada lado da entrada
-  for (const [x, y, s] of [[430, 282, 5], [378, 330, 6]])
-    objeto('arvore_cuca', x, y, (c, X, Y) => arvoreTorta(c, X, Y, s), { pe: [4, 2], sombra: [16, 6], transparente: true });
-
-  // Cuca: caldeirão e frascos na beira da mata, ao lado da entrada
+  // Cuca: caldeirão e frascos no fundo da floresta dela, numa clareirinha
   caldeiraoMapa(cam, CALDEIRAO.x, CALDEIRAO.y);
   bloquearElipse(CALDEIRAO.x, CALDEIRAO.y - 2, 12, 5);
   FRASCOS.forEach(([x, y, cor]) => cam.carimbo(['.k.', '.k.', 'GLG', 'GGG', '.G.'], x - 1, y - 4, { k: '#6E5A44', G: cor, L: tingir(cor, '#FFFFFF', 0.5) }));
@@ -772,37 +1491,60 @@ function montarMapa() {
   for (const [x, y, w] of [[810, 180, 7], [894, 240, 6], [960, 450, 8], [795, 60, 6], [1250, 470, 6]]) if (ANDAVEL.has(ter(x, y))) pedraMapa(cam, x, y, w);
 
   // árvores soltas nos campos: castanheiras, embaúbas e touceiras de açaí; queimadas perto do fogo
-  const longeDeTudo = (x, y, d) => Object.values(TRILHAS).every(tr => distPoli(pt(x, y), tr).d > d)
-    && Object.values(ENTRADAS).every(e => Math.hypot(e.centro.x - x, e.centro.y - y) > 64 && Math.hypot(e.volta.x - x, e.volta.y - y) > 40)
-    && Object.values(CRIATURAS).every(e => Math.hypot(e.base.x - x, e.base.y - y) > 60)
-    && Math.hypot(x - CALDEIRAO.x, y - CALDEIRAO.y) > 36
-    // a copa fica uns 50 px acima do tronco: também não pode tapar as entradas
-    && Object.values(ENTRADAS).every(e => Math.hypot(e.centro.x - x, e.centro.y - (y - 50)) > 72)
-    && Math.hypot(x - HUB.x, y - HUB.y) > 100 && Math.hypot(x - SAMAUMA.x, y - SAMAUMA.y) > 110;
+  // fino: árvore queimada, só galho, sem copa: pode ficar bem mais perto das entradas e da Mula.
+  // Em volta do caldeirão a mata fica fechada (ele tem que ser achado lá dentro)
+  const longeDeTudo = (x, y, d, fino = false) => Object.values(TRILHAS).every(tr => distPoli(pt(x, y), tr).d > d)
+    && Object.entries(ENTRADAS).every(([id, e]) => {
+      const [dc, dv, dcopa] = id === 'cuca' ? [30, 22, 34] : fino ? [30, 22, 0] : [64, 40, 72];
+      // a copa fica uns 50 px acima do tronco: também não pode tapar as entradas
+      return Math.hypot(e.centro.x - x, e.centro.y - y) > dc && Math.hypot(e.volta.x - x, e.volta.y - y) > dv && Math.hypot(e.centro.x - x, e.centro.y - (y - 50)) > dcopa;
+    })
+    // a copa não tampa o caldeirão: fica uma janelinha na mata, só do tamanho dele e da luz
+    && Math.hypot(CALDEIRAO.x - x, CALDEIRAO.y - (y - 50)) > 48
+    && Object.entries(CRIATURAS).every(([id, e]) => Math.hypot(e.base.x - x, e.base.y - y) > (id === 'cuca' ? 40 : fino ? 30 : 60))
+    && Math.hypot(x - CALDEIRAO.x, y - CALDEIRAO.y) > 30
+    && Math.hypot(x - TRONCO_TRILHA.x, (y - TRONCO_TRILHA.y) * 1.3) > 34
+    // nem a copa (uns 45 px acima do tronco) por cima da clareira e das placas
+    && naClareira(x, y) > 1.12 && naClareira(x, y - 45) > 1.3 && naClareira(x, y - 55) > 1.4 && PLACAS.every(pl => Math.hypot(pl.pos.x - x, pl.pos.y - y) > 18 && Math.hypot(pl.pos.x - x, pl.pos.y - 12 - (y - 50)) > 50);
+  // pontos da copa (em relação ao pé) para ver se ela tampa a trilha
+  const COPA_PONTOS = [], GALHOS_PONTOS = [];
+  for (const dy of [30, 46, 62, 78, 94]) for (const dx of [-36, -18, 0, 18, 36]) if (Math.abs(dx) < 30 || (dy > 40 && dy < 90)) COPA_PONTOS.push([dx, dy]);
+  for (const dy of [30, 50, 70, 90]) for (const dx of [-18, 0, 18]) GALHOS_PONTOS.push([dx, dy]);
+  // e o próprio tronco, que sobe por cima da trilha se a árvore estiver logo abaixo dela
+  for (const dy of [8, 16, 24]) { COPA_PONTOS.push([0, dy]); GALHOS_PONTOS.push([0, dy]); }
+  // árvores no mapa todo: numa grade fina, cada ponto vira árvore se ficar longe o bastante das
+  // outras (as mais perto de uma trilha podem pôr a copa por cima dela)
+  const perto = new Map(), celula = 32, chaveCel = (cx, cy) => cx * 1000 + cy;
+  const temVizinha = (x, y, d) => {
+    const cx = Math.floor(x / celula), cy = Math.floor(y / celula);
+    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cy - 1; j <= cy + 1; j++)
+      for (const [px, py] of perto.get(chaveCel(i, j)) || []) if (Math.hypot(px - x, (py - y) * 1.4) < d) return true;
+    return false;
+  };
   let k = 0;
-  for (let gy = 30; gy < MAPA_H; gy += 60) for (let gx = 30; gx < MAPA_W; gx += 70) {
+  // Embaixo a mata continua para fora do mapa: mais fileiras com o pé abaixo da beira, das quais só
+  // aparece a copa, por cima dos arbustos (senão a beira de baixo fica vazia atrás deles). O
+  // terreno delas é o da beira (ya), para não pôr árvore em cima do rio.
+  for (let gy = 6; gy < MAPA_H + ALEM_DE_BAIXO; gy += 11) for (let gx = 6; gx < MAPA_W; gx += 13) {
     k++;
-    const x = Math.round(gx + (hash(k * 1.3) - 0.5) * 50 + (Math.floor(gy / 60) % 2) * 35), y = Math.round(gy + (hash(k * 2.9) - 0.5) * 40);
-    if (x < 10 || y < 10 || x > MAPA_W - 10 || y > MAPA_H - 10) continue;
-    const t = ter(x, y), sorteio = hash(k * 7.7);
-    if (!longeDeTudo(x, y, 32) || BLOQ[y * MAPA_W + x] || PROF[y * MAPA_W + x] > -36) continue;
-    if (t === TRN.GRAMA) {
-      if (sorteio < 0.16) { arbustoMapa(cam, x, y, k); continue; }
-      const sem = k;
-      if (sorteio < 0.56) {
-        const h = 46 + Math.round(hash(k * 4.4) * 22), r = 20 + Math.round(hash(k * 5.5) * 8), pal = hash(k) > 0.5 ? COPA.castanheira : COPA.castanheiraEsc;
-        objeto('castanheira', x, y, (c, X, Y) => castanheiraMapa(c, X, Y, { sem, h, r, pal }), { pe: [5, 2], sombra: [r * 1.2, r * 0.42], transparente: true });
-      } else if (sorteio < 0.78) {
-        const h = 44 + Math.round(hash(k * 4.4) * 16);
-        objeto('embauba', x, y, (c, X, Y) => embaubaMapa(c, X, Y, { sem, h }), { pe: [3, 1], sombra: [18, 6], transparente: true });
-      } else {
-        objeto('acai', x, y, (c, X, Y, tt) => acaiMapa(c, X, Y, tt, sem), { animado: true, pe: [5, 2], sombra: [18, 6], transparente: true });
-      }
-    } else if (t === TRN.QUEIMADO && sorteio < 0.7) {
-      const sem = k;
-      objeto('arvore_queimada', x, y, (c, X, Y, tt) => arvoreQueimada(c, X, Y, tt, sem), { animado: true, mostrar: 'nao_concluiu:fase1', pe: [3, 1], sombra: [11, 4] });
-      objeto('arvore_rebrota', x, y, (c, X, Y, tt) => arvoreQueimada(c, X, Y, tt, sem, { brasa: 0 }), { mostrar: 'concluiu:fase1', pe: [3, 1] });
-    } else if (t === TRN.DEVASTADO && sorteio < 0.3) tocoMapa(cam, x, y, k);
+    const x = Math.round(gx + (hash(k * 1.3 + 50) - 0.5) * 12), y = Math.round(gy + (hash(k * 2.9 + 50) - 0.5) * 10);
+    if (x < 6 || y < 8 || x > MAPA_W - 7 || y > MAPA_H + ALEM_DE_BAIXO) continue;
+    const ya = Math.min(y, MAPA_H - 6), i = ya * MAPA_W + x;
+    let t = ter(x, ya);
+    // a mata da beira perto do fogo também queimou: árvores peladas, como na queimada
+    if (t === TRN.MATA && bioma(x, ya).mula > 0.45) t = TRN.QUEIMADO;
+    if (t === TRN.AGUA || t === TRN.PONTE || t === TRN.TRILHA || t === TRN.CLAREIRA || t === TRN.PATIO || (y === ya && BLOQ[i])) continue;
+    if (Math.min(x, y, MAPA_W - 1 - x) < 18) continue;   // a beira de cima e as dos lados são dos arbustos
+    if (PROF[i] > (t === TRN.AREIA ? -10 : -16)) continue;
+    const fino = t === TRN.QUEIMADO;
+    if (!longeDeTudo(x, y, 12, fino)) continue;
+    // as copas não tampam a trilha, só em uns poucos trechos (onde o ruído passa de 0,8)
+    if (ruido(x, y, 60, 33) < 0.9 && (fino ? GALHOS_PONTOS : COPA_PONTOS).some(([dx, dy]) => Object.values(TRILHAS).some(tr => distPoli(pt(x + dx, y - dy), tr).d < 9))) continue;
+    if (temVizinha(x, y, t === TRN.MATA_CUCA ? ESPACO_ARV_CUCA : t === TRN.AREIA ? 40 : fino ? ESPACO_ARV_QUEIM : ESPACO_ARV)) continue;
+    const cel = chaveCel(Math.floor(x / celula), Math.floor(y / celula));
+    if (!perto.has(cel)) perto.set(cel, []);
+    perto.get(cel).push([x, y]);
+    arvoreDoChao(cam, x, y, k, longeDeTudo(x, y, 22), t);
   }
 
   // bandeiras: aparecem depois de libertar cada ser
@@ -880,9 +1622,10 @@ function camadasDoProgresso() {
       }
     }, { z: -9, mostrar: 'concluiu:fase1' });
   }
-  // Cuca: a luz verde do caldeirão pulsando (tinge o chão) e a névoa com vaga-lumes
+  // Cuca: a luz verde do caldeirão pulsando (tinge o chão), a névoa com vaga-lumes e a névoa verde
+  // que vai engrossando na trilha dela
   {
-    const R = 93;
+    const R = 52;
     sobreposicao('luz_caldeirao', CALDEIRAO.x - R, CALDEIRAO.y - R, CALDEIRAO.x + R, CALDEIRAO.y + R, (c, t, ox, oy) => {
       const v = voltaM(t), pulso = 0.8 + 0.2 * Math.sin(v * TAU * 2);
       for (let y = CALDEIRAO.y - R; y < CALDEIRAO.y + R; y++) for (let x = CALDEIRAO.x - R; x < CALDEIRAO.x + R; x++) {
@@ -908,8 +1651,8 @@ function camadasDoProgresso() {
           const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (ruido(x, y, 13, i) - 0.5) * 0.5;
           if (d >= 1 || x < 0 || y < 0) continue;
           // a névoa não cobre a beira onde se entra
-          if (ter(x, y) !== TRN.MATA_CUCA || Math.hypot(x - ENTRADAS.cuca.centro.x, y - ENTRADAS.cuca.centro.y) < 48) continue;
-          if (pontilha(x, y, (1 - d) * 0.8)) c.set(x - ox, y - oy, d < 0.3 ? '#8AA4A0' : '#5E7C80');
+          if (ter(x, y) !== TRN.MATA_CUCA || Math.hypot(x - ENTRADAS.cuca.centro.x, y - ENTRADAS.cuca.centro.y) < 64) continue;
+          if (pontilha(x, y, (1 - d) * 0.45)) c.set(x - ox, y - oy, d < 0.3 ? '#8AA4A0' : '#5E7C80');
         }
       }
       for (let i = 0; i < 16; i++) {
@@ -917,6 +1660,20 @@ function camadasDoProgresso() {
         if (on > 0.2 && ter(Math.round(x), Math.round(y)) === TRN.MATA_CUCA) { c.set(x - ox, y - oy, '#C8FF9A'); if (on > 0.8) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) c.set(x + dx - ox, y + dy - oy, '#4AC85A'); }
       }
     }, { animado: true, quadros: 8, z: 9, mostrar: 'nao_concluiu:fase2' });
+    // névoa verde rente ao chão na trilha da Cuca: rala na saída da samaúma, grossa na beira da
+    // floresta. Gira devagar (o deslocamento dá a volta num círculo, para o laço fechar)
+    const iCuca = NOMES_TRILHA.indexOf('cuca');
+    sobreposicao('nevoa_trilha', 380, 280, 640, 500, (c, t, ox, oy) => {
+      const v = voltaM(t), dx = Math.cos(v * TAU) * 9, dy = Math.sin(v * TAU) * 4;
+      for (let y = 280; y < 500; y++) for (let x = 380; x < 640; x++) {
+        const i = y * MAPA_W + x;
+        if (TRILHA_ID[i] !== iCuca || TRILHA_D[i] > 15) continue;
+        const w = clamp((TRILHA_U[i] - 0.3) / 0.55, 0, 1) * clamp((15 - TRILHA_D[i]) / 6, 0, 1);
+        const m = ruido(x + dx, y + dy, 14, 71) * 0.7 + ruido(x - dx * 0.6, y + dy * 0.8, 7, 72) * 0.3;
+        const f = (m - 0.3) * 2.2 * w;
+        if (f > 0 && pontilha(x, y, f)) c.set(x - ox, y - oy, f > 0.55 ? '#A8E0B4' : f > 0.3 ? '#6CC08A' : '#3E8A5E');
+      }
+    }, { animado: true, quadros: 8, z: -8, mostrar: 'nao_concluiu:fase2' });
   }
   // Boto: ainda possuído, nada na linha das duas águas (só a barbatana, com um brilho vermelho)
   {
@@ -927,6 +1684,55 @@ function camadasDoProgresso() {
       c.carimbo(['..o..', '.oPo.', 'oPPLo', 'oPPPL'], Math.round(p.x) - 2, Math.round(p.y) - 3, { o: '#6A2A40', P: '#E88AB0', L: '#FFC0D8' });
       if (Math.sin(a * 3) > 0.6) c.set(p.x, p.y - 5, '#FF2A1A');
     }, { animado: true, z: -9, mostrar: 'nao_concluiu:fase3' });
+  }
+  // Boto: o rio Negro subiu e passa por cima da ponte (some quando o Boto é libertado). Sobram de
+  // fora d'água os postes do corrimão, com espuma do lado de onde a água vem, e a cheia molha um
+  // pedaço da trilha nas duas pontas.
+  {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let i = 0; i < TER.length; i++) if (TER[i] === TRN.PONTE) { const x = i % MAPA_W, y = (i - x) / MAPA_W; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    x0 -= 10; y0 -= 10; x1 += 10; y1 += 10;
+    const CORR = unit(pt(0.61, 0.79));   // a correnteza ali desce para a direita
+    sobreposicao('ponte_alagada', x0, y0, x1 + 1, y1 + 1, (c, t, ox, oy) => {
+      const v = voltaM(t), postes = [];
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const i = y * MAPA_W + x, tt = TER[i];
+        const p = pt(x + 0.5, y + 0.5), r = distPoli(p, TRILHAS.maquina);
+        const s = x * CORR.x + y * CORR.y, q = -x * CORR.y + y * CORR.x;   // ao longo e através da correnteza
+        if (tt === TRN.PONTE) {
+          const A = TRILHAS.maquina[r.i], B = TRILHAS.maquina[r.i + 1], dir = unit(sub(B, A)), ao = (p.x - A.x) * dir.x + (p.y - A.y) * dir.y;
+          // água barrenta da cheia por cima das tábuas (as frestas aparecem de leve)
+          let cor = Math.floor(ao) % 4 === 0 && pontilha(x, y, 0.5) ? '#3A2A1C' : '#4A3828';
+          // ondas atravessando a ponte no rumo da correnteza
+          const k = Math.sin(s * 0.5 - v * TAU * 4 + Math.sin(q * 0.35) * 1.2);
+          if (k > 0.8) cor = PAL_CHAO.negroEspuma; else if (k > 0.5) cor = '#7A6A58';
+          // o corrimão: uma linha pontilhada logo acima da água, com postes de 6 em 6
+          if (r.d > 6.2) { cor = pontilha(x, y, 0.6) ? '#6A4024' : cor; if (Math.round(ao) % 6 === 0) postes.push(pt(x, y)); }
+          c.set(x - ox, y - oy, cor);
+        } else if ((tt === TRN.TRILHA || tt === TRN.GRAMA) && r.d < 9 && ehAgua(x + 3, y) + ehAgua(x - 3, y) + ehAgua(x, y + 3) + ehAgua(x, y - 3) > 0) {
+          // a cheia passando da beira: poça na trilha que vai e volta
+          const f = 0.55 + 0.25 * Math.sin(v * TAU * 2 + s * 0.3);
+          if (pontilha(x, y, f)) c.set(x - ox, y - oy, Math.sin(s * 0.8 - v * TAU * 2) > 0.6 ? PAL_CHAO.negroL : PAL_CHAO.negro[2]);
+        }
+      }
+      // espuma na beira de onde a água vem, batendo e voltando
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (TER[y * MAPA_W + x] !== TRN.PONTE || ter(x - Math.round(CORR.x * 2), y - Math.round(CORR.y * 2)) === TRN.PONTE) continue;
+        if (Math.sin(v * TAU * 4 + (x + y) * 0.5) > -0.2) c.set(x - ox, y - oy, PAL_CHAO.negroEspuma);
+      }
+      // postes do corrimão para fora d'água, cada um com espuma do lado da correnteza
+      // a água que passa por cima cai do outro lado: espuma revolta na beira de baixo
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        if (!ehAgua(x, y) || TER[y * MAPA_W + x] === TRN.PONTE || ter(x - Math.round(CORR.x * 2), y - Math.round(CORR.y * 2)) !== TRN.PONTE) continue;
+        for (let k = 0; k < 4; k++) if (Math.sin(v * TAU * 4 - k * 1.3 + (x - y) * 0.6) > 0.2 && pontilha(x, y, 1 - k * 0.25)) c.set(x + Math.round(CORR.x * k) - ox, y + Math.round(CORR.y * k) - oy, k < 2 ? PAL_CHAO.negroEspuma : PAL_CHAO.negroL);
+      }
+      for (const p of postes) {
+        c.set(p.x - ox, p.y - 3 - oy, '#A8743E'); c.set(p.x - ox, p.y - 2 - oy, '#7A4A28'); c.set(p.x - ox, p.y - 1 - oy, '#4A2A16'); c.set(p.x - ox, p.y - oy, '#4A2A16');
+        const e = Math.sin(v * TAU * 4 + p.x) > 0;
+        c.set(p.x - Math.round(CORR.x) - ox, p.y - Math.round(CORR.y) - oy, PAL_CHAO.negroEspuma);
+        if (e) c.set(p.x - Math.round(CORR.x * 2) - ox, p.y - oy, PAL_CHAO.negroEspuma);
+      }
+    }, { animado: true, quadros: 8, z: -8, mostrar: 'barreira:fase3' });
   }
   // Máquina: fumaça da chaminé, por cima de tudo
   {

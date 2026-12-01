@@ -1072,6 +1072,16 @@ const PBO = {
   agua: '#4A9FD8', aguaL: '#BFE8FF', aguaD: '#2A6FB0', aguaO: '#0E2A4A', coracao: '#FF6FA0', coracaoL: '#FFD0E0', coracaoO: '#7A1440',
   iris: '#E0241B', irisCalma: '#7A4A2A'
 };
+// a água que o Boto cospe (jato, bola no bico, bolhas) tem a cor do rio da margem em que ele está:
+// "azul" = rio Negro (esquerda, escura) e "barro" = Solimões (direita, barrenta), como a água em volta
+// dele (AGUA_BOTO_PALETAS). usarAguaBoto(cor) troca as cores de água do PBO; sem cor, volta ao azul
+// claro da galeria.
+const AGUA_JATO = {
+  azul: { agua: '#46566A', aguaL: '#9CACBC', aguaD: '#262E3A', aguaO: '#0A0C10' },
+  barro: { agua: '#B8885A', aguaL: '#F0DCB4', aguaD: '#8A6038', aguaO: '#3A2210' }
+};
+const AGUA_GALERIA = { agua: PBO.agua, aguaL: PBO.aguaL, aguaD: PBO.aguaD, aguaO: PBO.aguaO };
+function usarAguaBoto(cor) { Object.assign(PBO, cor ? AGUA_JATO[cor] : AGUA_GALERIA); }
 const AGUA_Y = CHAO_PX + 6;
 function botoBase(t) {
   const b = Math.sin(t * 2);
@@ -1497,7 +1507,12 @@ const BOTO_ESTADOS = {
 /* =====================================================================
    MÁQUINA DE IA — o Núcleo
    Design próprio na linha de "laboratório de testes": casca branca de painéis pendurada no teto
-   por um braço mecânico, uma lente vermelha (o chip) e cabos soltos embaixo.
+   por um braço mecânico e uma lente vermelha. Não tem chip: o chip é a tecnologia que ela crava
+   nos outros. Dois estágios (R.estagio):
+     1 — a fase 1: inteira, lustrosa, com reflexo na casca e um anel de luz azul embaixo; nenhum fio
+         para fora;
+     2 — da troca de fase em diante: um painel da casca caiu, o buraco mostra os circuitos, um fio
+         pende dele dando choque e a lente fica muito mais vermelha, com o olho apertado de raiva.
    ===================================================================== */
 const PMQ = {
   branco: '#F2F4F5', brancoS: '#C9D0D6', brancoD: '#8E98A2', contorno: '#1A1E24', metal: '#3A3F48', metalL: '#5C636E', metalD: '#22262C',
@@ -1505,11 +1520,72 @@ const PMQ = {
   verde: '#5CF28A', azul: '#4AB8FF', amarelo: '#F2C230', bomba: '#E9EDF0', placa: '#DDE3E8', placaS: '#AEB8C2', planta: '#4E8C33', plantaL: '#86B83C'
 };
 const MAQ_TETO = 14, ALCAPOES = [X_CURUPIRA, 190, 270];
+// o painel de baixo, à direita, que cai na troca de fase (em volta do corpo, antes de girar e ampliar)
+const MAQ_PAINEL = [pt(1, 6.5), pt(15, 6.5), pt(12.5, 15.5), pt(2, 17.5)];
+const MAQ_QUEBRA = 0.9;
+function maqTransicao(s, t, ja) {
+  const R = maqBase(t);
+  const k = kf(s, [[0, 0.5], [0.3, 1], [1.6, 1], [2.0, 0]]), sac = k * (1 - suave(trecho(s, 1.6, 1.9)));
+  // tremida puxada para trás (direita): o brilho em volta da lente não passa da borda da folha
+  R.cx += (1 + Math.sin(t * 60)) * 1.3 * sac; R.cy += Math.cos(t * 47) * 1.2 * sac; R.ang += Math.sin(t * 38) * 6 * sac;
+  R.abas = kf(s, [[0, 0], [0.4, 1.5, sai], [1.6, 1.5], [2.0, 0]]) + (s > 0.4 && s < 1.6 ? Math.sin(t * 30) * 0.15 : 0);
+  R.brilho = kf(s, [[0, 0], [0.4, 1], [1.6, 1], [2.0, 0]]);
+  R.bravo = true; R.abre = s < 0.3 && Math.round(s * 12) % 2 ? 0.25 : 1;
+  R.cabos = Math.sin(t * 25) * 2 * sac;
+  // o painel estoura em QUEBRA; o fio vai descendo do buraco
+  R.estagio = ja || s >= MAQ_QUEBRA ? 2 : 1;
+  if (!ja) R.fio = clamp((s - MAQ_QUEBRA) / 0.3, 0, 1);
+  return {
+    R, depois(cam, info) {
+      // faíscas saindo das juntas da casca antes de estourar, e do buraco depois
+      if (k > 0.05 && R.estagio === 1) faiscasPx(cam, info.corpo.x, info.corpo.y, (s * 3) % 1, Math.round(2 + 5 * k), Math.floor(s * 3) + 7);
+      if (!ja && s >= MAQ_QUEBRA) {
+        const u = s - MAQ_QUEBRA;
+        if (u < 0.3) { explosaoPx(cam, info.buraco.x, info.buraco.y, u / 0.3, 9, [PMQ.laser, PM.fogo6, PM.branco], PMQ.laserD); faiscasPx(cam, info.buraco.x, info.buraco.y, u / 0.3, 9, 29); }
+        painelCaindoPx(cam, info.buraco, u, info.ang);
+      } else if (R.estagio === 2 && k > 0.3) faiscasPx(cam, info.buraco.x, info.buraco.y, (s * 3) % 1, 4, Math.floor(s * 3) + 31);
+      // lente estourando de brilho: miolo branco e raios em cruz, alternando + e x
+      if (R.brilho > 0.3) {
+        const x = Math.round(info.lente.x), y = Math.round(info.lente.y), q = Math.round(s * 12);
+        cam.disco(x - 0.5, y - 0.5, 2.4, PMQ.laserL); cam.disco(x - 0.5, y - 0.5, 1.3, PM.branco);
+        for (const [dx, dy] of q % 2 ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) for (let d = 14; d <= 17; d++) cam.set(x + dx * d, y + dy * d, d < 16 ? PMQ.laserL : PMQ.laser);
+      }
+      // faíscas e raios saindo da ponta do fio
+      info.pontasCabo.forEach((p, i) => {
+        if (k < 0.3) return;
+        const q = Math.round(s * 12);
+        for (let j = 0; j < 4; j++) { const a = hash(i * 5 + j + q) * TAU, d = 2 + 7 * ((s * 4 + i / 3 + j * 0.13) % 1); cam.set(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + d * 0.3, j % 2 ? PM.fogo6 : PMQ.amarelo); }
+        if ((Math.round(s * 12) + i) % 3 === 0) raioPx(cam, p.x, p.y, rad(60 + 60 * hash(i + Math.round(s * 12))), 8, i * 31 + Math.round(s * 12), PMQ.amarelo, PM.branco);
+      });
+    },
+    treme: s < 1.6 ? 1 : 0
+  };
+}
+// o painel caindo: sobe girando, cai e se espatifa no chão (u = segundos desde que soltou)
+function painelCaindoPx(cam, p0, u, ang0) {
+  const E = 1.3, chao = CHAO_PX - 3, vx = 34, vy = -55, g = 260;
+  let tChao = (-vy + Math.sqrt(vy * vy + 2 * g * (chao - p0.y))) / g;
+  if (u < tChao) {
+    const c = pt(p0.x + vx * u, p0.y + vy * u + g * u * u / 2), ang = ang0 + 400 * u;
+    const pecas = nova();
+    poli(pecas, MAQ_PAINEL.map(p => soma(c, rot(mul(sub(p, pt(8, 11)), E), ang))), PMQ.brancoS);
+    sombraB(pecas, PMQ.brancoS, PMQ.brancoD, null, 1);
+    cam.colar(pecas.contornar(PMQ.contorno));
+  } else if (u < tChao + 0.3) {
+    // estilhaços brancos e poeira
+    const k = (u - tChao) / 0.3, c = pt(p0.x + vx * tChao, chao);
+    for (let i = 0; i < 8; i++) {
+      const a = rad(-170 + i * 22), d = 4 + 14 * sai(k);
+      cam.set(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d * 0.6 - 6 * Math.sin(k * Math.PI) * hash(i), i % 2 ? PMQ.brancoD : PMQ.brancoS);
+    }
+    if (k < 0.6) faiscasPx(cam, c.x, c.y - 2, k / 0.6, 5, 23);
+  }
+}
 function maqBase(t) {
   return {
     X: 380, cx: 380 + Math.sin(t * 0.9) * 4, cy: 96 + Math.sin(t * 1.7) * 2.5, ang: Math.sin(t * 0.9) * 4,
     olhar: pt(Math.round(Math.sin(t * 0.7) * 1.4), Math.round(Math.cos(t * 1.1) * 0.8)), abre: 1, brilho: 0, lente: PMQ.lente,
-    chip: true, abas: 0, quebrado: 0, treme: 0, cabos: Math.sin(t * 2)
+    abas: 0, quebrado: 0, treme: 0, cabos: Math.sin(t * 2), estagio: 1, fio: 1
   };
 }
 function maquinaPx(cam, R, t) {
@@ -1527,16 +1603,18 @@ function maquinaPx(cam, R, t) {
   // pistão no segmento de cima
   const pis = lerp(ombro, cot, 0.5); parte.disco(pis.x, pis.y, 1.6, PMQ.metalL);
   cam.colar(parte.contornar(PMQ.contorno));
-  // cabos soltos embaixo
+  const estragada = R.estagio === 2, pontasCabo = [];
+  // embaixo: tampa metálica com um anel de luzes azuis (inteira) ou só a tampa apagada (estragada)
   parte = nova();
-  const pontasCabo = [];
-  [[-10, 18, 1], [0, 24, -1], [9, 15, 1]].forEach(([x, comp, l], k) => {
-    const a = A(pt(x, 14)), b = soma(a, pt(Math.sin(t * 2 + k) * 4 * l + R.cabos * 2, comp));
-    pontasCabo.push(b);
-    parte.traco(curvaQ(a, soma(lerp(a, b, 0.5), pt(5 * l, 0)), b, 8), 1.6, PMQ.metal);
-    parte.carimbo(['mm', 'MM'], Math.round(b.x) - 1, Math.round(b.y), { m: PMQ.metalL, M: PMQ.amarelo });
-  });
+  elipse(parte, A(pt(0, 19)).x, A(pt(0, 19)).y, 10 * E, 4.5 * E, PMQ.metalL, R.ang);
+  dentro(parte, (x, y) => rot(sub(pt(x + 0.5, y + 0.5), A(pt(0, 19))), -R.ang).y > 1.5 * E, PMQ.metal);
   cam.colar(parte.contornar(PMQ.contorno));
+  if (!estragada && !R.quebrado) {
+    for (let k = 0; k < 5; k++) { const p = A(pt(-6 + k * 3, 21)), on = Math.floor(t * 6 + k) % 5 !== 0; cam.set(p.x, p.y, on ? PMQ.azul : PMQ.metalD); }
+    // luz azul pontilhada embaixo dela, como quem flutua
+    const c0 = A(pt(0, 27));
+    for (let y = -4; y <= 4; y++) for (let x = -12; x <= 12; x++) { const d = Math.hypot(x / 12, y / 4); if (d < 1 && pontilha(Math.round(c0.x + x), Math.round(c0.y + y), (1 - d) * 0.45)) cam.set(c0.x + x, c0.y + y, '#9ADCFF'); }
+  }
   // abas traseiras (abrem quando carrega)
   parte = nova();
   for (const lado of [-1, 1]) {
@@ -1558,21 +1636,68 @@ function maquinaPx(cam, R, t) {
     const a = A(pt(x0, y0)), b = A(pt(x1, y1));
     for (let u = 0; u <= 1; u += 0.04) { const p = lerp(a, b, u); if (parte.get(p.x, p.y)) parte.set(p.x, p.y, PMQ.brancoD); }
   }
+  // estragada: o painel de baixo, à direita, caiu e o buraco mostra os circuitos
+  if (estragada) {
+    const b = nova();
+    poli(b, MAQ_PAINEL.map(A), PMQ.metalD);
+    for (const [x, y] of b.pixels()) {
+      if (!parte.get(x, y)) continue;
+      const borda = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !b.get(x + dx, y + dy));
+      const v = rot(sub(pt(x + 0.5, y + 0.5), C), -R.ang);
+      // por dentro: placa escura com trilhas claras e a borda de cima mais funda (sombra)
+      parte.set(x, y, borda ? PMQ.contorno : v.y < 8.5 * E ? '#14171C' : (Math.round(v.y / E) % 3 === 0 && x % 3) || (x % 4 === 0) ? '#5C636E' : '#2A2E36');
+    }
+  }
   // rachadura (derrota)
   if (R.quebrado > 0) { const pts = [pt(-6, -19), pt(-2, -14), pt(-5, -10), pt(0, -5)].map(A); for (let i = 0; i < 3 * R.quebrado; i++) { const a = pts[i], b = pts[i + 1]; for (let u = 0; u <= 1; u += 0.1) { const p = lerp(a, b, u); parte.set(p.x, p.y, PMQ.contorno); } } }
   cam.colar(parte.contornar(PMQ.contorno));
-  // LEDs de status
-  for (let k = 0; k < 3; k++) { const p = A(pt(4 + k * 3, 10)); const on = R.quebrado ? false : Math.floor(t * 3 + k) % 3 !== 0; cam.set(p.x, p.y, on ? (k === 1 ? PMQ.azul : PMQ.verde) : PMQ.metal); }
-  if (R.chip) { const p = A(pt(8, -10)); chipPx(cam, p.x, p.y, t); }
+  // inteira: reflexo branco na casca e, de tempos em tempos, um brilho que corre por ela
+  if (!estragada && !R.quebrado) {
+    // reflexo: arco branco com a sombra azulada embaixo (o branco puro sozinho some na casca)
+    for (const [x, y] of [[-8, -15], [-6, -16], [-4, -16.5], [-2, -16.5], [-10, -13.5], [-11.5, -11.5]]) {
+      const p = A(pt(x, y)); cam.set(p.x, p.y, PM.branco); cam.set(p.x, p.y + 1, '#C4DCEC');
+    }
+    // um brilho em estrela que corre pela casca de tempos em tempos
+    const f = (t % 2.4) / 2.4;
+    if (f < 0.16) {
+      const p = A(pt(mix(-14, 12, f / 0.16), mix(-12, -15, f / 0.16))), r = f < 0.05 || f > 0.12 ? 2 : 3;
+      for (let d = -r; d <= r; d++) { const c = Math.abs(d) < 2 ? PM.branco : '#8AD8FF'; cam.set(p.x + d, p.y, c); cam.set(p.x, p.y + d, c); }
+      cam.set(p.x, p.y, PMQ.azul);
+    }
+  }
+  // LEDs de status: verde e azul na fase 1; vermelho piscando estragada
+  for (let k = 0; k < 3; k++) { const p = A(pt(-9 + k * 3, 11)); const on = R.quebrado ? false : Math.floor(t * (estragada ? 8 : 3) + k) % 3 !== 0; cam.set(p.x, p.y, on ? (estragada ? PMQ.laser : k === 1 ? PMQ.azul : PMQ.verde) : PMQ.metal); }
+  if (estragada) {
+    // dentro do buraco, luzinhas piscando
+    for (const [x, y, k] of [[5, 10, 0], [10, 11, 1], [6, 14, 2]]) { const p = A(pt(x, y)); if (Math.floor(t * 7 + k * 2) % 3) cam.set(p.x, p.y, k === 1 ? PMQ.amarelo : PMQ.laser); }
+    // o fio que pende do buraco, balançando, com a ponta desencapada dando choque
+    const a = A(pt(8, 15)), comp = 26 * R.fio;
+    if (comp > 2) {
+      const b = soma(a, pt(5 + Math.sin(t * 2.3) * 4 + R.cabos * 2, comp)), f = nova();
+      f.traco(curvaQ(a, soma(lerp(a, b, 0.5), pt(7, -2)), b, 10), 1.8, PMQ.metal);
+      f.carimbo(['c.c', 'ccc', '.c.'], Math.round(b.x) - 1, Math.round(b.y), { c: '#E8A040' });
+      cam.colar(f.contornar(PMQ.contorno));
+      const ponta = soma(b, pt(0, 2));
+      pontasCabo.push(ponta);
+      if (R.fio >= 1 && Math.floor(t * 6) % 3 === 0) {
+        const q = Math.floor(t * 6);
+        for (let i = 0; i < 2; i++) raioPx(cam, ponta.x, ponta.y, rad(30 + 120 * hash(q * 3 + i)), 7, q * 7 + i, '#8AD8FF', PM.branco);
+        cam.set(ponta.x, ponta.y, PM.branco);
+      }
+    }
+  }
   // olho: anel escuro, anel metálico e a lente
   const O = A(pt(-12, 0));
+  const furiosa = estragada && R.lente === PMQ.lente;
+  if (estragada && R.abre > 0.82) { R.abre = 0.82; R.bravo = true; }
   parte = nova();
   parte.disco(O.x, O.y, 10 * E, PMQ.metal); parte.disco(O.x, O.y, 8 * E, PMQ.metalL); parte.disco(O.x, O.y, 6.5 * E, PMQ.metalD);
-  const L0 = soma(O, R.olhar), rl = (3.2 + 1.5 * R.brilho) * E;
+  const L0 = soma(O, R.olhar), rl = (3.2 + 1.5 * R.brilho + (furiosa ? 1 : 0)) * E;
   if (R.lente) {
+    if (furiosa) parte.disco(L0.x, L0.y, rl + 2, '#C8100A');
     parte.disco(L0.x, L0.y, rl + 1, R.lente === PMQ.lente ? PMQ.lenteD : '#1E5A3A');
-    parte.disco(L0.x, L0.y, rl, R.lente);
-    parte.disco(L0.x, L0.y, rl * 0.55, R.lente === PMQ.lente ? PMQ.lenteL : '#C8FFD8');
+    parte.disco(L0.x, L0.y, rl, furiosa ? '#FF1A0A' : R.lente);
+    parte.disco(L0.x, L0.y, rl * 0.55, furiosa ? '#FFB49A' : R.lente === PMQ.lente ? PMQ.lenteL : '#C8FFD8');
     parte.set(L0.x - 2, L0.y - 2, PM.branco);
   }
   // pálpebras: placas brancas que fecham por cima e por baixo
@@ -1584,9 +1709,19 @@ function maquinaPx(cam, R, t) {
     if (v.y < -lim + (R.bravo ? x * 0.4 : 0) || v.y > lim + 2) parte.set(O.x + x, O.y + y, v.y < 0 ? PMQ.branco : PMQ.brancoS);
   }
   cam.colar(parte.contornar(PMQ.contorno));
+  // estragada: um brilho vermelho pulsando em volta do olho, por cima da casca
+  if (furiosa) {
+    const forca = 0.32 + 0.12 * Math.sin(t * 9);
+    for (let y = -15; y <= 15; y++) for (let x = -15; x <= 15; x++) {
+      const d = Math.hypot(x, y) / (15 * E);
+      if (d < 0.66 || d > 0.86) continue;
+      const px = Math.round(O.x + x * E), py = Math.round(O.y + y * E);
+      if (d < 0.72 || pontilha(px, py, (0.86 - d) / 0.14 * forca * 1.5)) cam.set(px, py, d < 0.72 ? PMQ.lenteD : PMQ.laser);
+    }
+  }
   // brilho do carregamento em volta da lente
   if (R.brilho > 0.1 && Math.floor(t * 20) % 2) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + t * 3, r = (11 + 3 * R.brilho) * E; cam.set(O.x + Math.cos(a) * r, O.y + Math.sin(a) * r, PMQ.laserL); }
-  return { olho: O, lente: L0, corpo: A(pt(8, -10)), topo: A(pt(-4, -20)), pontasCabo };
+  return { olho: O, lente: L0, corpo: A(pt(8, -10)), buraco: A(pt(8, 11)), topo: A(pt(-4, -20)), pontasCabo, ang: R.ang };
 }
 // laser: núcleo claro e bordas vermelhas, com tremidinha
 function laserPx(cam, a, b, larg, t) {
@@ -1738,46 +1873,23 @@ const MAQ_ESTADOS = {
   },
   transicao: {
     dur: 2.0, nome: 'Troca de fase',
-    desc: 'Sobrecarga: o Núcleo treme inteiro, as abas abrem até o fim, a lente brilha forte e os cabos soltam faíscas.',
-    quadro(s, t) {
-      const R = maqBase(t);
-      const k = kf(s, [[0, 0.5], [0.3, 1], [1.6, 1], [2.0, 0]]), sac = k * (1 - suave(trecho(s, 1.6, 1.9)));
-      // tremida puxada para trás (direita): o brilho em volta da lente não passa da borda da folha
-      R.cx += (1 + Math.sin(t * 60)) * 1.3 * sac; R.cy += Math.cos(t * 47) * 1.2 * sac; R.ang += Math.sin(t * 38) * 6 * sac;
-      R.abas = kf(s, [[0, 0], [0.4, 1.5, sai], [1.6, 1.5], [2.0, 0]]) + (s > 0.4 && s < 1.6 ? Math.sin(t * 30) * 0.15 : 0);
-      R.brilho = kf(s, [[0, 0], [0.4, 1], [1.6, 1], [2.0, 0]]);
-      R.bravo = true; R.abre = s < 0.3 && Math.round(s * 12) % 2 ? 0.25 : 1;
-      R.cabos = Math.sin(t * 25) * 2 * sac;
-      return {
-        R, depois(cam, info) {
-          chipSobrecargaPx(cam, info.corpo.x, info.corpo.y, s, k, 7);
-          // lente estourando de brilho: miolo branco e raios em cruz, alternando + e x
-          if (R.brilho > 0.3) {
-            const x = Math.round(info.lente.x), y = Math.round(info.lente.y), q = Math.round(s * 12);
-            cam.disco(x - 0.5, y - 0.5, 2.4, PMQ.laserL); cam.disco(x - 0.5, y - 0.5, 1.3, PM.branco);
-            for (const [dx, dy] of q % 2 ? [[1, 0], [-1, 0], [0, 1], [0, -1]] : [[0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) for (let d = 14; d <= 17; d++) cam.set(x + dx * d, y + dy * d, d < 16 ? PMQ.laserL : PMQ.laser);
-          }
-          // faíscas e raios saindo das pontas dos cabos
-          info.pontasCabo.forEach((p, i) => {
-            if (k < 0.3) return;
-            const q = Math.round(s * 12);
-            for (let j = 0; j < 4; j++) { const a = hash(i * 5 + j + q) * TAU, d = 2 + 7 * ((s * 4 + i / 3 + j * 0.13) % 1); cam.set(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + d * 0.3, j % 2 ? PM.fogo6 : PMQ.amarelo); }
-            if ((Math.round(s * 12) + i) % 3 === 0) raioPx(cam, p.x, p.y, rad(60 + 60 * hash(i + Math.round(s * 12))), 8, i * 31 + Math.round(s * 12), PMQ.amarelo, PM.branco);
-          });
-        },
-        treme: s < 1.6 ? 1 : 0
-      };
-    }
+    desc: 'Sobrecarga: o Núcleo treme inteiro, as abas abrem, a lente brilha forte e um painel da casca estoura e cai. Do buraco pende um fio dando choque, e o olho fica vermelho de raiva.',
+    quadro(s, t) { return maqTransicao(s, t, false); }
+  },
+  transicao_2: {
+    dur: 2.0, nome: 'Troca de fase (já estragada)',
+    desc: 'A segunda troca do Expert: a mesma sobrecarga, já sem o painel, com o fio soltando raios.',
+    quadro(s, t) { return maqTransicao(s, t, true); }
   },
   dano: {
     dur: 0.33, nome: 'Levando golpe',
-    desc: 'Balança para trás no braço, a lente aperta e o chip dá um estalo.',
+    desc: 'Balança para trás no braço, a lente aperta e saltam faíscas da casca.',
     quadro(s, t) {
       const R = maqBase(t);
       const k = kf(s, [[0, 0.8], [0.1, 1, sai], [0.33, 0]]);
       R.cx += 6 * k; R.cy -= 2 * k; R.ang += 12 * k + (s < 0.2 ? Math.sin(t * 70) * 2 : 0);
       R.abre = 1 - 0.6 * k; R.bravo = true; R.abas = 0.4 * k; R.cabos = 3 * k;
-      return { R, depois(cam, info) { chipEstaloPx(cam, info.corpo.x, info.corpo.y, s / 0.33, 8); } };
+      return { R, depois(cam, info) { faiscasPx(cam, info.corpo.x, info.corpo.y, Math.min(0.95, 0.08 + s / 0.33 * 0.9), 5, 17); } };
     }
   },
   derrota: {
@@ -1786,13 +1898,12 @@ const MAQ_ESTADOS = {
       const R = maqBase(t);
       const k = suave(trecho(s, 0.3, 1.2));
       R.cy = mix(R.cy, 150, k); R.ang = mix(R.ang, 28, k) + (s < 1.2 ? Math.sin(t * 40) * 3 * (1 - k) : 0); R.cx += 10 * k;
-      R.quebrado = clamp(s / 0.6, 0, 1); R.chip = s < 0.9; R.abas = 0;
+      R.quebrado = clamp(s / 0.6, 0, 1); R.abas = 0; R.estagio = 2;
       R.lente = s < 1.4 ? (Math.floor(t * 12) % 3 ? PMQ.lente : null) : s < 2.2 ? null : '#5CF28A';
       R.abre = s < 2.2 ? 0.4 : 1; R.olhar = pt(0, 1); R.cabos = 0;
       return {
         R, depois(cam, info) {
           if (s < 1.4) faiscasPx(cam, info.topo.x, info.topo.y + 4, (s * 2.5) % 1, 8, Math.floor(s * 2.5));
-          if (s >= 0.9) chipSaltandoPx(cam, info.corpo.x, info.corpo.y, s - 0.9, t, 1);
           // um broto nasce da rachadura
           const b = suave(trecho(s, 2.2, 3.2));
           if (b > 0) { const p = info.topo, h = 10 * b; for (let y = 0; y < h; y++) cam.set(p.x + Math.round(Math.sin(y * 0.4)), p.y - y, PMQ.planta); if (b > 0.5) { cam.carimbo(['LL..', 'LLL.', '.LLl'], Math.round(p.x) - 4, Math.round(p.y - h) - 1, { L: PMQ.plantaL, l: PMQ.planta }); cam.carimbo(['..LL', '.LLL', 'lLL.'], Math.round(p.x) + 1, Math.round(p.y - h) - 2, { L: PMQ.plantaL, l: PMQ.planta }); } }
@@ -1807,7 +1918,7 @@ const MAQ_ESTADOS = {
 anelAviso = inofensivo(anelAviso); linhaMira = inofensivo(linhaMira); fumacaPx = inofensivo(fumacaPx); poeiraPx = inofensivo(poeiraPx);
 estrelasTontas = inofensivo(estrelasTontas); faiscasPx = inofensivo(faiscasPx); chipSaltandoPx = inofensivo(chipSaltandoPx);
 respingoPx = inofensivo(respingoPx); alcapaoPx = inofensivo(alcapaoPx); respingoGrandePx = inofensivo(respingoGrandePx);
-raioPx = inofensivo(raioPx); chipSobrecargaPx = inofensivo(chipSobrecargaPx); chipEstaloPx = inofensivo(chipEstaloPx);
+raioPx = inofensivo(raioPx); painelCaindoPx = inofensivo(painelCaindoPx); chipSobrecargaPx = inofensivo(chipSobrecargaPx); chipEstaloPx = inofensivo(chipEstaloPx);
 
 const CHEFES_PX = [
   {

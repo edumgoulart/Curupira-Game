@@ -30,7 +30,10 @@ extends Chefe
 ##   idle, aviso_jato, jato, fim_jato, aviso_beijos, beijos, fim_beijos, aviso_chapeu,
 ##   segura_chapeu, arremesso, fim_arremesso, sem_chapeu, pega_chapeu, mergulho, salto,
 ##   aviso_rasante, rasante, emergir, derrota, dano e transicao (usadas pela base Chefe)
+##   aviso_jato_azul: o aviso_jato com a água do rio Negro (ver animacao())
 ## O desenho olha para a esquerda; no lado esquerdo ele vira para olhar a arena.
+## A água que ele cospe (jato, água no bico, bolhas) tem a cor do rio da margem em que está:
+## escura do rio Negro à esquerda, barrenta do Solimões à direita (_cor_agua()).
 
 ## Brilho de aviso do Boto: azul de água. Só visual.
 const COR_AVISO_BOTO: Color = Color(0.8, 1.1, 1.8)
@@ -124,7 +127,7 @@ func _jato(encadeado: bool) -> void:
 	avisar(false)
 	tocar(&"jato")
 	var jato: JatoBoto = _d.cena_jato.instantiate()
-	jato.configurar(_direcao_arena(), duracao, _d.golpes_jato)
+	jato.configurar(_direcao_arena(), duracao, _d.golpes_jato, _cor_agua())
 	jato.global_position = Vector2(ponto("bico").x, y_jato)
 	lancar_na_cena(jato)
 	if not await esperar(duracao):
@@ -171,7 +174,8 @@ func _ir_para_altura(y: float, tempo: float) -> bool:
 func _crescer_jato(tempo: float) -> bool:
 	if tempo <= 0.0:
 		return true
-	var quadros: Array[Texture2D] = AguaBoto.quadros_do_efeito("jato_crescendo")
+	var efeito: String = "jato_crescendo_" + _cor_agua()
+	var quadros: Array[Texture2D] = AguaBoto.quadros_do_efeito(efeito)
 	var tamanhos: int = int(quadros.size() / 2.0)
 	if tamanhos == 0:
 		return await esperar(tempo)
@@ -179,7 +183,7 @@ func _crescer_jato(tempo: float) -> bool:
 	agua.add_to_group("ataques_chefe")  # some na derrota
 	agua.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	agua.centered = false
-	agua.offset = -AguaBoto.centro_do_efeito("jato_crescendo")
+	agua.offset = -AguaBoto.centro_do_efeito(efeito)
 	# O desenho aponta para a esquerda, como o Boto.
 	agua.scale = Vector2(-4.0 * _direcao_arena(), 4.0)
 	lancar_na_cena(agua)
@@ -351,5 +355,19 @@ func _soltar_bolha() -> void:
 	bolha.velocidade = _d.velocidade_bolha
 	bolha.balanco = _d.balanco_bolha
 	bolha.frequencia = _d.frequencia_bolha
+	bolha.cor = _cor_agua()
 	bolha.global_position = ponto_de_mira()  # sai do corpo do Boto
 	lancar_na_cena(bolha)
+
+
+## Cor da água da margem em que ele está: "azul" (rio Negro, à esquerda) ou "barro" (Solimões).
+func _cor_agua() -> String:
+	return "barro" if _no_lado_direito else "azul"
+
+
+## Na margem esquerda, o aviso do jato usa o desenho com a água do rio Negro.
+func animacao(nome: StringName) -> StringName:
+	if nome == &"aviso_jato" and not _no_lado_direito and sprite.sprite_frames \
+			and sprite.sprite_frames.has_animation(&"aviso_jato_azul"):
+		return &"aviso_jato_azul"
+	return nome

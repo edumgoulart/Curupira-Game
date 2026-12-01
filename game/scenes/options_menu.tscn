@@ -4,6 +4,26 @@
 [ext_resource type="Theme" uid="uid://0ukwsfegmodb" path="res://dados/tema_menus.tres" id="t_tema"]
 [ext_resource type="PackedScene" uid="uid://bylaptpr0006w" path="res://scenes/fundo_menu.tscn" id="t_fundo"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trilho"]
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.2, 0.14, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.08, 0.05, 0.04, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cheio"]
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.96, 0.4, 0.16, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_cheio_foco"]
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 0.72, 0.3, 1)
+
 [node name="Options" type="Control" unique_id=1631428257]
 texture_filter = 1
 layout_mode = 3
@@ -19,7 +39,7 @@ script = ExtResource("1_liyum")
 layout_mode = 1
 
 [node name="Painel" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(640, 0)
+custom_minimum_size = Vector2(900, 0)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -31,7 +51,7 @@ grow_vertical = 2
 
 [node name="Caixa" type="VBoxContainer" parent="Painel"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 20
 
 [node name="Label" type="Label" parent="Painel/Caixa" unique_id=1946345476]
 layout_mode = 2
@@ -40,11 +60,119 @@ theme_override_font_sizes/font_size = 60
 text = "Opções"
 horizontal_alignment = 1
 
-[node name="Aviso" type="Label" parent="Painel/Caixa"]
+[node name="Som" type="Label" parent="Painel/Caixa"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.78, 0.3, 1)
+theme_override_font_sizes/font_size = 40
+text = "Música e som"
+
+[node name="Volumes" type="GridContainer" parent="Painel/Caixa"]
+layout_mode = 2
+theme_override_constants/h_separation = 28
+theme_override_constants/v_separation = 18
+columns = 3
+
+[node name="NomeGeral" type="Label" parent="Painel/Caixa/Volumes"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 36
-text = "Volume e tela cheia chegam em breve."
+text = "Volume geral"
+
+[node name="VolumeGeral" type="HSlider" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/slider = SubResource("StyleBoxFlat_trilho")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_cheio")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_cheio_foco")
+step = 10.0
+value = 80.0
+
+[node name="ValorGeral" type="Label" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "80%"
+horizontal_alignment = 2
+
+[node name="NomeMusica" type="Label" parent="Painel/Caixa/Volumes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Música"
+
+[node name="VolumeMusica" type="HSlider" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/slider = SubResource("StyleBoxFlat_trilho")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_cheio")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_cheio_foco")
+step = 10.0
+value = 80.0
+
+[node name="ValorMusica" type="Label" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "80%"
+horizontal_alignment = 2
+
+[node name="NomeEfeitos" type="Label" parent="Painel/Caixa/Volumes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Efeitos"
+
+[node name="VolumeEfeitos" type="HSlider" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(480, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/slider = SubResource("StyleBoxFlat_trilho")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_cheio")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_cheio_foco")
+step = 10.0
+value = 80.0
+
+[node name="ValorEfeitos" type="Label" parent="Painel/Caixa/Volumes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "80%"
+horizontal_alignment = 2
+
+[node name="AvisoSom" type="Label" parent="Painel/Caixa"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.62, 1)
+theme_override_font_sizes/font_size = 28
+text = "Ainda não há música nem efeitos no jogo."
 horizontal_alignment = 1
+
+[node name="Teste" type="VBoxContainer" parent="Painel/Caixa"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ModoTeste" type="CheckButton" parent="Painel/Caixa/Teste"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Modo de teste"
+
+[node name="ExplicaTeste" type="Label" parent="Painel/Caixa/Teste"]
+custom_minimum_size = Vector2(760, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.62, 1)
+theme_override_font_sizes/font_size = 28
+text = "Ligado: a Máquina e todos os ataques liberados, sem vencer as lutas. Desligado: o jogo normal. Só aparece rodando pelo Godot."
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="Voltar" type="Button" parent="Painel/Caixa" unique_id=1543631112]
 unique_name_in_owner = true

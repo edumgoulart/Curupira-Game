@@ -90,6 +90,18 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     espuma no corpo e gotinhas, azul na margem esquerda e barrenta na direita; respingo quando
     ele afunda, sobe e na saída e chegada do salto. Ver se os anéis aparecem na faixa clara da
     linha d'água e se a espuma não fica estranha quando ele sai da água na transição;
+  - **arena do Boto como o mapa novo** (pedido do Eduardo): a margem esquerda (rio Negro) está
+    toda desmatada até o horizonte, com terra pelada, marcas de trator, tocos, troncos caídos,
+    toras empilhadas e duas árvores mortas no lugar dos buritis (`margemDesmatadaPx` em
+    `arenas_px.js`). A mata ficou só do lado do Solimões. Sem mata escondendo a curva, o rio
+    agora vai largo até o horizonte, o Solimões longe reflete o céu (antes parecia areia), a mata
+    do fundo é só copas (saiu o bloco liso com árvores em cima) e saiu a ponta de areia atrás da
+    península. Ver se os tocos não confundem com alguma coisa da luta;
+  - **a água que o Boto cospe tem a cor do rio do lado dele:** escura do Negro na margem
+    esquerda e barrenta do Solimões na direita. Vale para o jato, a água crescendo no bico, a
+    bola no bico do aviso (`aviso_jato_azul` na folha) e as bolhas do salto (cor da margem de
+    onde ele saltou). Os desenhos são `*_azul` e `*_barro` em `boto/efeitos/`. Ver se o jato
+    escuro se lê bem em cima do rio Negro;
   - Boto mais difícil (pedido do Eduardo):
     - salto por cima: cinco bolhas mais rápidas e balançando mais. Ver se ainda dá para passar
       entre elas;
@@ -105,8 +117,8 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - se pular por cima dos ataques rasteiros e correr por baixo do salto do Boto é confortável
     no controle. O `verificar_desvio.gd` achou desvio sem dash para todos os ataques sozinhos,
     mas ele joga como um robô;
-  - os ataques ganhos: com `LIBERAR_TUDO_PARA_TESTE` (`game_state.gd`) todos já aparecem
-    no painel do mapa, e a Máquina também. Pôr `false` para testar a progressão de verdade.
+  - os ataques ganhos: com o **modo de teste** ligado (Opções, só rodando pelo Godot) todos já
+    aparecem no painel do mapa, e a Máquina também. Desligado, vale a progressão de verdade.
 
 - **Mapa do mundo (F6 em `scenes/mapa.tscn`)**, pedido do Eduardo: escolher o chefe andando até
   ele, como no Cuphead. Novo Jogo e Continuar levam ao mapa; vitória, derrota e pausa da luta
@@ -122,8 +134,8 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     conseguir mais entrar na luta);
   - o painel: ataques, dificuldade, "Lutar!" e "Voltar ao mapa" (B também fecha). Depois da luta, o
     Curupira volta para a frente da área, e a bandeira aparece na área vencida;
-  - o portão da empresa: com `LIBERAR_TUDO_PARA_TESTE` em `true` ele já vem aberto. Pôr `false` para
-    ver o portão com cadeado e o aviso "Portão trancado".
+  - o portão da empresa: com o modo de teste ligado ele já vem aberto, sem barreiras. Desligado, o
+    portão vem com cadeado, as barreiras e o aviso "Portão selado" (ver "Barreiras" abaixo).
   - **Mapa refeito** (pedido do Eduardo: "o Curupira tá grande perto das árvores", "o píer do Boto
     não faz sentido"). Agora tem 1440×810, três telas de 480×270, e a câmera segue o Curupira com
     a mesma escala de antes. Conferir:
@@ -136,6 +148,77 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     - a camada `frente` saiu: o que passa na frente do Curupira agora é objeto com `z` no
       `dados.json`. Ver se nada ficou atrás dele que devia ficar na frente (fumaça, névoa);
     - o fundo tem 16 quadros de 1440×810. Se pesar na memória, dá para baixar para 8 no gerador.
+  - **Mapa todo com árvore** (pedido do Eduardo). Saíram os blocos de mata de árvores pequenas;
+    agora o mapa inteiro tem árvores do tamanho normal, e arbustos só na beira. Conferir:
+    - a samaúma maior, numa clareira pequena de terra onde as trilhas se juntam, e as quatro placas
+      em volta com a seta e o desenho da área (caldeirão, fábrica, fogo e boto). Ver se a seta aponta
+      para o lado certo;
+    - **as sapopemas refeitas** (pedido do Eduardo: "as raízes é uma continuação da árvore", "não
+      tem que ser reta"). Tronco e raízes agora são um relevo só (`baseSamaumaPx` em `mapa_px.js`):
+      tábuas finas e altas que saem do tronco e descem em curva, serpenteando, algumas com um galho
+      de tábua. A cor vem da inclinação de cada ponto, então a luz, a sombra funda entre as tábuas e
+      os riscos da casca seguem a forma de cada raiz. A casca ficou cinza-amarronzada (como a da
+      samaúma de verdade), com musgo no pé. O pé que bloqueia cresceu (`pe: [30, 9]`) para o
+      Curupira não pisar nas tábuas. Ver se as tábuas da frente não escondem o Curupira de um jeito
+      estranho quando ele passa do lado delas;
+    - se dá para andar entre as árvores sem ficar preso e se a copa fica translúcida quando o
+      Curupira passa atrás. O espaço entre os troncos é `ESPACO_ARV` (e `ESPACO_ARV_CUCA`) em
+      `mapa_px.js`;
+    - **a Cuca mudou de lugar:** a trilha termina na beira da floresta dela, e o caldeirão fica lá
+      no fundo, sem trilha, com a mata fechada em volta (o feixe de luz saiu, a pedido do Eduardo).
+      Só uma janelinha nas copas deixa ver o caldeirão e o brilho verde no chão. A floresta da Cuca
+      dá para andar (com névoa por cima). Ver se é gostoso de procurar ou se fica perdido demais;
+    - a mata mudando: para a Cuca, árvores tortas e escuras com barba-de-velho; para a Mula,
+      cinzas de fumaça (ficam verdes depois de vencer a Mula), árvores peladas com brasa no chão
+      queimado e castanheiras pegando fogo na mata em chamas; em volta da empresa, tudo derrubado
+      (só tocos e troncos no chão); perto dos rios, buritis, açaís e embaúbas;
+    - as árvores repetem 10 desenhos de cada tipo (para o atlas não crescer). Ver se a repetição
+      chama atenção;
+    - são uns 1520 objetos no mapa. Ver se o mapa roda liso;
+    - **a beira de baixo** (pedido do Eduardo: "embaixo fica um bagulho vazio"): a mata continua
+      para fora do mapa, com fileiras de árvores com o pé até 78 px abaixo da beira
+      (`ALEM_DE_BAIXO` em `mapa_px.js`). A última coisa que se vê embaixo são as copas; os lados e
+      o topo continuam com os arbustos. Ver se a copa translúcida delas não fica estranha quando
+      o Curupira anda perto da beira de baixo;
+    - **a terra perto da ponte** (pedido do Eduardo: "a terra bugada"): a terra arrasada em volta
+      da fábrica não tem mais o canto reto. O contorno sai do ruído, com a grama rareando num
+      pontilhado, e na margem de cá da ponte há tocos e um tronco caído, fora da trilha;
+    - **mais acertos do Eduardo:** a mata da beira de baixo perto do fogo virou árvores peladas, como
+      na queimada (antes eram copas cinza). Na beira do mapa em volta da fábrica saíram os arbustos e
+      entraram pilhas de toras cortadas. As praias não cortam mais reto onde começam: vão afinando
+      até sumir coladas no rio, e a areia entra aos poucos na grama num pontilhado;
+    - a queimada agora fica cheia de árvores peladas (mais juntas que as outras, `ESPACO_ARV_QUEIM`),
+      até perto da entrada da Mula. Ver se a Mula libertada não fica escondida atrás delas.
+  - **Trilhas no jeito de cada área** (pedido do Eduardo). A troca vem em manchas, da metade da
+    trilha em diante (`TRILHA_TEMA` em `mapa_px.js`). Conferir:
+    - Mula: a terra vai virando cinza de cinzas, com uma brasa ou outra perto do fogo;
+    - Boto: vai virando areia branca até a praia;
+    - Cuca: chão de musgo escuro e uma névoa verde rente ao chão que engrossa perto da floresta e some
+      depois de vencer a Cuca. Ver se a névoa aparece bem no jogo (é pontilhada);
+    - Máquina: um tronco grande caído atravessado na trilha antes da ponte. Ele **bloqueia**: dá para
+      contornar pelas pontas (o teste do mapa chega na fábrica). Ver se contornar é óbvio e não irrita;
+    - depois da ponte, uma calçada de pedra com meio-fio e postes de luz alternando dos lados, até o
+      portão (sem poste na frente do portão).
+    - **a cerca da fábrica** (pedido do Eduardo: "mais visível dos lados" e mais alta): 20 px de altura
+      (era 11; `ALTURA_CERCA` em `mapa_px.js`), tela em losango entre postes e rolos de arame farpado
+      em cima. As dos lados agora são uma faixa com os rolos por cima, e o portão subiu junto. Tocos e troncos caídos não vão mais perto da cerca (`pertoDaCerca`). Ver se
+      o arame se lê como arame farpado e se a placa dos selos não encosta nele.
+  - **Barreiras no caminho da Máquina** (pedido do Eduardo: mostrar que precisa derrotar os chefes).
+    Cada ser preso fecha o caminho de um jeito, e a barreira some quando ele é libertado:
+    - Boto: o rio Negro alagou a ponte (só sobram os postes do corrimão, com espuma). **Bloqueia** o
+      meio da ponte, que é a única passagem para a fábrica (`barreiras` no `dados.json`). Chegando
+      perto: "A ponte está alagada / Liberte o Boto para o rio baixar";
+    - Mula: uma fileira de fogo na frente do portão;
+    - Cuca: uma névoa verde alta e densa num arco deitado no chão, em volta do portão e do fogo (sai
+      da cerca de um lado, passa na frente das chamas e volta), com cipó com espinho nas grades e
+      faíscas verdes. Antes ela subia do portão e parecia a fumaça do fogo (pedido do Eduardo). O
+      tamanho do arco é `FRENTE_FUMACA` e `RX` em `magiaPortaoMapa`;
+    - em cima do portão, uma placa com o fogo, o caldeirão e o boto. O símbolo fica aceso enquanto
+      falta libertar e apaga (cinza, com um risco verde) depois. O aviso do portão diz quem falta
+      ("Portão selado / Falta libertar a Mula e a Cuca").
+    Fogo e magia ficam no portão, que já bloqueia até os três serem libertados. Para testar, pôr
+    fases em `concluidas` no `game_state.gd`. Ver se dá para entender o que cada barreira quer dizer,
+    e se o fogo e a fumaça juntos no portão não ficam confusos.
   - **Áreas que mudam e criaturas que conversam** (pedido do Eduardo). Para testar sem lutar, pôr
     as fases em `concluidas` no `game_state.gd` (ou vencer as lutas):
     - antes de vencer: mata da Mula pegando fogo, com brasas e fumaça; névoa e a luz verde no
@@ -148,6 +231,19 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
       por letra (A completa e depois avança, B fecha) e solta ele no fim;
     - as falas estão em `dados/mapa/conversa_mula.tres`, `conversa_cuca.tres` e
       `conversa_boto.tres` (uma fala por linha, "Quem: texto"), para trocar pelo inspetor.
+- **Máquina sem chip e em dois estágios (F6 em `level4`, Normal e Expert)**, pedido do Eduardo.
+  A abertura (cena 3) também está sem o chip nela. Passou no teste das lutas, mas ninguém jogou:
+  - fase 1: inteira e brilhando, sem fio para fora, com o reflexo correndo na carcaça e as luzes
+    azuis embaixo;
+  - na primeira troca de fase: um painel de baixo, à direita, estoura e cai; fica um buraco com
+    fio pendurado soltando faísca azul, e o olho fica bem mais vermelho. Daí em diante todas as
+    animações são as `_2` (`maquina.gd`, `animacao()`). No Expert, a segunda troca usa
+    `transicao_2`, sem quebrar de novo;
+  - os números de combate não mudaram: o "mete o pau" da fase 2 são os ataques que já estavam no
+    `maquina.tres`. Se precisar de mais, mexer lá;
+  - o chip continua na moldura da barra do chefe e na ponta da trilha da carta de derrota (é o
+    símbolo da IA, não está na Máquina). No letreiro da fábrica, no mapa, ele saiu e entrou o nome
+    "OGIREP" em vermelho (pedido do Eduardo).
 - **Correções na luta** (pedido do Eduardo):
   - o coração do HUD congelava no meio da piscada depois de um golpe (às vezes cheio, parecendo que
     voltou) e o retrato ficava preso na cara de dor. Levar golpes, com e sem dash, e ver se o
@@ -227,6 +323,26 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - o feixe do Canhão na diagonal é a arte girada (como o laser da Máquina); ver se fica feio;
   - no ar o especial usa a mesma pose de pé (cai junto, como o Canhão já fazia);
   - a onça para cima e na diagonal tem desenho próprio (`onca_cima`, `onca_diag_cima`).
+- **Opções: música, som e modo de teste (menu principal > Opções)**, pedido do Eduardo. Passou no
+  `game/testes/teste_opcoes.gd`, mas ninguém mexeu. Observar:
+  - Volume geral, Música e Efeitos, de 0 a 100 de 10 em 10 (↑/↓ escolhe, ←/→ muda). Ficam em
+    `user://configuracoes.cfg`, separado do save: o "Novo Jogo" não apaga. Ainda não há som, então
+    só dá para ver o número mudar;
+  - preparado para o áudio: barramentos `Musica` e `Efeitos` (`game/default_bus_layout.tres`) e o
+    autoload `Audio` (`scripts/audio.gd`). Para pôr música numa cena:
+    `Audio.tocar_musica(preload("res://assets/audio/....ogg"))` no `_ready` (troca com fade). Para um
+    som: `Audio.tocar_efeito(...)`, ou um `AudioStreamPlayer` com `bus = "Efeitos"`. A licença de cada
+    arquivo vai no `CREDITS.md`;
+  - **modo de teste**, que substitui o `LIBERAR_TUDO_PARA_TESTE`: ligado, a Máquina fica aberta
+    (portão aberto, sem barreiras) e todos os ataques aparecem no painel; desligado, o jogo funciona
+    normal, com o progresso do save. **Começa desligado.** Só aparece rodando pelo Godot (F5/F6); no
+    jogo exportado não existe. Ver se o mapa e o painel mudam ao ligar e desligar (vale ao abrir o
+    mapa de novo).
+  - **Opções durante o jogo** (pedido do Eduardo): a pausa da luta e a do mapa (Esc / Start) têm o
+    botão "Opções", que abre a mesma tela por cima da pausa, sem o fundo animado. B, Esc, Start ou
+    "Voltar" fecham e voltam para a pausa. Ver se a navegação no controle fica certa (o foco volta no
+    botão "Opções").
+
 - **Decisões da v1.0 (GDD e TDD), para conferir no F6:**
   - a trava de mira no **L2** do controle (o Shift continua no teclado);
   - o jogo abrindo em **tela cheia**;

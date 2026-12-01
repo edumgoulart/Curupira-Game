@@ -5,19 +5,17 @@ extends Hitbox
 ## o Boto, que afunda ou sobe na água para a boca ficar na altura certa.
 ## Layer enemy_hitbox; mask player. A origem é a boca; o jato vai para o lado "direcao".
 ## O desenho é o pedaço "jato_meio" repetido na horizontal (região com repetição) e a ponta.
+## A água tem a cor do rio da margem do Boto: "azul" (rio Negro, à esquerda) ou "barro"
+## (Solimões, à direita); os desenhos são jato_meio_<cor>_N e jato_ponta_<cor>_N.
 
 ## Comprimento (px): passa da largura da arena.
 const COMPRIMENTO: float = 1900.0
-## Quadros da água correndo (o pedaço do meio), trocados em loop.
-const QUADROS_AGUA: Array[Texture2D] = [
-	preload("res://assets/pixel/boto/efeitos/jato_meio_1.png"),
-	preload("res://assets/pixel/boto/efeitos/jato_meio_2.png"),
-	preload("res://assets/pixel/boto/efeitos/jato_meio_3.png"),
-	preload("res://assets/pixel/boto/efeitos/jato_meio_4.png"),
-]
 const FPS_AGUA: float = 16.0
 
 var _duracao: float = 0.6
+var _cor: String = "barro"
+## Quadros da água correndo (o pedaço do meio), trocados em loop.
+var _quadros_agua: Array[Texture2D] = []
 var _direcao: float = -1.0
 var _tempo: float = 0.0
 
@@ -26,16 +24,23 @@ var _tempo: float = 0.0
 @onready var ponta: Sprite2D = $Ponta
 
 
-## direcao: -1 = vai para a esquerda, 1 = para a direita.
-func configurar(direcao: float, duracao: float, golpes: int) -> void:
+## direcao: -1 = vai para a esquerda, 1 = para a direita. cor: "azul" ou "barro".
+func configurar(direcao: float, duracao: float, golpes: int, cor: String = "barro") -> void:
 	_direcao = direcao
 	_duracao = duracao
 	dano = golpes
+	_cor = cor
 
 
 func _ready() -> void:
 	super._ready()
 	add_to_group("ataques_chefe")
+	_quadros_agua = AguaBoto.quadros_do_efeito("jato_meio_" + _cor)
+	if not _quadros_agua.is_empty():
+		agua.texture = _quadros_agua[0]
+	var quadros_ponta: Array[Texture2D] = AguaBoto.quadros_do_efeito("jato_ponta_" + _cor)
+	if not quadros_ponta.is_empty():
+		(ponta as AnimacaoQuadros).trocar_quadros(quadros_ponta)
 	forma.position.x = COMPRIMENTO / 2.0 * _direcao
 	# A região repete o pedaço de 18 px; com escala 4, cobre o comprimento todo.
 	agua.region_rect = Rect2(0.0, 0.0, COMPRIMENTO / agua.scale.y, agua.region_rect.size.y)
@@ -45,6 +50,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_tempo += delta
-	agua.texture = QUADROS_AGUA[int(_tempo * FPS_AGUA) % QUADROS_AGUA.size()]
+	if not _quadros_agua.is_empty():
+		agua.texture = _quadros_agua[int(_tempo * FPS_AGUA) % _quadros_agua.size()]
 	if _tempo > _duracao or is_equal_approx(_tempo, _duracao):
 		queue_free()

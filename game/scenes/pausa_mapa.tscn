@@ -17,6 +17,7 @@ grow_vertical = 2
 color = Color(0.02, 0.05, 0.02, 0.72)
 
 [node name="Painel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
 texture_filter = 1
 custom_minimum_size = Vector2(600, 0)
 anchors_preset = 8
@@ -48,10 +49,17 @@ custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Continuar"
 
+[node name="Opcoes" type="Button" parent="Painel/Caixa"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+text = "Opções"
+
 [node name="Menu" type="Button" parent="Painel/Caixa"]
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Menu principal"
 
 [connection signal="pressed" from="Painel/Caixa/Continuar" to="." method="_on_continuar_pressed"]
+[connection signal="pressed" from="Painel/Caixa/Opcoes" to="." method="_on_opcoes_pressed"]
 [connection signal="pressed" from="Painel/Caixa/Menu" to="." method="_on_menu_pressed"]
