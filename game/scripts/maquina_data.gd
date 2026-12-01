@@ -29,8 +29,8 @@ extends ChefeData
 @export_range(0.1, 5.0, 0.05, "suffix:s") var espera_bomba: float = 1.5
 ## Raio da explosão (px). v1.0: 180.
 @export var raio_explosao: float = 180.0
-## Golpes da explosão. GDD: 2.
-@export var golpes_bomba: int = 2
+## Golpes da explosão. GDD: 2; pedido do Eduardo: todo ataque tira 1.
+@export var golpes_bomba: int = 1
 ## A Máquina fica parada ("superaquecida") depois das bombas (s); é a janela para atacar.
 ## Combinado: 1,2. Esta parada substitui a pausa normal entre ataques.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var parada_apos_bombas: float = 1.2

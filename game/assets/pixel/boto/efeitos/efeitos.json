@@ -120,6 +120,15 @@
   "nota": "centro na linha d'água",
   "quadros": 8
  },
+ "agua_borbulha_azul": {
+  "nome": "agua_borbulha_azul",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [35, 18],
+  "centro": [17, 16],
+  "nota": "mergulhado inteiro, antes do salto; centro na linha d'água",
+  "quadros": 8
+ },
  "agua_atras_barro": {
   "nome": "agua_atras_barro",
   "fps": 12,
@@ -145,6 +154,15 @@
   "tamanho": [50, 18],
   "centro": [25, 15],
   "nota": "centro na linha d'água",
+  "quadros": 8
+ },
+ "agua_borbulha_barro": {
+  "nome": "agua_borbulha_barro",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [35, 18],
+  "centro": [17, 16],
+  "nota": "mergulhado inteiro, antes do salto; centro na linha d'água",
   "quadros": 8
  },
  "jato_crescendo_azul": {

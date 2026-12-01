@@ -53,7 +53,7 @@ func _process(_d: float) -> bool:
 			etapa = 1
 			espera = 200
 		1:
-			var dados: ChefeData = tela.chefe.dados
+			var dados: Resource = tela.chefe.dados  # sem ChefeData: o tipo puxa o game_state antes dos autoloads
 			_ok(tela.visible and paused, "a carta aparece e a luta congela")
 			_ok(tela.get_node("%Retrato").texture == dados.retrato_derrota and dados.retrato_derrota != null, "retrato de %s" % dados.nome)
 			var frase: String = tela.get_node("%Frase").text

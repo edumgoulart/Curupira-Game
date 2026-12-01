@@ -136,7 +136,12 @@ const FONTE_CARACTERES = [...Object.keys(GLIFOS), ...Object.keys(COMPOSTOS), 'ç
 const FONTE_CORPO = '#FFFFFF', FONTE_CONTORNO = '#1E0E16';
 
 // folha da fonte: cada glifo com contorno de 1 px (cabe 1 px de cada lado)
+// duas fontes com o mesmo desenho e a mesma medida: "pixel" com contorno (menus, por cima de
+// fundo animado) e "texto" sem contorno (texto escuro em papel, como a carta de derrota)
 function exportarFonte() {
+  saida.fontes = { pixel: folhaFonte(true), texto: folhaFonte(false) };
+}
+function folhaFonte(comContorno) {
   const W = 256, glifos = [];
   let x = 0, y = 0;
   const lista = FONTE_CARACTERES.map(ch => ({ ch, g: glifo(ch) })).filter(e => e.g);
@@ -149,12 +154,12 @@ function exportarFonte() {
     if (x + gw > W) { x = 0; y += altura; }
     const cam = new Camada(gw, altura);
     for (const [px, py] of g.pontos) cam.set(px + 1, py + 1, FONTE_CORPO);
-    cam.contornar(FONTE_CONTORNO);
+    if (comContorno) cam.contornar(FONTE_CONTORNO);
     ctx.drawImage(cam.paraTela(), x, y);
     glifos.push({ id: ch.codePointAt(0), x, y, w: gw, h: altura, xoffset: -1, yoffset: -1, xadvance: g.w + 1 });
     x += gw + 1;
   }
-  saida.fontes = { pixel: { png: png(tela), glifos, tamanho: FONTE_LINHAS + 1, altura_linha: FONTE_LINHAS + 1, base: FONTE_BASE, largura: W, altura: tela.height } };
+  return { png: png(tela), glifos, tamanho: FONTE_LINHAS + 1, altura_linha: FONTE_LINHAS + 1, base: FONTE_BASE, largura: W, altura: tela.height };
 }
 
 // escreve um texto numa camada com a fonte, ampliado "escala" vezes; cor(x, y) escolhe a cor do corpo

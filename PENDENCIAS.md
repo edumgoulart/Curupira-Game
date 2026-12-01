@@ -102,6 +102,21 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     bola no bico do aviso (`aviso_jato_azul` na folha) e as bolhas do salto (cor da margem de
     onde ele saltou). Os desenhos são `*_azul` e `*_barro` em `boto/efeitos/`. Ver se o jato
     escuro se lê bem em cima do rio Negro;
+  - **mais acertos do Boto** (pedido do Eduardo, passou no teste das lutas e no
+    `verificar_desvio.gd`, mas ninguém jogou):
+    - saiu o brilho azul de aviso do Boto (só dele): ele pintava de azul a água no bico, os
+      respingos e o próprio Boto. O aviso é só a pose. Ver se ainda dá para ler os ataques;
+    - toda água desenhada no corpo dele (espiráculo sem o chapéu, respingos da troca de fase e da
+      derrota) agora tem a cor da margem: as animações com água saem duas vezes na folha, a normal
+      (Solimões) e a `_azul` (Negro), e o `boto.gd` escolhe pelo lado (`animacao()`);
+    - beijos: antes do bico, ele fica ~1 s olhando o Curupira com olho de coração, a nadadeira no
+      peito e coraçõezinhos subindo (`BOTO_APAIXONADO` em `chefes_px.js`). O aviso dos beijos ficou
+      mais longo (de 0,6 para ~1,4 s, quem manda é a animação);
+    - salto por cima: ele toma ar e afunda inteiro; a água estufa, borbulha e solta um esguicho
+      baixo em cima dele (`agua_borbulha_*`) e ele sai lá do fundo para o arco de sempre (em 10%
+      do caminho, ainda em cima da água). Ver se dá para ler a borbulha a tempo;
+    - rasante: deita na diagonal (45°, bico apontando para onde vai sair) e afunda até só a cabeça
+      ficar de fora, com a cauda espirrando atrás. Ver se diferencia bem do mergulho inteiro;
   - Boto mais difícil (pedido do Eduardo):
     - salto por cima: cinco bolhas mais rápidas e balançando mais. Ver se ainda dá para passar
       entre elas;
@@ -121,7 +136,9 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     aparecem no painel do mapa, e a Máquina também. Desligado, vale a progressão de verdade.
 
 - **Mapa do mundo (F6 em `scenes/mapa.tscn`)**, pedido do Eduardo: escolher o chefe andando até
-  ele, como no Cuphead. Novo Jogo e Continuar levam ao mapa; vitória, derrota e pausa da luta
+  ele, como no Cuphead. A entrada do Boto agora pega a ponta da praia inteira (raio 38, era 16;
+  pedido do Eduardo: chegando na ponta não entrava). Ver se dá para entrar de qualquer lado da
+  ponta e se, depois de vencer, ainda dá para conversar com o Boto ali perto. Novo Jogo e Continuar levam ao mapa; vitória, derrota e pausa da luta
   voltam para ele. Passou no `game/testes/teste_mapa.gd`, mas ninguém jogou. Observar:
   - se andar no controle e no teclado é gostoso (velocidade em `dados/mapa/mapa_ajustes.tres`) e se
     o Curupira vira certo nas 8 direções, sem a de lado ficar bugada;
@@ -302,12 +319,24 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     ficar;
 - **Carta de derrota (F6 em `level1..4`, perder de propósito)**, pedido do Eduardo, no estilo do
   Cuphead. Passou no `game/testes/teste_derrota.gd`, mas ninguém jogou. Observar:
-  - a carta descendo; o retrato do chefe de frente, rindo (olho e fogo vermelhos do chip);
-  - a frase de deboche sorteada cabendo na carta (as compridas usam a letra menor). As frases estão
-    em `frases_derrota` no `.tres` de cada chefe (`dados/chefes/`);
-  - a trilha: o Curupira correndo até onde chegou na vida do chefe, os entalhes das fases e o
-    chip na ponta;
-  - "Tentar de novo" e "Voltar para o mapa" no controle e no teclado.
+  - **refeita** (pedido do Eduardo: "letra muito ruim", "fotos zoadas", "o tamanho dos pixels não
+    bate"; ele escolheu o protótipo A). Agora tudo tem o mesmo tamanho de pixel (4×): carta em pé
+    mais larga, título desenhado (`derrota_titulo.png`) e a frase e os botões numa fonte sem
+    contorno (`fonte_texto`, mesmo desenho da `fonte_pixel`) a 48 px. Todas as frases cabem em até
+    3 linhas nesse tamanho, então saiu a letra menor das frases compridas. O Curupira da trilha
+    está a 4×;
+  - os retratos: a Mula e a Máquina sem chip (a Máquina sem as abas e sem os fios embaixo, só a
+    esfera), o Boto sem o contorno do pescoço (a cabeça afina em funil e abre nos ombros) e a Cuca
+    é o próprio desenho dela da luta, de perfil, sem o chip do peito (`frenteCucaPx`). Ela fica
+    menor que os outros, para o pixel bater; `RETRATO_CUCA_ESCALA = 2` no `derrota_px.js` amplia,
+    mas corta o focinho;
+  - a carta descendo, a frase de deboche sorteada e o retrato do chefe certo. As frases estão em
+    `frases_derrota` no `.tres` de cada chefe (`dados/chefes/`);
+  - a trilha: o Curupira correndo até onde chegou na vida do chefe e o chip na ponta. Entalhe só
+    onde a luta troca de fase: a Mula não tem nenhum; a Máquina tem um no Normal e dois no Expert;
+    Cuca e Boto, um no Expert;
+  - "Tentar de novo" e "Voltar para o mapa" no controle e no teclado, e o sublinhado vermelho no
+    escolhido.
 - **Cenas de abertura (F6 em `scenes/abertura.tscn`, ou Novo Jogo no menu)**, pedido do Eduardo.
   Quatro imagens paradas com uma frase embaixo, antes do mapa. Passou no
   `game/testes/teste_abertura.gd`, mas ninguém jogou. Observar:
@@ -451,6 +480,9 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   cena e usava o `Linear` do projeto. Se outra tela num `CanvasLayer` parecer borrada, é a mesma
   coisa: `texture_filter = Nearest` no primeiro Control dela.
 
+- **Todo ataque de chefe tira 1 golpe** (pedido do Eduardo). Só dois tiravam 2: o meteoro da
+  Mula (`golpes_meteoro`) e a explosão da bomba da Máquina (`golpes_bomba`); os dois agora tiram 1.
+  O GDD e o TDD (já entregues) ainda dizem 2.
 - **Decisões da v1.0 (GDD e TDD), para conferir no F6:**
   - a trava de mira no **L2** do controle (o Shift continua no teclado);
   - o jogo abrindo em **tela cheia**;

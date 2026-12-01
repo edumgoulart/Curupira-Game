@@ -17,7 +17,7 @@
   },
   "boto": {
    "centro": [1192, 584],
-   "raio": 16,
+   "raio": 38,
    "volta": [1104, 638]
   },
   "maquina": {

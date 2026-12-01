@@ -6,7 +6,8 @@ extends Node2D
 ## gotas e a metade de cá) fica por cima da água da frente da arena (FundoArena, z 5).
 ## A água da esquerda é a do rio Negro (escura, arquivos "azul") e a da direita, a do Solimões
 ## (barrenta): a cor troca quando ele troca de lado.
-## Os quadros vêm do gerador (efeitos do Boto: agua_atras_*, agua_frente_*, agua_respingo_*);
+## Os quadros vêm do gerador (efeitos do Boto: agua_atras_*, agua_frente_*, agua_respingo_*,
+## agua_borbulha_*);
 ## a quantidade, o fps e o centro saem do efeitos.json.
 
 const PASTA: String = "res://assets/pixel/boto/efeitos/"
@@ -51,6 +52,20 @@ func respingar(x: float) -> void:
 	respingo.z_index = Z_FRENTE
 	get_tree().current_scene.add_child(respingo)
 	respingo.global_position = Vector2(x, linha_agua)
+
+
+## Borbulhar na linha d'água, no x dado: o Boto mergulhado inteiro, antes do salto por cima (a
+## água estufa, borbulha e solta um esguicho baixo). Em laço; quem chama apaga quando ele salta.
+func borbulhar(x: float) -> Node2D:
+	var nome: String = "agua_borbulha_" + _cor_do_lado(x)
+	var borbulha := AnimacaoQuadros.new()
+	_preparar(borbulha, nome)
+	borbulha.loop = true
+	borbulha.z_index = Z_FRENTE
+	borbulha.add_to_group("ataques_chefe")  # some na derrota
+	get_tree().current_scene.add_child(borbulha)
+	borbulha.global_position = Vector2(x, linha_agua)
+	return borbulha
 
 
 # Segue o Boto em x e fica na linha d'água em y; troca a cor quando ele muda de margem.

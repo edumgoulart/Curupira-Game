@@ -3,9 +3,12 @@
    jogo), a trilha do progresso e as opções. Exportado já ampliado 4×, como os botões.
      - derrota_carta: o papel, com moldura dupla e marcas de dobra
      - derrota_retrato_<chefe>: o chefe numa pose de deboche, recortado num círculo colorido
-     - derrota_chip: o chip na ponta da trilha (o que falta para libertar o chefe) */
+     - derrota_chip: o chip na ponta da trilha (o que falta para libertar o chefe)
+     - derrota_titulo: "VOCÊ FOI DERROTADO!" em letras grossas, no mesmo pixel da carta
+   Tudo no mesmo tamanho de pixel (4×): a frase e os botões usam a fonte sem contorno
+   (fonte_texto) a 48 px, que é a fonte de 12 linhas ampliada 4×. */
 
-const DERROTA_PX = { carta: [150, 196], retrato: 84 };
+const DERROTA_PX = { carta: [196, 230], retrato: 84 };
 const PD = { papel: '#E6D9BC', papelL: '#F1E7CF', papelD: '#D3C3A0', papelDD: '#BFAE88', tinta: '#4A3628', tintaL: '#7A6046' };
 
 function cartaDerrotaPx() {
@@ -22,7 +25,8 @@ function cartaDerrotaPx() {
   }
   // marcas de dobra: uma linha clara com sombra ao lado, em cruz
   for (let y = 4; y < H - 4; y++) { if (hash(y * 0.31) > 0.25) cam.set(W / 2, y, PD.papelL); if (hash(y * 0.53) > 0.5) cam.set(W / 2 + 1, y, PD.papelD); }
-  for (let x = 4; x < W - 4; x++) { if (hash(x * 0.37) > 0.25) cam.set(x, 98, PD.papelL); if (hash(x * 0.59) > 0.5) cam.set(x, 99, PD.papelD); }
+  const dobra = Math.floor(H / 2);
+  for (let x = 4; x < W - 4; x++) { if (hash(x * 0.37) > 0.25) cam.set(x, dobra, PD.papelL); if (hash(x * 0.59) > 0.5) cam.set(x, dobra + 1, PD.papelD); }
   // moldura dupla de tinta, com falhas
   const linhaRet = (m, cor) => {
     for (let x = m; x < W - m; x++) for (const y of [m, H - 1 - m]) if (hash(x * 3.7 + y) > 0.06) cam.set(x, y, cor);
@@ -80,83 +84,48 @@ function frenteMulaPx(cam) {
   const t = parteR(); elipse(t, 42, 30, 9, 3.5, PMU.toco); elipse(t, 42, 29.5, 6, 2, '#E0241B');
   cam.colar(t.contornar(PMU.peloO));
   chamaPx(cam, 42, 31, 270, 22, 30, 1.3, { n: 5, rampa: FOGO_VERMELHO, contorno: '#2A040A', vel: 9, amp: 1.2 });
-  // chip no peito, aceso
-  brilhoPx(cam, pt(42, 62), 7, '#FF4A3A', 0.45);
-  chipPx(cam, 42, 62, 0.3, true);
 }
+// 1 = mesmo pixel da carta (fica menor que os outros); 2 = ampliada, com o pixel dobrado
+const RETRATO_CUCA_ESCALA = 1;
 function frenteCucaPx(cam) {
-  // sobretudo e gola alta com o forro vermelho
-  const go = parteR();
-  poli(go, [pt(22, 64), pt(14, 38), pt(32, 50), pt(33, 64)], PCU.forro); poli(go, [pt(62, 64), pt(70, 38), pt(52, 50), pt(51, 64)], PCU.forro);
-  dentro(go, (x, y) => x < 18 || x > 66, PCU.vest); dentro(go, (x, y) => y > 56 && (x < 26 || x > 58), PCU.forroS);
-  cam.colar(go.contornar(PCU.vestO));
-  const co = parteR();
-  poli(co, [pt(2, 92), pt(82, 92), pt(72, 64), pt(56, 58), pt(28, 58), pt(12, 64)], PCU.vest);
-  dentro(co, lado(54, 0), PCU.vestS); dentro(co, (x, y) => x < 20 && y < 74, PCU.vestL);
-  poli(co, [pt(34, 58), pt(42, 82), pt(50, 58)], PCU.vestD);
-  for (const y of [74, 82]) co.set(42, y, PCU.botao);
-  cam.colar(co.contornar(PCU.vestO));
-  // tranças loiras dos dois lados
-  for (const l of [-1, 1]) {
-    const tr = parteR();
-    for (let k = 0; k < 8; k++) elipse(tr, 42 + l * (19 + k * 0.4), 34 + k * 4.6, 4, 3, k % 2 ? PCU.cab : PCU.cabL);
-    dentro(tr, (x, y) => (y % 5) === 0, PCU.cabS);
-    cam.colar(tr.contornar(PCU.cabO));
+  // o próprio desenho da luta (pose parada, no mesmo pixel), sem o chip do peito: só a luz
+  // vermelha do chapéu e o olho vermelho. Recorta da ponta do chapéu para baixo.
+  const B = CHEFES_PX.find(b => b.id === 'cuca'), q = B.estados.idle.quadro(0.3, 0.3);
+  Object.assign(q.R, { X: 240, x: 0, sx: 1, chipPeito: false });
+  const arena = nova();
+  cucaPx(arena, q.R, 0.3, null);
+  let topo = ARENA_H, xMin = ARENA_W, xMax = 0;
+  for (let y = 0; y < ARENA_H && topo === ARENA_H; y++) for (let x = 0; x < ARENA_W; x++) if (arena.get(x, y)) { topo = y; break; }
+  // centro: a cabeça (do focinho aos cachos) em 1×; ampliada, o meio do rosto
+  const e = RETRATO_CUCA_ESCALA, faixa = e === 1 ? [0, 60] : [20, 45];
+  for (let y = topo + faixa[0]; y < topo + faixa[1]; y++) for (let x = 0; x < ARENA_W; x++) if (arena.get(x, y)) { xMin = Math.min(xMin, x); xMax = Math.max(xMax, x); }
+  const cx = (xMin + xMax) / 2, cy = e === 1 ? topo + 34 : topo + 29;
+  for (let y = 0; y < 84; y++) for (let x = 0; x < 84; x++) {
+    const c = arena.get(Math.floor(cx + (x - 42) / e), Math.floor(cy + (y - 42) / e));
+    if (c) cam.set(x, y, c);
   }
-  // cabeça de jacaré de frente: crânio, focinho vindo para a frente e a bocarra rindo
-  const h = parteR();
-  elipse(h, 42, 44, 16, 12, PCU.verde); elipse(h, 42, 56, 14, 9, PCU.verde);
-  elipse(h, 33, 37, 6, 5, PCU.verde); elipse(h, 51, 37, 6, 5, PCU.verde);
-  dentro(h, lado(48, 0), PCU.verdeS); dentro(h, (x, y) => y < 42 && x < 40, PCU.verdeL);
-  for (const [x, y] of [[38, 46], [46, 45], [42, 42], [36, 52], [48, 52]]) h.set(x, y, PCU.verdeS);
-  cam.colar(h.contornar(PCU.verdeO));
-  // boca: sorriso largo aberto, dentes em cima e embaixo
-  const b = parteR();
-  for (let x = 30; x <= 54; x++) {
-    const u = (x - 42) / 12, topo = 56 - 3 * u * u + 0.5, base = 58 + 4 * (1 - u * u);
-    for (let y = Math.floor(topo); y <= base; y++) b.set(x, y, y > base - 1.5 && Math.abs(u) < 0.5 ? PCU.lingua : PCU.boca);
-    if (x % 3 === 0) { b.set(x, Math.floor(topo), PCU.dente); b.set(x, Math.floor(topo) + 1, PCU.dente); }
-    if (x % 3 === 1 && Math.abs(u) < 0.8) b.set(x, Math.floor(base), PCU.dente);
-  }
-  cam.colar(b.contornar(PCU.verdeO));
-  cam.set(39, 50, PCU.verdeO); cam.set(45, 50, PCU.verdeO);
-  olhoFrentePx(cam, 33, 37, 3.6, { pele: PCU.verde, contorno: PCU.verdeO, esq: true });
-  olhoFrentePx(cam, 51, 37, 3.6, { pele: PCU.verde, contorno: PCU.verdeO, esq: false });
-  // chapéu de bruxa com a faixa de metal e a luz vermelha
-  const ch = parteR();
-  poli(ch, [pt(30, 30), pt(55, 30), pt(52, 17), pt(60, 4), pt(46, 12), pt(37, 22)], PCU.chapeu);
-  elipse(ch, 42, 30, 23, 4, PCU.chapeu);
-  dentro(ch, (x, y) => y >= 24 && y <= 26 && x > 32 && x < 54, PCU.metal);
-  dentro(ch, (x, y) => y === 24 && x > 32 && x < 54, PCU.metalL);
-  dentro(ch, lado(50, 0), PCU.chapeuS); dentro(ch, (x, y) => y > 30, PCU.chapeuS);
-  cam.colar(ch.contornar(PCU.chapeuO));
-  cam.disco(42, 25, 1.6, PCU.veia); cam.set(42, 24, PCU.brilho);
-  // garra erguida rindo
-  const g = parteR();
-  elipse(g, 13, 64, 6, 5, PCU.verde); g.traco([pt(13, 68), pt(16, 84)], 6, PCU.vest);
-  for (const [dx, a] of [[-4, -110], [0, -90], [4, -70]]) g.traco([pt(13 + dx, 61), pt(13 + dx + Math.cos(rad(a)) * 5, 61 + Math.sin(rad(a)) * 5)], 2, PCU.garra);
-  cam.colar(g.contornar(PCU.verdeO));
-  brilhoPx(cam, pt(42, 70), 6, '#FF4A3A', 0.45);
-  chipPx(cam, 42, 70, 0.3, true);
 }
 function frenteBotoPx(cam) {
+  // nadadeiras
+  const n = parteR();
+  elipse(n, 10, 80, 6, 12, PBO.rosaS, 35); elipse(n, 74, 80, 6, 12, PBO.rosaS, -35);
+  cam.colar(n.contornar(PBO.rosaO));
+  // cabeça (o melão) e corpo numa peça só, sem o contorno do pescoço entre os dois
   const b = parteR();
-  // corpo e nadadeiras
-  elipse(b, 10, 80, 6, 12, PBO.rosaS, 35); elipse(b, 74, 80, 6, 12, PBO.rosaS, -35);
-  elipse(b, 42, 90, 31, 26, PBO.rosa); elipse(b, 42, 94, 17, 18, PBO.barriga);
-  dentro(b, (x, y) => x > 62 && y > 70, PBO.rosaS);
+  elipse(b, 42, 90, 31, 26, PBO.rosa);
+  // embaixo da cabeça afina um pouco e abre de novo nos ombros, como um funil
+  poli(b, [pt(31, 50), pt(53, 50), pt(57, 68), pt(27, 68)], PBO.rosa);
+  elipse(b, 42, 42, 21, 18, PBO.rosa);
+  dentro(b, (x, y) => x > 55 + Math.max(0, y - 46) * 0.3, PBO.rosaS); dentro(b, (x, y) => x < 32 && y < 40, PBO.rosaL);
+  elipse(b, 42, 94, 17, 18, PBO.barriga);
+  // o bico vindo para a frente
+  elipse(b, 42, 55, 10, 7, PBO.rosaL); elipse(b, 42, 53, 5, 2.5, PBO.barriga);
   cam.colar(b.contornar(PBO.rosaO));
   // gravata borboleta
   const gv = parteR();
   poli(gv, [pt(42, 68), pt(33, 63), pt(33, 73)], PBO.gravata); poli(gv, [pt(42, 68), pt(51, 63), pt(51, 73)], PBO.gravata);
   gv.disco(42, 68, 2.2, PBO.gravataL);
   cam.colar(gv.contornar(PBO.rosaO));
-  // cabeça (o melão) e o bico vindo para a frente
-  const h = parteR();
-  elipse(h, 42, 42, 21, 18, PBO.rosa);
-  dentro(h, (x, y) => x > 54 || y > 54, PBO.rosaS); dentro(h, (x, y) => x < 32 && y < 40, PBO.rosaL);
-  elipse(h, 42, 55, 10, 7, PBO.rosaL); elipse(h, 42, 53, 5, 2.5, PBO.barriga);
-  cam.colar(h.contornar(PBO.rosaO));
   // sorrisinho de lado
   for (let x = 34; x <= 51; x++) { const u = (x - 42) / 9; cam.set(x, Math.round(58 + 1.5 * (1 - u * u) - (x > 47 ? (x - 47) * 0.8 : 0)), PBO.rosaO); }
   cam.set(52, 55, PBO.rosaO); cam.set(33, 58, PBO.rosaO);
@@ -172,24 +141,13 @@ function frenteBotoPx(cam) {
   cam.colar(ch.contornar(PBO.chapeuO));
   // um beijinho voando
   coracaoPx(cam, 68, 46, 0); coracaoPx(cam, 74, 34, 0.2);
-  brilhoPx(cam, pt(60, 80), 6, '#FF4A3A', 0.45);
-  chipPx(cam, 60, 80, 0.3, true);
 }
 function frenteMaquinaPx(cam) {
   // braço do trilho
   const a = parteR();
   a.traco([pt(42, -2), pt(42, 22)], 5, PMQ.metalL); a.disco(42, 16, 4, PMQ.metal); a.disco(42, 16, 1.5, PMQ.metalL);
   cam.colar(a.contornar(PMQ.contorno));
-  // abas dos lados
-  const f = parteR();
-  poli(f, [pt(16, 38), pt(4, 28), pt(4, 54), pt(16, 58)], PMQ.branco); poli(f, [pt(68, 38), pt(80, 28), pt(80, 54), pt(68, 58)], PMQ.branco);
-  dentro(f, (x, y) => y > 48, PMQ.brancoS);
-  cam.colar(f.contornar(PMQ.contorno));
-  // pernas penduradas
-  const p = parteR();
-  for (const [x0, x1] of [[33, 28], [42, 42], [51, 56]]) p.traco([pt(x0, 70), pt(x1, 88)], 2, PMQ.metal);
-  cam.colar(p.contornar(PMQ.contorno));
-  // corpo branco
+  // corpo: só a esfera branca (sem abas nem fios, como na luta)
   const b = parteR();
   elipse(b, 42, 48, 28, 25, PMQ.branco);
   dentro(b, (x, y) => y > 60 || x > 64, PMQ.brancoS); dentro(b, (x, y) => (y > 68 && x > 50) || x > 68, PMQ.brancoD);
@@ -229,9 +187,47 @@ function chipDerrotaPx() {
   return cam.contornar('#0E1A14');
 }
 
+// título: letras de 6×9 com traço de 2 px, laranja com as duas linhas de cima claras, contorno
+// escuro e uma sombra de 1 px embaixo
+const TITULO_DERROTA = 'VOCÊ FOI DERROTADO!';
+const LETRAS_TITULO = {
+  V: ['##..##', '##..##', '##..##', '##..##', '##..##', '.####.', '.####.', '..##..', '..##..'],
+  O: ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'],
+  C: ['.#####', '######', '##....', '##....', '##....', '##....', '##....', '######', '.#####'],
+  E: ['######', '######', '##....', '##....', '#####.', '#####.', '##....', '######', '######'],
+  F: ['######', '######', '##....', '##....', '#####.', '#####.', '##....', '##....', '##....'],
+  I: ['####', '####', '.##.', '.##.', '.##.', '.##.', '.##.', '####', '####'],
+  D: ['#####.', '######', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '#####.'],
+  R: ['#####.', '######', '##..##', '##..##', '######', '#####.', '##.##.', '##..##', '##..##'],
+  T: ['######', '######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..'],
+  A: ['.####.', '######', '##..##', '##..##', '######', '######', '##..##', '##..##', '##..##'],
+  '!': ['##', '##', '##', '##', '##', '##', '..', '##', '##']
+};
+function tituloDerrotaPx() {
+  const letra = ch => LETRAS_TITULO[ch === 'Ê' ? 'E' : ch];
+  const larg = [...TITULO_DERROTA].reduce((s, ch) => s + (ch === ' ' ? 4 : letra(ch)[0].length + 1), 0) - 1;
+  const cam = new Camada(larg + 2, 3 + 9 + 3), corpo = new Set(), claro = new Set();
+  const marca = (x, y, luz) => { corpo.add(x + ',' + y); if (luz) claro.add(x + ',' + y); };
+  let x = 1;
+  for (const ch of TITULO_DERROTA) {
+    if (ch === ' ') { x += 4; continue; }
+    const L = letra(ch);
+    L.forEach((l, y) => [...l].forEach((c, i) => { if (c === '#') marca(x + i, 4 + y, y < 2); }));
+    if (ch === 'Ê') for (const [i, y] of [[2, 1], [3, 1], [1, 2], [4, 2]]) marca(x + i, y, true);
+    x += L[0].length + 1;
+  }
+  for (const k of corpo) {
+    const [a, b] = k.split(',').map(Number);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 2; dy++) if (!corpo.has((a + dx) + ',' + (b + dy))) cam.set(a + dx, b + dy, '#2A0E08');
+  }
+  for (const k of corpo) { const [a, b] = k.split(',').map(Number); cam.set(a, b, claro.has(k) ? '#FFA850' : '#F56628'); }
+  return cam;
+}
+
 function exportarDerrota() {
   const ui = (nome, cam) => { saida.ui[nome] = { png: png(ampliarCamada(cam, 4)), tamanho: [cam.W * 4, cam.H * 4] }; };
   ui('derrota_carta', cartaDerrotaPx());
   for (const id of Object.keys(DEBOCHE)) ui('derrota_retrato_' + id, retratoDerrotaPx(id));
   ui('derrota_chip', chipDerrotaPx());
+  ui('derrota_titulo', tituloDerrotaPx());
 }

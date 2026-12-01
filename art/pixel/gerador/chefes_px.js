@@ -806,7 +806,7 @@ function cucaPx(cam, R, t, sombraCor) {
   braco(CUCA.ombroP, R.maos[0], false);
   // chip cravado na gola, com as veias de circuito correndo pela roupa
   const chip = LT(pt(-2, -57));
-  if (R.chip) {
+  if (R.chip && R.chipPeito !== false) {   // chipPeito = false: só a luz do chapéu (retrato da derrota)
     for (const passos of [[[0, 4], [-3, 0], [0, 3]], [[4, 0], [0, 6]], [[-3, 0], [0, -2]]]) {
       let q = pt(Math.round(chip.x), Math.round(chip.y));
       passos.forEach(([dx, dy], i) => { const n = Math.max(Math.abs(dx), Math.abs(dy)); for (let s = 1; s <= n; s++) cam.set(q.x + sx * Math.sign(dx) * s, q.y + Math.sign(dy) * s, (i + s) % 4 === 0 ? PCU.veia : PCU.veiaD); q = pt(q.x + sx * dx, q.y + dy); });
@@ -1127,6 +1127,12 @@ function botoPx(cam, R, t) {
   // olho
   const oc = L(H(pt(-11, -65)));
   if (R.olho === 'feliz') { cam.set(oc.x - 1, oc.y, PBO.rosaO); cam.set(oc.x, oc.y - 1, PBO.rosaO); cam.set(oc.x + 1, oc.y, PBO.rosaO); }
+  else if (R.olho === 'apaixonado') {
+    // olho de coração, pulsando (um quadro maior, outro menor)
+    const b = nova(), grande = Math.floor(t * 5) % 2 === 0;
+    b.carimbo(grande ? ['cc.cc', 'cLccc', 'ccccc', '.ccc.', '..c..'] : ['c.c', 'ccc', '.c.'], Math.round(oc.x) - (grande ? 2 : 1), Math.round(oc.y) - (grande ? 2 : 1), { c: PBO.coracao, L: PBO.coracaoL });
+    cam.colar(b.contornar(PBO.coracaoO));
+  }
   else if (R.olho === 'tonto') { cam.carimbo(['o.o', '.o.', 'o.o'], Math.round(oc.x) - 1, Math.round(oc.y) - 1, { o: PBO.rosaO }); }
   else if (R.olho === 'dor') { cam.carimbo(['..oo', 'oo..', '..oo'], Math.round(oc.x) - 2, Math.round(oc.y) - 1, { o: PBO.rosaO }); }
   else {
@@ -1247,6 +1253,28 @@ function aguaBotoPx(cam, cx, cy, u, P, camada) {
     cam.set(x, y, P.espuma); cam.set(x, y + 1, P.claro);
   }
 }
+// o Boto mergulhado inteiro, antes do salto por cima: a água estufa em cima dele, borbulha e solta
+// um esguicho baixo (centro na linha d'água). Em laço.
+function aguaBorbulhaPx(cam, cx, cy, u, P) {
+  // a água estufando, num calombo que sobe e desce
+  const h = 2 + Math.round(1.5 + 1.5 * Math.sin(u * TAU * 2));
+  const b = nova();
+  for (let x = -16; x <= 16; x++) {
+    const hh = Math.round(h * Math.cos(x / 16 * Math.PI / 2) ** 2);
+    for (let d = 0; d <= hh; d++) b.set(cx + x, cy - d, d === hh ? P.espuma : d === hh - 1 ? P.claro : P.medio);
+  }
+  cam.colar(b.contornar(P.escuro));
+  // bolhas subindo e estourando em cima do calombo
+  for (let j = 0; j < 6; j++) {
+    const v = (u * 2 + j / 6) % 1, x = Math.round(cx - 12 + j * 5 + Math.sin(j * 2.3) * 2), y = Math.round(cy - h * Math.cos((x - cx) / 16 * Math.PI / 2) ** 2);
+    if (v < 0.6) { const r = 0.8 + v * 2; const bb = nova(); bb.disco(x, y - 1 - v * 2, r, P.claro); bb.set(x - 1, Math.round(y - 2 - v * 2), P.espuma); cam.colar(bb.contornar(P.escuro)); }
+    else if (v < 0.75) { cam.set(x - 2, y - 2, P.espuma); cam.set(x + 2, y - 2, P.espuma); cam.set(x, y - 4, P.espuma); }
+  }
+  // esguicho baixo no meio: a aguinha que ele solta lá de baixo
+  const e = (u * 2) % 1, alt = 6 + 6 * Math.sin(Math.PI * e);
+  for (let d = 0; d < alt; d++) { const w = d < alt - 2 ? 1 : 0; for (let x = -w; x <= w; x++) cam.set(cx + x, cy - h - d, d > alt - 3 ? P.espuma : P.claro); }
+  for (let i = 0; i < 4; i++) { const g = (e + i / 4) % 1, x = cx + (i % 2 ? 1 : -1) * (2 + 6 * g), y = cy - h - alt + 18 * g * g - 4 * g; if (g < 0.8) { cam.set(x, y, P.espuma); cam.set(x, y + 1, P.claro); } }
+}
 // respingo na linha d'água quando o Boto afunda, sobe ou salta: coroa dos dois lados e gotas
 function aguaRespingoPx(cam, x, y, u, P) {
   const h = 13 * Math.sin(Math.PI * Math.min(1, u * 1.3));
@@ -1285,6 +1313,8 @@ function jatoCrescendoPx(cam, x, y, n, variante) {
   }
 }
 const JATO_CRESCENDO_NIVEIS = 8;
+// beijos: quanto tempo (s) ele fica olhando o Curupira, apaixonado, antes de fazer bico
+const BOTO_APAIXONADO = 1.0;
 const X_CURUPIRA_BOTO = 160;
 const BOTO_ESTADOS = {
   idle: {
@@ -1321,14 +1351,32 @@ const BOTO_ESTADOS = {
     }
   },
   beijos: {
-    dur: 3.4, nome: 'Beijos de bolha', fase: 1, dica: 'atirar nos corações',
-    desc: 'Ajeita o chapéu, faz bico e manda quatro beijos: corações de bolha que vêm devagar ondulando. Um tiro estoura cada um.',
-    quadro(s, t) {
+    dur: 4.4, nome: 'Beijos de bolha', fase: 1, dica: 'atirar nos corações',
+    desc: 'Fica um segundo olhando o Curupira, apaixonado: olho de coração, a nadadeira no peito, balançando e soltando coraçõezinhos. Depois ajeita o chapéu, faz bico e manda quatro beijos: corações de bolha que vêm devagar ondulando. Um tiro estoura cada um.',
+    quadro(s0, t) {
       const R = botoBase(t);
+      // o primeiro segundo (BOTO_APAIXONADO) é o olhar apaixonado; depois, os beijos como antes
+      const A = BOTO_APAIXONADO, s = s0 - A;
+      if (s < 0) {
+        const k = suave(trecho(s0, 0, 0.25));
+        R.olho = 'apaixonado'; R.inc = -4 * k + 3 * Math.sin(t * TAU * 1.2) * k; R.y += -1.5 * Math.abs(Math.sin(t * TAU * 1.2)) * k;
+        R.finP = lerp(R.finP, pt(-8, -46), k); R.chapeu.ang = -8 - 6 * k;
+        return {
+          R, depois(cam, info) {
+            // coraçõezinhos subindo da cabeça, um atrás do outro
+            for (let i = 0; i < 3; i++) {
+              const u = (s0 / A * 1.6 + i / 3) % 1;
+              if (s0 < i * 0.2) continue;
+              const x = info.topo.x - 6 + i * 8 + Math.sin(u * TAU + i) * 3, y = info.topo.y - 4 - u * 22;
+              if (u < 0.85) aviso(() => cam.carimbo(['c.c', 'ccc', '.c.'], Math.round(x) - 1, Math.round(y) - 1, { c: i % 2 ? PBO.coracao : '#FF9AC0' }));
+            }
+          }
+        };
+      }
       const k = suave(trecho(s, 0, 0.3)) * (1 - suave(trecho(s, 2.0, 2.4)));
-      R.bico = 3 * k; R.olho = 'feliz'; R.inc = -6 * k;
+      R.bico = 3 * k; R.olho = s < 0.45 ? 'apaixonado' : 'feliz'; R.inc = -6 * k;
       const beijo = (s * 2.2) % 1;
-      R.finP = lerp(R.finP, lerp(pt(-20, -60), pt(-36, -52), beijo < 0.3 ? beijo / 0.3 : 1), k);
+      R.finP = lerp(lerp(R.finP, pt(-8, -46), 1 - k), lerp(pt(-20, -60), pt(-36, -52), beijo < 0.3 ? beijo / 0.3 : 1), k);
       R.chapeu.ang = -14 * k;
       return {
         R, depois(cam, info) {
@@ -1394,6 +1442,8 @@ const BOTO_ESTADOS = {
       const X2 = 26 - R.X;
       const afunda = suave(trecho(s, 0, 0.35));
       R.y += 30 * afunda;
+      // toma ar e fecha os olhos antes de sumir (no jogo, o código afunda ele inteiro)
+      if (s < 0.45) { R.incha = 0.5 * suave(trecho(s, 0, 0.15)); R.olho = 'feliz'; R.finP = lerp(R.finP, pt(-20, -62), afunda); }
       const salto = (t0, xa, xb) => {
         const u = trecho(s, t0, t0 + 1.05);
         if (u <= 0 || u >= 1) return false;
@@ -1425,7 +1475,9 @@ const BOTO_ESTADOS = {
       if (s < 0.6) {
         // aviso: inclina para a frente e afunda um pouco; a cauda bate atrás
         const deita = suave(trecho(s, 0, 0.4));
-        R.giro = -40 * deita; R.y += 14 * deita; R.cabeca = 30 * deita; R.olho = 'bravo';
+        // apontado na diagonal, para onde vai sair: o corpo deita 45° e o bico segue o corpo. No
+        // jogo, o código afunda ele até só a cabeça ficar de fora (ponto "olho")
+        R.giro = -45 * deita; R.y += 14 * deita; R.cabeca = 80 * deita; R.olho = 'bravo';
         R.finP = lerp(R.finP, pt(-4, -22), deita); R.cauda = 30 * Math.sin(t * TAU * 3) * deita;
       } else if (s < 1.8) {
         // voando deitado, reto: o corpo ondula e a cauda bate (o caminho, no jogo, é do código)

@@ -37,7 +37,8 @@ extends ChefeData
 
 @export_group("Beijos de bolha")
 ## Aviso antes dos beijos (s). Se a animação "aviso_beijos" for mais longa, vale ela.
-## v1.0: 0,6 (era 0,4, e não era usado: valia só a animação).
+## v1.0: 0,6. Pedido do Eduardo: um segundo olhando o Curupira, apaixonado, antes do bico; a
+## animação agora dura ~1,4 s, e é ela que vale.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_beijos: float = 0.6
 ## Quantos corações. v1.0: 4.
 @export var quantidade_beijos: int = 4
@@ -94,7 +95,7 @@ extends ChefeData
 ## dele e entre as bolhas) ou rasante (baixo e reto, deitado; abaixa-se ou dá dash).
 ## Chance do rasante. v1.0: 0,5.
 @export_range(0.0, 1.0, 0.05) var chance_rasante: float = 0.5
-## Aviso antes do salto por cima (s): o Boto brilha e afunda reto. Se a animação "mergulho"
+## Aviso antes do salto por cima (s): o Boto afunda inteiro e a água borbulha em cima dele. Se a animação "mergulho"
 ## for mais longa, vale ela. v1.0: 0,8.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_salto: float = 0.8
 ## Duração do salto por cima (s). v1.0: 1,4.
@@ -112,7 +113,7 @@ extends ChefeData
 @export var balanco_bolha: float = 48.0
 @export var frequencia_bolha: float = 1.6
 @export var cena_bolha: PackedScene
-## Aviso antes do rasante (s): o Boto brilha, deita para a frente e bate a cauda. Se a
+## Aviso antes do rasante (s): o Boto deita na diagonal, afunda até a cabeça e bate a cauda. Se a
 ## animação "aviso_rasante" for mais longa, vale ela. v1.0: 0,8.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_rasante: float = 0.8
 ## Duração do rasante, de uma margem à outra (s). v1.0: 1,2.

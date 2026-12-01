@@ -274,30 +274,37 @@ function exportarCuca() {
 function exportarBoto() {
   const B = CHEFES_PX.find(b => b.id === 'boto'), X = 240, aj = noLugar(X), ajT = tremendoNoLugar(aj);
   const ajSalto = R => { aj(R); R.y = 0; };
+  // animação com água desenhada (gotas, respingo, o espiráculo espirrando): sai duas vezes, com a
+  // água do Solimões (margem direita, o nome normal) e com a do rio Negro ("_azul", margem
+  // esquerda). O código escolhe pelo lado do Boto (boto.gd, animacao()).
+  const comAgua = ([nome, e, s0, s1, fps, loop, op]) => [
+    [nome, e, s0, s1, fps, loop, { ...op, antes: () => usarAguaBoto('barro'), fim: () => usarAguaBoto(null), nota: (op.nota ? op.nota + ' ' : '') + '(água do Solimões, margem direita)' }],
+    [nome + '_azul', e, s0, s1, fps, loop, { ...op, antes: () => usarAguaBoto('azul'), fim: () => usarAguaBoto(null), nota: 'igual, com a água do rio Negro (margem esquerda)' }]
+  ];
+  const A = BOTO_APAIXONADO;
   exportarChefe(B, (cam, R, t) => botoPx(cam, R, t), pt(X, AGUA_Y), [
     ['idle', 'idle', 0, 2.4, 12, true, { ajuste: aj }],
-    ['aviso_jato', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, antes: () => usarAguaBoto('barro'), fim: () => usarAguaBoto(null), nota: 'incha e puxa gotas para o bico (água do Solimões, margem direita)' }],
-    ['aviso_jato_azul', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, antes: () => usarAguaBoto('azul'), fim: () => usarAguaBoto(null), nota: 'igual, com a água do rio Negro (margem esquerda)' }],
+    ...comAgua(['aviso_jato', 'jato', 0, 0.8, 12, false, { ajuste: aj, depois: true, nota: 'incha e puxa gotas para o bico' }]),
     ['jato', 'jato', 0, 0.5, 12, true, { ajuste: aj, sFixo: 1.2, nota: 'boca aberta; o jato sai reto do bico' }],
     ['fim_jato', 'jato', 1.9, 2.4, 12, false, { ajuste: aj }],
-    ['aviso_beijos', 'beijos', 0, 0.45, 12, false, { ajuste: aj }],
-    ['beijos', 'beijos', 0.45, 0.9, 12, true, { ajuste: aj, nota: 'um beijo por volta' }],
-    ['fim_beijos', 'beijos', 2.0, 2.4, 12, false, { ajuste: aj }],
+    ['aviso_beijos', 'beijos', 0, A + 0.45, 12, false, { ajuste: aj, depois: true, nota: 'olha o Curupira apaixonado (olho de coração) e faz bico' }],
+    ['beijos', 'beijos', A + 0.45, A + 0.9, 12, true, { ajuste: aj, nota: 'um beijo por volta' }],
+    ['fim_beijos', 'beijos', A + 2.0, A + 2.4, 12, false, { ajuste: aj }],
     ['aviso_chapeu', 'chapeu', 0, 0.55, 12, false, { ajuste: aj, nota: 'pega o chapéu da cabeça, tira e puxa o braço para trás, na altura do arremesso' }],
     ['segura_chapeu', 'chapeu', 0, TAU / 40, 12, true, { ajuste: aj, sFixo: 0.6, n: 4, nota: 'segura o chapéu atrás, tremendo; dura o resto do aviso' }],
     ['arremesso', 'chapeu', 0.75, 0.95, 12, false, { ajuste: aj, n: 3, nota: 'solta no último quadro: o chapéu sai da ponta da nadadeira (ponto "nadadeira")' }],
-    ['fim_arremesso', 'chapeu', 1.0, 1.25, 12, false, { ajuste: aj }],
-    ['sem_chapeu', 'chapeu', 0, 0.5, 12, true, { ajuste: aj, sFixo: 1.5, nota: 'esperando o chapéu voltar; o espiráculo espirra' }],
-    ['pega_chapeu', 'chapeu', 2.4, 2.6, 12, false, { ajuste: aj }],
-    ['mergulho', 'salto', 0, 0.45, 12, false, { ajuste: aj }],
+    ...comAgua(['fim_arremesso', 'chapeu', 1.0, 1.25, 12, false, { ajuste: aj }]),
+    ...comAgua(['sem_chapeu', 'chapeu', 0, 0.5, 12, true, { ajuste: aj, sFixo: 1.5, nota: 'esperando o chapéu voltar; o espiráculo espirra' }]),
+    ...comAgua(['pega_chapeu', 'chapeu', 2.4, 2.6, 12, false, { ajuste: aj }]),
+    ['mergulho', 'salto', 0, 0.45, 12, false, { ajuste: aj, nota: 'toma ar e afunda; no jogo o código afunda ele inteiro' }],
     ['salto', 'salto', 0.45, 1.5, 12, false, { ajuste: ajSalto, nota: 'só o giro; o arco do salto é do código' }],
     ['emergir', 'salto', 3.15, 3.5, 12, false, { ajuste: aj }],
-    ['aviso_rasante', 'rasante', 0, 0.55, 12, false, { ajuste: aj, depois: true, nota: 'deita para a frente e bate a cauda espirrando água para trás' }],
+    ['aviso_rasante', 'rasante', 0, 0.55, 12, false, { ajuste: aj, nota: 'deita na diagonal e bate a cauda; os respingos são do código, na linha d\'água' }],
     ['rasante', 'rasante', 0, 2 / 3, 12, true, { ajuste: ajSalto, sFixo: 1.0, n: 8, nota: 'voando deitado; o caminho é do código. Sem as gotas da galeria: elas aumentariam a caixa de dano' }],
-    ['derrota', 'derrota', 0, 3.6, 10, false, { ajuste: aj, depois: true }],
-    ['transicao', 'transicao', 0, 2.0, 12, false, { ajuste: ajT, depois: true, nota: 'troca de fase: sobe girando da água, no lugar (a âncora fica na linha d\'água)' }],
+    ...comAgua(['derrota', 'derrota', 0, 3.6, 10, false, { ajuste: aj, depois: true }]),
+    ...comAgua(['transicao', 'transicao', 0, 2.0, 12, false, { ajuste: ajT, depois: true, nota: 'troca de fase: sobe girando da água, no lugar (a âncora fica na linha d\'água)' }]),
     ['dano', 'dano', 0, 0.33, 12, false, { ajuste: ajT, depois: true, nota: 'começa do idle e volta perto dele' }]
-  ], info => ({ bico: info.bico, nadadeira: info.fin }));
+  ], info => ({ bico: info.bico, nadadeira: info.fin, olho: info.olho }));
   // jato: pedaço do meio (repete na horizontal), boca e ponta, e a bola d'água (as bolhas), na cor da
   // água de cada margem (o código escolhe pelo lado do Boto)
   for (const cor of Object.keys(AGUA_JATO)) {
@@ -319,6 +326,7 @@ function exportarBoto() {
     for (const camada of ['atras', 'frente'])
       efeito('boto', `agua_${camada}_${cor}`, seq(AGUA_BOTO_QUADROS, (c, x, y, u) => aguaBotoPx(c, x, y, u, P, camada)), 12, true, [C0.x, C0.y], 'centro na linha d\'água, no x do Boto');
     efeito('boto', `agua_respingo_${cor}`, seq(8, (c, x, y, u) => aguaRespingoPx(c, x, y, u, P)), 16, false, [C0.x, C0.y], 'centro na linha d\'água');
+    efeito('boto', `agua_borbulha_${cor}`, seq(8, (c, x, y, u) => aguaBorbulhaPx(c, x, y, u, P)), 12, true, [C0.x, C0.y], 'mergulhado inteiro, antes do salto; centro na linha d\'água');
   }
   // aviso do jato: JATO_CRESCENDO_NIVEIS tamanhos, duas variantes cada (quadro = nível × 2 + variante)
   for (const cor of Object.keys(AGUA_JATO)) {

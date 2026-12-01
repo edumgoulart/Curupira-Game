@@ -225,7 +225,7 @@ func esta_encantado() -> bool:
 
 
 ## Chamado pela Hurtbox quando uma hitbox de inimigo encosta.
-## amount = golpes (1 ou 2, conforme o ataque do chefe).
+## amount = golpes (hoje todo ataque de chefe tira 1).
 func take_damage(amount: int, _from: Node) -> void:
 	# A hurtbox só desliga no fim do frame (set_deferred); esta checagem impede
 	# que dois ataques encostando no mesmo frame tirem dois golpes.

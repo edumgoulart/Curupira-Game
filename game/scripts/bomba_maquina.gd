@@ -2,7 +2,7 @@ class_name BombaMaquina
 extends Node2D
 ## Bomba da Máquina. A origem fica no CHÃO, no ponto onde ela vai cair; só o corpo
 ## desce do alto. No chão ela pisca e mostra a área da explosão (aviso; GDD: explode 1,5 s
-## depois de cair), depois explode (2 golpes) e some.
+## depois de cair), depois explode (1 golpe) e some.
 ## A bomba é só visual; quem machuca é a área "Explosao" (Hitbox, layer enemy_hitbox).
 
 signal explodiu

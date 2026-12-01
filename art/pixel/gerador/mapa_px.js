@@ -77,7 +77,8 @@ const CALDEIRAO = pt(232, 196);
 const ENTRADAS = {
   mula: { centro: pt(286, 691), raio: 22, volta: pt(369, 663) },
   cuca: { centro: pt(CALDEIRAO.x, CALDEIRAO.y + 14), raio: 22, volta: pt(CALDEIRAO.x, CALDEIRAO.y + 40) },
-  boto: { centro: pt(1192, 584), raio: 16, volta: pt(1104, 638) },
+  // a do Boto pega a ponta da praia inteira, até o bico entre os dois rios (pedido do Eduardo)
+  boto: { centro: pt(1192, 584), raio: 38, volta: pt(1104, 638) },
   maquina: { centro: pt(1250, 231), raio: 20, volta: pt(1200, 255) }
 };
 const PORTAO = { retangulo: [CERCA.portao[0], CERCA.y - 8, CERCA.portao[1], CERCA.y + 3], aviso: pt(1148, 309), raio: 36 };

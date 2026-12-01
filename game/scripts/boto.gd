@@ -9,7 +9,8 @@ extends Chefe
 ##             altura, incha puxando água, e a água começa a sair do bico, fina, crescendo.
 ##             Então o jato sai reto da boca até a outra margem. Volta para a linha d'água no
 ##             fim do jato e fica parado (janela);
-##   beijos  — faz bico (aviso) e manda N corações que perseguem o Curupira ondulando; um
+##   beijos  — fica um segundo olhando o Curupira, apaixonado (olho de coração), faz bico
+##             (aviso) e manda N corações que perseguem o Curupira ondulando; um
 ##             tiro estoura cada um. O que encosta, além do golpe, encanta: puxa o Curupira
 ##             para o lado do Boto por um tempo (CoracaoBoto, curupira.gd);
 ##   chapeu  — sorteia a ordem: vai baixo e volta alto, ou vai alto e volta baixo. No aviso,
@@ -17,10 +18,13 @@ extends Chefe
 ##             (ou sobe) até a nadadeira ficar na altura da ida. Quem mostra a altura é ele, sem
 ##             marca na tela. Arremessa: o chapéu sai da nadadeira e vai reto; ele volta para a
 ##             linha d'água e pega o chapéu de volta;
-##   salto   — sorteia a forma. Por cima: brilha e afunda reto (aviso) e salta num arco alto
-##             até o outro lado, soltando bolhas que descem balançando. Rasante: brilha, deita
-##             para a frente e bate a cauda (aviso) e salta baixo e reto, deitado, na altura do
-##             peito do Curupira (abaixa-se ou dá dash).
+##   salto   — sorteia a forma. Por cima: toma ar e afunda inteiro; a água estufa e borbulha
+##             em cima dele (aviso). Então sai lá de baixo num arco alto até o outro lado,
+##             soltando bolhas que descem balançando. Rasante: deita na diagonal e afunda até só
+##             a cabeça ficar de fora, batendo a cauda (aviso), e salta baixo e reto, deitado, na
+##             altura do peito do Curupira (abaixa-se ou dá dash).
+## Sem brilho de aviso (os outros chefes ficam coloridos): o azul pintava a água dele. O aviso é a
+## pose.
 ## Encadeado (primeiro de um combo): o jato pula a parada do fim.
 ## Os tiros saem dos pontos "bico" e "nadadeira" do desenho, quadro a quadro.
 ## Em volta dele, a água se mexe (AguaBoto: anéis, espuma e gotinhas) e respinga quando ele
@@ -30,13 +34,13 @@ extends Chefe
 ##   idle, aviso_jato, jato, fim_jato, aviso_beijos, beijos, fim_beijos, aviso_chapeu,
 ##   segura_chapeu, arremesso, fim_arremesso, sem_chapeu, pega_chapeu, mergulho, salto,
 ##   aviso_rasante, rasante, emergir, derrota, dano e transicao (usadas pela base Chefe)
-##   aviso_jato_azul: o aviso_jato com a água do rio Negro (ver animacao())
+##   *_azul: a mesma animação com a água do rio Negro, para a margem esquerda (animacao()).
+##   Têm: aviso_jato, fim_arremesso, sem_chapeu, pega_chapeu, transicao e derrota.
 ## O desenho olha para a esquerda; no lado esquerdo ele vira para olhar a arena.
-## A água que ele cospe (jato, água no bico, bolhas) tem a cor do rio da margem em que está:
-## escura do rio Negro à esquerda, barrenta do Solimões à direita (_cor_agua()).
+## Toda água dele (o jato, a água no bico, as bolhas, os respingos, o espiráculo) tem a cor do rio
+## da margem em que está: escura do rio Negro à esquerda, barrenta do Solimões à direita
+## (_cor_agua() e as animações *_azul).
 
-## Brilho de aviso do Boto: azul de água. Só visual.
-const COR_AVISO_BOTO: Color = Color(0.8, 1.1, 1.8)
 ## A linha d'água (origem do Boto) fica abaixo da areia (px). Vem do desenho da arena.
 const DESNIVEL_AGUA: float = 24.0
 ## Aviso do jato: a água crescendo no bico troca de desenho a cada tanto (s), para pulsar.
@@ -45,6 +49,15 @@ const PISCA_CRESCIDA: float = 0.08
 const MOVIMENTO_RESPINGO: float = 16.0
 ## Derrotado afundado (no meio do jato): tempo para voltar à linha d'água (s). Só visual.
 const VOLTA_NA_DERROTA: float = 0.4
+## Mergulho do salto por cima: quanto o alto do chapéu fica abaixo da linha d'água (px). Só visual.
+const MARGEM_MERGULHO: float = 16.0
+## Salto por cima: na primeira parte do caminho (fração) ele sobe do fundo até o arco normal.
+const SAIDA_DO_FUNDO: float = 0.1
+## Aviso do rasante: o olho fica esta altura acima da linha d'água (px); o resto, embaixo.
+const OLHO_FORA_RASANTE: float = 20.0
+## Aviso do rasante: a cauda bate na água a esta distância atrás dele (px) e a cada tanto (s).
+const CAUDA_RASANTE: float = 110.0
+const BATIDA_CAUDA: float = 0.25
 
 ## Os dois pontos na água entre os quais o Boto salta. Ficam na arena (ajustáveis no editor).
 @export var lado_esquerdo: Marker2D
@@ -116,7 +129,6 @@ func _jato(encadeado: bool) -> void:
 	# O aviso (aviso_jato) se divide em: ajuste da altura, espera e a água crescendo no bico.
 	var ajuste: float = minf(_d.ajuste_jato, _d.aviso_jato)
 	var crescida: float = minf(_d.crescida_jato, _d.aviso_jato - ajuste)
-	avisar(true, COR_AVISO_BOTO)
 	reiniciar(&"aviso_jato")
 	if not await _ir_para_altura(_y_para_ponto_em(y_jato, &"jato", "bico"), ajuste):
 		return
@@ -124,7 +136,6 @@ func _jato(encadeado: bool) -> void:
 		return
 	if not await _crescer_jato(crescida):
 		return
-	avisar(false)
 	tocar(&"jato")
 	var jato: JatoBoto = _d.cena_jato.instantiate()
 	jato.configurar(_direcao_arena(), duracao, _d.golpes_jato, _cor_agua())
@@ -200,12 +211,10 @@ func _crescer_jato(tempo: float) -> bool:
 
 
 func _beijos() -> void:
-	avisar(true, COR_AVISO_BOTO)
 	if not await tocar_e_esperar(&"aviso_beijos"):
 		return
 	if not await esperar(maxf(_d.aviso_beijos - FolhaSprites.duracao(sprite, &"aviso_beijos"), 0.0)):
 		return
-	avisar(false)
 	tocar(&"beijos")
 	for i in _d.quantidade_beijos:
 		var coracao: CoracaoBoto = _d.cena_coracao.instantiate()
@@ -238,7 +247,6 @@ func _chapeu() -> void:
 	# o chapéu (o último do "arremesso"), ficar na altura da ida.
 	var soltura: int = sprite.sprite_frames.get_frame_count(&"arremesso") - 1
 	var ajuste: float = minf(_d.ajuste_chapeu, _d.aviso_chapeu)
-	avisar(true, COR_AVISO_BOTO)
 	reiniciar(&"aviso_chapeu")
 	if not await _ir_para_altura(_y_para_ponto_em(y_ida, &"arremesso", "nadadeira", soltura), ajuste):
 		return
@@ -250,7 +258,6 @@ func _chapeu() -> void:
 	tocar(&"segura_chapeu")
 	if not await esperar(resto - puxando):
 		return
-	avisar(false)
 	if not await tocar_e_esperar(&"arremesso"):
 		return
 	# Sai da nadadeira, já na altura da ida, e vai reto até perto da parede do outro lado.
@@ -278,6 +285,8 @@ func _chao_da_arena() -> float:
 
 ## Derrotado afundado (no meio do jato): volta para a linha d'água para a animação da derrota.
 func _ao_ser_derrotado() -> void:
+	if not _no_ar:
+		_agua.mostrar(true)  # derrotado mergulhado, antes do salto
 	if not _no_ar and not is_equal_approx(global_position.y, _y_agua):
 		create_tween().tween_property(self, "global_position:y", _y_agua, VOLTA_NA_DERROTA)
 
@@ -293,12 +302,33 @@ func _salto() -> void:
 	var para: Vector2 = destino.global_position
 	var aviso_anim: StringName = &"aviso_rasante" if rasante else &"mergulho"
 	var aviso: float = _d.aviso_rasante if rasante else _d.aviso_salto
-	avisar(true, COR_AVISO_BOTO)
-	if not await tocar_e_esperar(aviso_anim):
-		return
-	if not await esperar(maxf(aviso - FolhaSprites.duracao(sprite, aviso_anim), 0.0)):
-		return
-	avisar(false)
+	# O aviso dura o maior entre o .tres e a animação; ele afunda durante a animação.
+	var afundar: float = FolhaSprites.duracao(sprite, aviso_anim)
+	reiniciar(aviso_anim)
+	if rasante:
+		# Deita na diagonal e afunda até só a cabeça ficar de fora, batendo a cauda atrás.
+		var ultimo: int = sprite.sprite_frames.get_frame_count(animacao(aviso_anim)) - 1
+		_bater_cauda(maxf(aviso, afundar))
+		if not await _ir_para_altura(_y_para_ponto_em(_y_agua - OLHO_FORA_RASANTE, aviso_anim, "olho", ultimo), afundar):
+			return
+		if not await esperar(maxf(aviso - afundar, 0.0)):
+			return
+	else:
+		# Toma ar e afunda inteiro; a água estufa e borbulha em cima dele até ele sair.
+		var caixa: Rect2 = _caixa_do_desenho(aviso_anim)
+		if not await _ir_para_altura(_y_agua - caixa.position.y + MARGEM_MERGULHO, afundar):
+			return
+		_agua.mostrar(false)
+		var borbulha: Node2D = _agua.borbulhar(global_position.x)
+		var seguiu: bool = await esperar(maxf(aviso - afundar, 0.0))
+		if is_instance_valid(borbulha):
+			borbulha.queue_free()
+		if not seguiu:
+			return
+	# Sai do fundo: o caminho é o de sempre (da linha d'água), mais o quanto ele está afundado,
+	# que some no começo (rasante: enquanto sobe; por cima: em SAIDA_DO_FUNDO do caminho).
+	var fundo: float = global_position.y - _y_agua
+	de.y = _y_agua
 	var duracao: float = _d.duracao_rasante if rasante else _d.duracao_pulo
 	var altura: float = _subida_do_rasante() if rasante else _d.altura_pulo
 	if rasante:
@@ -320,7 +350,12 @@ func _salto() -> void:
 		tempo += dt
 		var p: float = clampf(tempo / duracao, 0.0, 1.0)
 		var subida: float = _perfil_rasante(p) if rasante else 4.0 * p * (1.0 - p)
-		global_position = de.lerp(para, p) + Vector2(0.0, -altura * subida)
+		var afundado: float
+		if rasante:
+			afundado = fundo * (1.0 - _perfil_rasante(p)) if p < 0.5 else 0.0
+		else:
+			afundado = fundo * pow(maxf(1.0 - p / SAIDA_DO_FUNDO, 0.0), 2.0)
+		global_position = de.lerp(para, p) + Vector2(0.0, -altura * subida + afundado)
 		# Bolhas (só por cima) em pontos iguais do caminho (para 5: em 1/6, 2/6... 5/6 do salto).
 		if not rasante and bolhas < _d.quantidade_bolhas and p >= float(bolhas + 1) / float(_d.quantidade_bolhas + 1):
 			bolhas += 1
@@ -332,6 +367,16 @@ func _salto() -> void:
 	_no_lado_direito = not _no_lado_direito
 	_olhar_para_arena()
 	await tocar_e_esperar(&"emergir")
+
+
+## Aviso do rasante: a cauda bate na água atrás dele, espirrando, durante "tempo" (s).
+func _bater_cauda(tempo: float) -> void:
+	var t: float = 0.0
+	while t < tempo:
+		_agua.respingar(global_position.x - _direcao_arena() * CAUDA_RASANTE)
+		if not await esperar(BATIDA_CAUDA):
+			return
+		t += BATIDA_CAUDA
 
 
 ## Rasante: quanto a origem sobe acima da água para a barriga (o pé da caixa do desenho
@@ -365,9 +410,11 @@ func _cor_agua() -> String:
 	return "barro" if _no_lado_direito else "azul"
 
 
-## Na margem esquerda, o aviso do jato usa o desenho com a água do rio Negro.
+## Na margem esquerda, as animações com água desenhada usam a versão com a água do rio Negro
+## (nome + "_azul"), quando existe. A normal tem a água do Solimões.
 func animacao(nome: StringName) -> StringName:
-	if nome == &"aviso_jato" and not _no_lado_direito and sprite.sprite_frames \
-			and sprite.sprite_frames.has_animation(&"aviso_jato_azul"):
-		return &"aviso_jato_azul"
+	if not _no_lado_direito and sprite.sprite_frames:
+		var negro := StringName(String(nome) + "_azul")
+		if sprite.sprite_frames.has_animation(negro):
+			return negro
 	return nome

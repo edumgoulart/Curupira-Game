@@ -104,8 +104,8 @@ extends ChefeData
 @export_range(0.1, 4.0, 0.05, "suffix:s") var aviso_meteoro_combo_expert: float = 2.2
 ## Aviso: tempo do brilho no céu até o impacto (s), de cada meteoro. GDD: 1,3 (era 1).
 @export_range(0.1, 3.0, 0.05, "suffix:s") var aviso_meteoro: float = 1.3
-## Golpes de cada meteoro. GDD: 2.
-@export var golpes_meteoro: int = 2
+## Golpes de cada meteoro. GDD: 2; pedido do Eduardo: todo ataque tira 1.
+@export var golpes_meteoro: int = 1
 ## A Mula fica parada depois dos meteoros (s); é a janela para atacar. GDD: 1,5.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var parada_apos_meteoro: float = 1.5
 ## Nos últimos X s do aviso a pedra aparece caindo. v1.0: 0,3.
