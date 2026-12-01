@@ -1,0 +1,210 @@
+{
+ "imagem": "saci.png",
+ "celula": [52, 74],
+ "ancora": [25, 70],
+ "escala_no_jogo": 4,
+ "animacoes": [
+  {
+   "nome": "idle",
+   "linha": 0,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -10,
+    -49,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45],
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45]
+    ]
+   }
+  },
+  {
+   "nome": "falar",
+   "linha": 1,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -10,
+    -49,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45],
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45]
+    ]
+   }
+  },
+  {
+   "nome": "acenar",
+   "linha": 2,
+   "quadros": 6,
+   "fps": 10,
+   "loop": true,
+   "caixa": [
+    -10,
+    -49,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -46],
+     [3, -45],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "some",
+   "linha": 3,
+   "quadros": 12,
+   "fps": 16,
+   "loop": false,
+   "caixa": [
+    -24,
+    -69,
+    25,
+    2
+   ],
+   "nota": "redemoinho sobe, o Saci gira e some; o último quadro fica vazio"
+  },
+  {
+   "nome": "aparece",
+   "linha": 4,
+   "quadros": 12,
+   "fps": 16,
+   "loop": false,
+   "caixa": [
+    -24,
+    -69,
+    25,
+    2
+   ],
+   "nota": "o some de trás para frente"
+  },
+  {
+   "nome": "idle_gorro",
+   "linha": 5,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -16,
+    -58,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45],
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45]
+    ]
+   }
+  },
+  {
+   "nome": "falar_gorro",
+   "linha": 6,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -16,
+    -58,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45],
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -45]
+    ]
+   }
+  },
+  {
+   "nome": "acenar_gorro",
+   "linha": 7,
+   "quadros": 6,
+   "fps": 10,
+   "loop": true,
+   "caixa": [
+    -16,
+    -58,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -46],
+     [3, -46],
+     [3, -45],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "some_gorro",
+   "linha": 8,
+   "quadros": 12,
+   "fps": 16,
+   "loop": false,
+   "caixa": [
+    -24,
+    -69,
+    25,
+    2
+   ],
+   "nota": "redemoinho sobe, o Saci gira e some; o último quadro fica vazio"
+  },
+  {
+   "nome": "aparece_gorro",
+   "linha": 9,
+   "quadros": 12,
+   "fps": 16,
+   "loop": false,
+   "caixa": [
+    -24,
+    -69,
+    25,
+    2
+   ],
+   "nota": "o some de trás para frente"
+  }
+ ]
+}

@@ -11,6 +11,9 @@ extends Node2D
 ## lá se vai para a luta. Depois da luta, o Curupira volta para a frente da área de onde saiu.
 ## Depois de libertada, cada criatura fica na sua área, e perto dela A / Espaço abre a conversa
 ## (falas em dados/mapa/conversa_<id>.tres).
+## No pé da samaúma fica o Saci: a conversa termina chamando para o treino (o tutorial, uma fase
+## que rola para o lado). Perdido na mata há o gorro dele; pegando e devolvendo, ele aparece com o
+## gorro (segredo do mapa; o que mais o gorro faz ainda não foi decidido).
 ##
 ## Quem faz o quê: o cenário (Mundo) monta o desenho e diz onde dá para pisar; o Curupira só
 ## anda; este script liga os dois à câmera, ao aviso e ao painel.
@@ -32,6 +35,13 @@ const CONVERSAS: Dictionary = {
 	"cuca": preload("res://dados/mapa/conversa_cuca.tres"),
 	"boto": preload("res://dados/mapa/conversa_boto.tres"),
 }
+const CENA_TUTORIAL: String = "res://scenes/tutorial.tscn"
+## O Saci antes de achar o gorro, quando o Curupira chega com ele e depois de devolver.
+const CONVERSA_SACI: ConversaData = preload("res://dados/mapa/conversa_saci.tres")
+const CONVERSA_SACI_ENTREGA: ConversaData = preload("res://dados/mapa/conversa_saci_entrega.tres")
+const CONVERSA_SACI_GORRO: ConversaData = preload("res://dados/mapa/conversa_saci_gorro.tres")
+## O Curupira achando o gorro no chão.
+const CONVERSA_GORRO: ConversaData = preload("res://dados/mapa/conversa_gorro.tres")
 
 ## Aviso perto de cada barreira fora do portão (a do Boto alaga a ponte).
 const AVISOS_BARREIRA: Dictionary = {
@@ -42,18 +52,24 @@ const NOMES_NO_AVISO: Dictionary = {"fase1": "a Mula", "fase2": "a Cuca", "fase3
 
 var _area_perto: String = ""
 var _conversa_perto: String = ""
+## "saci", "gorro" ou "": o que o A / Espaço faz aqui além das áreas e das criaturas.
+var _extra_perto: String = ""
+## true enquanto a conversa aberta é a do Saci (a resposta da pergunta leva ao treino).
+var _falando_com_saci: bool = false
 
 @onready var cenario: CenarioMapa = $Mundo
 @onready var curupira: CurupiraMapa = $Mundo/Curupira
 @onready var camera: Camera2D = $Camera
 @onready var caixa_aviso: Control = %CaixaAviso
-@onready var aviso: Label = %Aviso
+## O texto do aviso tem o ícone do botão (DicaBotoes, posto no lugar do Label da cena).
+var aviso: DicaBotoes
 @onready var painel: PainelFase = $PainelFase
 @onready var pausa: PausaMapa = $PausaMapa
 @onready var dialogo: DialogoMapa = $DialogoMapa
 
 
 func _ready() -> void:
+	aviso = DicaBotoes.substituir(%Aviso)
 	curupira.cenario = cenario
 	curupira.position = cenario.ponto_de_partida(GameState.entrada_mapa)
 	# A câmera segue o Curupira sem mostrar nada fora do mapa.
@@ -68,6 +84,7 @@ func _ready() -> void:
 	camera.reset_smoothing.call_deferred()
 	painel.lutar.connect(_lutar)
 	dialogo.terminou.connect(_ao_terminar_conversa)
+	dialogo.escolheu.connect(_ao_escolher)
 	_atualizar_aviso()
 
 
@@ -93,28 +110,75 @@ func _unhandled_input(event: InputEvent) -> void:
 		caixa_aviso.visible = false
 		curupira.travar(true)
 		dialogo.abrir(CONVERSAS[_conversa_perto])
+	elif _extra_perto != "" and (event.is_action_pressed("ui_accept") or event.is_action_pressed("jump")):
+		get_viewport().set_input_as_handled()
+		caixa_aviso.visible = false
+		curupira.travar(true)
+		if _extra_perto == "saci":
+			_falar_com_saci()
+		else:
+			_pegar_gorro()
 
 
 func _ao_terminar_conversa() -> void:
+	_falando_com_saci = false
 	curupira.travar(false)
+
+
+## Com o gorro na mão, a conversa é a da entrega, e o Saci já aparece com ele.
+func _falar_com_saci() -> void:
+	_falando_com_saci = true
+	var conversa: ConversaData = CONVERSA_SACI
+	if GameState.devolveu_gorro:
+		conversa = CONVERSA_SACI_GORRO
+	elif GameState.achou_gorro:
+		conversa = CONVERSA_SACI_ENTREGA
+		GameState.devolver_gorro()
+		cenario.atualizar_gorro()
+	dialogo.abrir(conversa)
+
+
+func _pegar_gorro() -> void:
+	GameState.pegar_gorro()
+	cenario.atualizar_gorro()
+	dialogo.abrir(CONVERSA_GORRO)
+
+
+## Resposta da pergunta do Saci: a primeira ("Bora treinar!") leva ao treino.
+func _ao_escolher(indice: int) -> void:
+	if not _falando_com_saci or indice != 0:
+		return
+	# Lembra de onde saiu, para voltar para a frente do Saci depois do treino.
+	GameState.entrada_mapa = "saci"
+	get_tree().change_scene_to_file.call_deferred(CENA_TUTORIAL)
 
 
 func _atualizar_aviso() -> void:
 	_area_perto = cenario.entrada_em(curupira.position)
 	_conversa_perto = cenario.conversa_em(curupira.position) if _area_perto == "" else ""
+	_extra_perto = ""
+	if _area_perto == "" and _conversa_perto == "":
+		if cenario.perto_do_saci(curupira.position):
+			_extra_perto = "saci"
+		elif cenario.perto_do_gorro(curupira.position):
+			_extra_perto = "gorro"
 	if dialogo.aberto:
-		aviso.text = ""
+		aviso.modelo = ""
 	elif _area_perto != "":
-		aviso.text = "%s\nA / Espaço: entrar" % CHEFES[_area_perto].nome
+		aviso.modelo = "%s\n{confirmar} entrar" % CHEFES[_area_perto].nome
 	elif _conversa_perto != "":
-		aviso.text = "%s\nA / Espaço: conversar" % CONVERSAS[_conversa_perto].nome
+		aviso.modelo = "%s\n{confirmar} conversar" % CONVERSAS[_conversa_perto].nome
+	elif _extra_perto == "saci":
+		aviso.modelo = "%s\n{confirmar} conversar" % CONVERSA_SACI.nome
+	elif _extra_perto == "gorro":
+		aviso.modelo = "Um gorro vermelho\n{confirmar} pegar"
 	elif cenario.barreira_perto(curupira.position) != "":
-		aviso.text = AVISOS_BARREIRA[cenario.barreira_perto(curupira.position)]
+		aviso.modelo = AVISOS_BARREIRA[cenario.barreira_perto(curupira.position)]
 	elif cenario.perto_do_portao_trancado(curupira.position):
-		aviso.text = "Portão selado\nFalta libertar %s" % _lista_de_nomes(cenario.faltam_para_o_portao())
+		aviso.modelo = "Portão selado\nFalta libertar %s" % _lista_de_nomes(cenario.faltam_para_o_portao())
 	else:
-		aviso.text = ""
-	caixa_aviso.visible = aviso.text != ""
+		aviso.modelo = ""
+	caixa_aviso.visible = aviso.modelo != ""
 
 
 ## "a Mula, a Cuca e o Boto" (só os que faltam).

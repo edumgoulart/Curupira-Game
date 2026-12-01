@@ -21,6 +21,9 @@ var _saindo: bool = false
 
 
 func _ready() -> void:
+	# a dica de cima com o ícone do botão (teclado ou controle) no lugar do texto da cena
+	var dica: DicaBotoes = DicaBotoes.substituir($Dica)
+	dica.modelo = "{confirmar} continuar    {pause} pular"
 	if dados == null or dados.imagens.is_empty():
 		push_warning("Abertura sem imagens no campo 'dados': indo direto para o mapa.")
 		_ir_para_o_mapa.call_deferred()
@@ -40,7 +43,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
 		_ir_para_o_mapa()
-	elif event.is_action_pressed("ui_accept") or _eh_clique(event):
+	# a dica mostra a tecla do pulo ({confirmar}): se a pessoa trocou o pulo, ela também avança
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("jump") or _eh_clique(event):
 		get_viewport().set_input_as_handled()
 		_avancar()
 

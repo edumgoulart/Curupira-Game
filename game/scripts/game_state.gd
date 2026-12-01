@@ -26,6 +26,11 @@ var especial_equipado: String = ""
 ## "maquina"). Ao voltar para o mapa ele aparece na frente dela. Só na memória: ao abrir o jogo
 ## de novo ele começa no pé da samaúma.
 var entrada_mapa: String = ""
+## Segredo do mapa: o gorro do Saci, perdido na mata. achou = o Curupira pegou do chão;
+## devolveu = entregou ao Saci, que daí aparece com o gorro (no mapa e no treino).
+## O que mais o gorro faz ainda não foi decidido (PENDENCIAS.md).
+var achou_gorro: bool = false
+var devolveu_gorro: bool = false
 
 
 # Lê o save ao abrir o jogo: assim, vencer uma fase aberta direto (F6) não
@@ -77,6 +82,18 @@ func boss_liberado() -> bool:
 	return true
 
 
+func pegar_gorro() -> void:
+	if not achou_gorro:
+		achou_gorro = true
+		salvar()
+
+
+func devolver_gorro() -> void:
+	if achou_gorro and not devolveu_gorro:
+		devolveu_gorro = true
+		salvar()
+
+
 func zerou() -> bool:
 	return concluiu(BOSS)
 
@@ -103,6 +120,8 @@ func salvar() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("progresso", "concluidas", concluidas)
 	cfg.set_value("progresso", "concluidas_expert", concluidas_expert)
+	cfg.set_value("progresso", "achou_gorro", achou_gorro)
+	cfg.set_value("progresso", "devolveu_gorro", devolveu_gorro)
 	cfg.set_value("opcoes", "dificuldade", dificuldade)
 	cfg.set_value("equipamento", "basico", basico_equipado)
 	cfg.set_value("equipamento", "especial", especial_equipado)
@@ -117,6 +136,8 @@ func carregar() -> bool:
 		return false
 	concluidas.assign(cfg.get_value("progresso", "concluidas", []))
 	concluidas_expert.assign(cfg.get_value("progresso", "concluidas_expert", []))
+	achou_gorro = bool(cfg.get_value("progresso", "achou_gorro", false))
+	devolveu_gorro = bool(cfg.get_value("progresso", "devolveu_gorro", false))
 	dificuldade = clampi(int(cfg.get_value("opcoes", "dificuldade", Dificuldade.NORMAL)), 0, Dificuldade.size() - 1) as Dificuldade
 	basico_equipado = cfg.get_value("equipamento", "basico", "")
 	especial_equipado = cfg.get_value("equipamento", "especial", "")
@@ -126,6 +147,8 @@ func carregar() -> bool:
 func apagar_save() -> void:
 	concluidas.clear()
 	concluidas_expert.clear()
+	achou_gorro = false
+	devolveu_gorro = false
 	dificuldade = Dificuldade.NORMAL
 	basico_equipado = ""
 	especial_equipado = ""

@@ -397,6 +397,20 @@ function exportarMapa() {
   for (let i = 0; i < ANDA.length; i++) if (ANDA[i]) im.data.fill(255, i * 4, i * 4 + 4);
   ctx.putImageData(im, 0, 0);
 
+  // Onde começa o tronco de uma árvore (linha do desenho; dela para baixo é tronco): o jogo deixa só
+  // a copa transparente com o Curupira atrás, e o tronco continua inteiro. Subindo do pé, o tronco
+  // é a parte estreita (as sapopemas e as raízes do pé podem ser largas); a copa começa na primeira
+  // linha bem mais larga que ele. Árvore sem copa (pelada): nenhuma linha passa, fica toda tronco.
+  // Mede do pé (ay) para cima: abaixo dele só tem a ponta das tábuas da frente, que é estreita e
+  // enganava a conta.
+  const linhaDoTronco = (cam, y0, y1, ay) => {
+    const larg = y => { let n = 0; for (let x = cam.x0; x <= cam.x1; x++) if (cam.c[y * cam.W + x]) n++; return n; };
+    const pe = Math.min(y1, ay - 2), h = pe - y0 + 1;
+    let yMin = pe, wMin = Infinity;
+    for (let y = pe; y >= pe - Math.floor(h * 0.6); y--) { const w = larg(y); if (w > 0 && w <= wMin) { wMin = w; yMin = y; } }
+    for (let y = yMin; y >= y0; y--) if (larg(y) > Math.max(wMin * 2.2, wMin + 8)) return y + 1;
+    return y0;
+  };
   // objetos: todos os quadros num atlas só, empilhados em prateleiras
   const LARG_ATLAS = 2048, lista = [], blocos = [], porChave = new Map();
   for (const o of OBJETOS) {
@@ -406,7 +420,7 @@ function exportarMapa() {
       const item = { nome: o.nome, pos: [o.x, o.y], deslocamento: igual.deslocamento, tamanho: igual.tamanho, quadros: igual.quadros };
       if (o.mostrar) item.mostrar = o.mostrar;
       if (o.z !== null) item.z = o.z;
-      if (o.transparente) item.transparente = true;
+      if (o.transparente) { item.transparente = true; item.tronco = igual.tronco; }
       lista.push(item);
       continue;
     }
@@ -419,7 +433,7 @@ function exportarMapa() {
     const w = x1 - x0 + 1, h = y1 - y0 + 1, item = { nome: o.nome, pos: [o.x, o.y], deslocamento: [x0 - qs[0].ax, y0 - qs[0].ay], tamanho: [w, h], quadros: [] };
     if (o.mostrar) item.mostrar = o.mostrar;
     if (o.z !== null) item.z = o.z;
-    if (o.transparente) item.transparente = true;
+    if (o.transparente) { item.transparente = true; item.tronco = linhaDoTronco(qs[0].cam, y0, y1, qs[0].ay) - qs[0].ay; }
     qs.forEach(q => blocos.push({ item, tela: q.cam.paraTela(), x0, y0, w, h }));
     lista.push(item);
     if (o.chave) porChave.set(o.chave, item);
@@ -447,6 +461,9 @@ function exportarMapa() {
       // barreiras que bloqueiam além do portão (a ponte alagada do Boto)
       barreiras: { fase3: { retangulo: BARREIRA_PONTE.retangulo, aviso: v(BARREIRA_PONTE.aviso), raio: BARREIRA_PONTE.raio } },
       conversas: Object.fromEntries(Object.entries(CRIATURAS).map(([id, c]) => [id, { centro: v(c.base), raio: c.raio, mostrar: 'concluiu:' + c.progresso }])),
+      // o Saci (conversa e treino) e o gorro dele, perdido na mata
+      saci: { centro: v(SACI.base), raio: SACI.raio, volta: v(SACI.volta) },
+      gorro: { centro: v(GORRO_MAPA), raio: GORRO_RAIO },
       objetos: lista
     }
   };
@@ -458,7 +475,7 @@ function exportarAbertura() {
 }
 
 try {
-  exportarCurupira(); exportarAtaquesJogador(); exportarMula(); exportarCuca(); exportarBoto(); exportarMaquina(); exportarArenas(); exportarMenu(); exportarHud(); exportarMapa(); exportarAbertura(); exportarDerrota();
+  exportarCurupira(); exportarAtaquesJogador(); exportarMula(); exportarCuca(); exportarBoto(); exportarMaquina(); exportarArenas(); exportarMenu(); exportarHud(); exportarMapa(); exportarAbertura(); exportarDerrota(); exportarSaci(); exportarTutorial(); exportarBotoes();
   document.getElementById('saida').textContent = JSON.stringify(saida);
   document.title = 'pronto';
 } catch (e) { document.getElementById('saida').textContent = 'ERRO ' + e.stack; }

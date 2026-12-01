@@ -187,6 +187,21 @@ const SAIA = [
 const MAPA_SAIA = { G: PM.verdeM, g: PM.verde, l: PM.verdeL };
 const PE = ['.SSSS.', 'SSSSSL', 'dddddd'];
 const PE_PONTA = ['SSS..', 'SSSS.', '.dSSS', '..ddd'];
+// pé do Curupira, virado para trás (ele olha para a direita, os dedos apontam para a esquerda):
+// uma bolinha do tamanho do pé normal, só que deslocada para trás do tornozelo.
+// O tornozelo fica na coluna 4 (no pé de ponta, na 3).
+const PE_TRAS = [
+  '..SSS.',
+  '.SSSSS',
+  'SSSSSL',
+  '.ddddd'
+];
+const PE_PONTA_TRAS = [
+  '.SSS',
+  'SSSS',
+  'SSd.',
+  'dd..'
+];
 const PUNHO = ['.SS.', 'SSSL', 'dSSS', '.dd.'];
 const PALMA = ['S.S.', 'SSSS', 'SSSL', 'dSSS', '.dd.'];
 
@@ -357,7 +372,8 @@ function rostoPixel(cam, hx, hy, ex, t, piscando, olharExtra) {
 /* ---------- corpo inteiro ----------
    Devolve a camada do quadro (pés na linha OY), a mão da frente e as pontas do fogo, em pixels. */
 const QW = 84, QH = 92, OX = 40, OY = 86;
-function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '') {
+// opc (o Saci usa o mesmo corpo): umaPerna, cabelo(cam, hx, hy, t), saia(cam, q, t), chapeu(cam, hx, hy, t)
+function curupiraPixel(pose, t, piscando = false, virados = true, exForcada = '', opc = {}) {
   const v = E5, cam = new Camada(QW, QH);
   const P = l => ({ x: OX + l.x * SM, y: OY + l.y * SM });
   const q0 = pose.quadril, inc = pose.inclina || 0;
@@ -386,11 +402,16 @@ function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '
     const linhas = forma === 'palma' ? PALMA : PUNHO, p = P(c);
     parte.carimbo(linhas, Math.round(p.x - 2), Math.round(p.y - linhas.length / 2), cores);
   };
+  // virados (o Curupira): o pé comprido para trás; sem virar (o Saci): o pé normal, para a frente
   const pePx = (parte, pe, cores) => {
     const p = P(pe.p), ponta = Math.abs(pe.ang) > 28;
+    if (virados) {
+      const linhas = ponta ? PE_PONTA_TRAS : PE_TRAS;
+      parte.carimbo(linhas, Math.round(p.x - (ponta ? 3 : 4)), Math.round(p.y - linhas.length + 2), cores);
+      return;
+    }
     const linhas = ponta ? PE_PONTA : PE;
-    const esp = virados;
-    parte.carimbo(linhas, Math.round(p.x - (esp ? 4 : 2)), Math.round(p.y - linhas.length + 2), cores, esp);
+    parte.carimbo(linhas, Math.round(p.x - 2), Math.round(p.y - linhas.length + 2), cores);
   };
   const corTras = { S: PM.peleS, d: PM.peleD, L: PM.pele }, corFrente = { S: PM.pele, d: PM.peleS, L: PM.peleL };
 
@@ -399,10 +420,12 @@ function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '
   mao(parte, maoL, formas[0], rampaTras);
   cam.colar(parte.contornar(PM.peleO));
   // 2. perna de trás e 3. perna da frente
-  parte = membroPx(W(pt(-3, 0)), peL.p, v.perna, -1, 3.2, corTras);
-  pePx(parte, peL, rampaTras);
-  cam.colar(parte.contornar(PM.peleO));
-  parte = membroPx(W(pt(3, 0)), peP.p, v.perna, -1, 3.2, corFrente);
+  if (!opc.umaPerna) {
+    parte = membroPx(W(pt(-3, 0)), peL.p, v.perna, -1, 3.2, corTras);
+    pePx(parte, peL, rampaTras);
+    cam.colar(parte.contornar(PM.peleO));
+  }
+  parte = membroPx(W(pt(opc.umaPerna ? 0 : 3, 0)), peP.p, v.perna, -1, opc.umaPerna ? 3.6 : 3.2, corFrente);
   pePx(parte, peP, MAPA_PELE);
   cam.colar(parte.contornar(PM.peleO));
   // 4. tronco: inclina deslocando linhas inteiras (nada de rotação livre)
@@ -416,12 +439,15 @@ function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '
   });
   cam.colar(parte.contornar(PM.peleO));
   // 5. saia de folhas e corda
+  if (opc.saia) opc.saia(cam, q, t);
+  else {
   parte = new Camada(QW, QH);
   const fase = Math.floor(t * 7 * (pose.agita ?? 1)) % 2, puxa = Math.round((pose.saia || 0) / 16);
   const saia = SAIA[fase].map((l, i) => i >= 3 && puxa > 0 ? l.slice(puxa) + '.'.repeat(puxa) : l);
   parte.carimbo(saia, Math.round(q.x - 6), Math.round(q.y - 1), MAPA_SAIA);
   cam.colar(parte.contornar(PM.verdeO));
   for (let x = -6; x <= 6; x++) cam.set(Math.round(q.x + x), Math.round(q.y - 2), x % 3 ? PM.corda : PM.cordaL);
+  }
   // 6. cabeça e orelha
   const cb = pose.cabeca || {};
   const hcL = W(pt(v.cabecaDx + (cb.dx || 0), -Tc - v.cabeca * 0.7 + (cb.dy || 0)));
@@ -433,9 +459,11 @@ function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '
   parte.carimbo(CABECA, hx, hy, MAPA_PELE);
   cam.colar(parte.contornar(PM.peleO));
   // 7. cabelo (pega fogo só no especial)  8. rosto
-  cabeloPx(cam, hx, hy, t, pose.vento || v.vento, pose.agita ?? 1);
+  if (opc.cabelo) opc.cabelo(cam, hx, hy, t);
+  else cabeloPx(cam, hx, hy, t, pose.vento || v.vento, pose.agita ?? 1);
   const pontas = pose.chamas > 0.05 ? cabeloFogo(cam, hx, hy, t, ex.fogo, pose.vento || v.vento, pose.chamas) : [];
   rostoPixel(cam, hx, hy, ex, t, piscando, pose.olhar);
+  if (opc.chapeu) opc.chapeu(cam, hx, hy, t);
   // 9. bola de energia do especial, na cor do elemento
   if (pose.energia) energiaEspecialPx(cam, P(pose.energia.c), pose.energia.r * SM * 1.3 + 0.6, pose.energia.tipo, t);
   // 10. braço da frente
@@ -446,7 +474,7 @@ function curupiraPixel(pose, t, piscando = false, virados = false, exForcada = '
   if (pose.frasco) frascoEspecialPx(cam, P(pose.frasco.c), pose.frasco.brilho);
   if (pose.estouro) estouroPx(cam, P(pose.estouro.c), pose.estouro.tipo, pose.estouro.fraco);
   if (pose.fumaca) fumacaMaosPx(cam, P(pose.fumaca.c), pose.fumaca.u);
-  return { cam, mao: P(maoP), pontas };
+  return { cam, mao: P(maoP), pontas, cabeca: pt(hx + 10, hy) };
 }
 
 /* ---------- efeitos dos especiais no corpo ---------- */

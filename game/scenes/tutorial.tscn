@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tutorial.gd" id="1_tutorial"]
+[ext_resource type="Resource" path="res://dados/tutorial.tres" id="2_dados"]
+[ext_resource type="PackedScene" uid="uid://cgscaaxbomnlu" path="res://scenes/curupira.tscn" id="3_curupira"]
+[ext_resource type="Script" path="res://scripts/saci_tutorial.gd" id="4_saci"]
+[ext_resource type="SpriteFrames" path="res://assets/pixel/saci/saci_frames.tres" id="5_frames"]
+[ext_resource type="Theme" uid="uid://0ukwsfegmodb" path="res://dados/tema_menus.tres" id="6_tema"]
+[ext_resource type="PackedScene" uid="uid://bvnebvbn71xmw" path="res://scenes/hud.tscn" id="7_hud"]
+[ext_resource type="PackedScene" uid="uid://2koum5on3ej0" path="res://scenes/menu_pausa.tscn" id="8_pausa"]
+[ext_resource type="Script" path="res://scripts/dica_botoes.gd" id="9_dica"]
+
+[node name="Tutorial" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_tutorial")
+dados_tutorial = ExtResource("2_dados")
+
+[node name="Fundo" type="Sprite2D" parent="."]
+z_index = -10
+
+[node name="Mundo" type="Node2D" parent="."]
+
+[node name="Alvos" type="Node2D" parent="."]
+
+[node name="Saci" type="Node2D" parent="." node_paths=PackedStringArray("alvo")]
+position = Vector2(944, 880)
+script = ExtResource("4_saci")
+alvo = NodePath("../Curupira")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Saci"]
+sprite_frames = ExtResource("5_frames")
+animation = &"idle"
+
+[node name="Balao" type="PanelContainer" parent="Saci"]
+offset_left = -300.0
+offset_top = -380.0
+offset_right = 300.0
+offset_bottom = -260.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("6_tema")
+
+[node name="Margem" type="MarginContainer" parent="Saci/Balao"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 10
+
+[node name="TextoSaci" type="Label" parent="Saci/Balao/Margem"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fala do Saci."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Curupira" parent="." instance=ExtResource("3_curupira")]
+position = Vector2(280, 784)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(960, 540)
+
+[node name="HUD" parent="." node_paths=PackedStringArray("curupira") instance=ExtResource("7_hud")]
+curupira = NodePath("../Curupira")
+sem_chefe = true
+
+[node name="Dica" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="CaixaDica" type="PanelContainer" parent="Dica"]
+unique_name_in_owner = true
+texture_filter = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -640.0
+offset_top = 36.0
+offset_right = 640.0
+offset_bottom = 120.0
+grow_horizontal = 2
+theme = ExtResource("6_tema")
+
+[node name="Margem" type="MarginContainer" parent="Dica/CaixaDica"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 8
+
+[node name="Dica" type="RichTextLabel" parent="Dica/CaixaDica/Margem"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+script = ExtResource("9_dica")
+modelo = "{jump} pular"
+
+[node name="MenuPausa" parent="." instance=ExtResource("8_pausa")]

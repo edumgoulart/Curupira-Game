@@ -78,7 +78,7 @@ func _process(_d: float) -> bool:
 		var area: String = cen.entrada_em(cur.position)
 		if area == id or passos > 400:
 			_soltar()
-			_ok(area == id, "chega na entrada %s em %d quadros (pos %s, área '%s', aviso '%s')" % [id, passos, cur.position / 4.0, area, mapa.get_node("%Aviso").text.replace("\n", " | ")])
+			_ok(area == id, "chega na entrada %s em %d quadros (pos %s, área '%s', aviso '%s')" % [id, passos, cur.position / 4.0, area, mapa.get_node("%Aviso").modelo.replace("\n", " | ")])
 			_foto("area_" + id)
 			# sem beco (Mula, que entra na mata em chamas): seguindo da entrada para dentro, ou o
 			# chão acaba ou continua dentro da entrada (antes dava para entrar num beco e sair do raio).
@@ -172,7 +172,7 @@ func _process(_d: float) -> bool:
 			mapa.get_node("Camera").position = cur.position
 		if passos == 4:
 			_ok(cen.pode_andar(cur.position), "%s: dá para pisar onde se conversa" % id)
-			_ok(mapa.get_node("%Aviso").text.ends_with("conversar"), "%s: aviso '%s'" % [id, mapa.get_node("%Aviso").text.replace("\n", " | ")])
+			_ok(mapa.get_node("%Aviso").modelo.ends_with("conversar"), "%s: aviso '%s'" % [id, mapa.get_node("%Aviso").modelo.replace("\n", " | ")])
 			_apertar("ui_accept")
 		if passos == 30:
 			var dl: Node = mapa.get_node("DialogoMapa")
@@ -191,13 +191,18 @@ func _process(_d: float) -> bool:
 		passos += 1
 		var sam: Sprite2D = cen.get_node("Samauma")
 		if passos == 1:
-			cur.position = sam.position + Vector2(0, -40)
-		if passos == 40:
-			_ok(sam.modulate.a < 0.6, "copa da samaúma translúcida com o Curupira atrás (alfa %.2f)" % sam.modulate.a)
+			# atrás da copa (o tronco fica de fora da transparência)
+			cur.position = sam.position + Vector2(0, -480)
+		if passos == 80:
+			var m: ShaderMaterial = sam.material as ShaderMaterial
+			var forca: float = m.get_shader_parameter("forca") if m else 0.0
+			_ok(forca > 0.9, "a copa da samaúma abre o furo com o Curupira atrás (força %.2f)" % forca)
+			_ok(m != null and float(m.get_shader_parameter("tronco")) > sam.offset.y, "o tronco da samaúma fica de fora do furo")
+			_ok(cen.get_node_or_null("FantasmaCurupira") == null, "sem cópia do Curupira por cima das árvores")
 			_foto("atras_da_samauma")
 			cur.position = sam.position + Vector2(0, 60)
-		if passos == 80:
-			_ok(sam.modulate.a > 0.95, "copa volta ao normal com o Curupira na frente (alfa %.2f)" % sam.modulate.a)
+		if passos == 120:
+			_ok(sam.material == null, "copa volta ao normal com o Curupira na frente")
 			print("FALHAS: ", falhas)
 			quit(1 if falhas else 0)
 	return false

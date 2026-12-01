@@ -7,3 +7,8 @@ extends Resource
 ## Nome que aparece no aviso "A / Espaço: conversar".
 @export var nome: String = ""
 @export var falas: Array[String] = []
+## Pergunta no fim da conversa (ex.: "Treinar com o Saci?"). Vazia = sem pergunta.
+@export var pergunta: String = ""
+## Respostas da pergunta, na ordem; a caixa avisa qual foi escolhida (sinal escolheu).
+## B / Esc escolhe a última (a do "não").
+@export var opcoes: Array[String] = []

@@ -87,14 +87,30 @@ function cabeloFrentePx(cam, hx, hy, t, costas, agita, giro = 0) {
   cam.colar(cab.contornar(PM.cabeloO));
 }
 
-// perna curta de mangueira: do quadril ao pé, com o pé virado para trás
-function pernaMapa(cam, a, b, cores, pe, espelho) {
+// pé de perfil do mapa, virado para trás (dedos para a esquerda): uma bolinha atrás do tornozelo,
+// que fica na coluna 4
+const PE_TRAS_MAPA = [
+  '...SS.',
+  'SSSSSL',
+  '.dddd.'
+];
+// perna curta de mangueira: do quadril ao pé. Com pe (de perfil), o pé virado para trás; sem pe
+// (de frente e de costas), a perna desce reta até o chão e termina num corte reto, sem bolinha
+// bola (de frente e na diagonal): [x0, y0] da bolinha do pé, que fica atrás da perna. O pé é
+// carimbado na mesma camada da perna, antes do contorno, para sair dela sem linha no meio.
+function pernaMapa(cam, a, b, cores, pe, bola = null) {
   const parte = new Camada(cam.W, cam.H);
-  parte.traco([a, lerp(a, b, 0.5), b], 3.2, cores.S);
+  const fim = pe ? b : pt(b.x, b.y + 2);
+  if (bola) parte.carimbo(PE_FRENTE_MAPA, bola[0], bola[1], MAPA_PELE);
+  parte.traco([a, lerp(a, b, 0.5), fim], 3.2, cores.S);
+  if (!pe) for (const [x, y] of parte.pixels()) if (y > b.y && !(bola && dentroDoPe(x - bola[0], y - bola[1]))) parte.apagar(x, y);
   parte.sombrear(cores.S, cores.d, cores.L);
-  if (pe) parte.carimbo(PE, Math.round(b.x - (espelho ? 4 : 2)), Math.round(b.y - 1), pe, espelho);
+  if (pe) parte.carimbo(PE_TRAS_MAPA, Math.round(b.x - 4), Math.round(b.y - 1), pe);
   cam.colar(parte.contornar(PM.peleO));
 }
+// de frente: o pé virado para trás aparece como uma bolinha mais larga que a perna, no pé dela
+const PE_FRENTE_MAPA = ['.SSSSS.', 'SSSSSSS', '.ddddd.'];
+const dentroDoPe = (x, y) => y >= 0 && y < PE_FRENTE_MAPA.length && x >= 0 && x < PE_FRENTE_MAPA[y].length && PE_FRENTE_MAPA[y][x] !== '.';
 function bracoMapa(cam, a, b, cores, punho) {
   const parte = new Camada(cam.W, cam.H);
   parte.traco([a, b], 2.6, cores.S);
@@ -134,16 +150,17 @@ function curupiraMapaPx(dir, passo, t = 0) {
   if (dir === 'lado') {
     // de perfil: braço de trás escondido atrás do tronco, passada com os pés virados para trás
     const peT = pt(cx - 1 - s * 4, chao - (s < -0.3 ? 1 : 0)), peF = pt(cx + 1 + s * 4, chao - (s > 0.3 ? 1 : 0));
-    // os dois braços ficam atrás do tronco: só a mão aparece quando balança para a frente ou para trás
+    // o braço de trás fica atrás do tronco (só a mão aparece quando balança); o da frente vem
+    // depois do tronco, por cima dele, balançando ao contrário da perna da frente
     bracoMapa(cam, pt(cx - 1, quadril - 5), pt(cx - 1 + s * 6, quadril - 1), CMAPA_COR_TRAS, CMAPA_RAMPA_TRAS);
-    bracoMapa(cam, pt(cx, quadril - 5), pt(cx - s * 6, quadril - 1), CMAPA_COR_FRENTE, MAPA_PELE);
-    pernaMapa(cam, pt(cx - 1, quadril), peT, CMAPA_COR_TRAS, CMAPA_RAMPA_TRAS, true);
-    pernaMapa(cam, pt(cx + 1, quadril), peF, CMAPA_COR_FRENTE, MAPA_PELE, true);
+    pernaMapa(cam, pt(cx - 1, quadril), peT, CMAPA_COR_TRAS, CMAPA_RAMPA_TRAS);
+    pernaMapa(cam, pt(cx + 1, quadril), peF, CMAPA_COR_FRENTE, MAPA_PELE);
     const linhas = [0, 1, 2, 3, 4, 5, 8, 10].map(i => TRONCO[i]);   // o tronco da luta, encurtado
     const tr = new Camada(cam.W, cam.H);
     tr.carimbo(linhas, cx - 5, quadril - linhas.length + 1, MAPA_PELE);
     cam.colar(tr.contornar(PM.peleO));
     saiaMapa(cam, cx, quadril - 1, t, agita);
+    bracoMapa(cam, pt(cx + 1, quadril - 6), pt(cx + 1 - s * 4, quadril - 1), CMAPA_COR_FRENTE, MAPA_PELE);
     const hx = cx - 10, hy = quadril - linhas.length - 15;
     const orelha = new Camada(cam.W, cam.H); orelha.carimbo(ORELHA, hx - 2, hy + 8, MAPA_PELE); cam.colar(orelha.contornar(PM.peleO));
     const cab = new Camada(cam.W, cam.H); cab.carimbo(CABECA, hx, hy, MAPA_PELE); cam.colar(cab.contornar(PM.peleO));
@@ -155,11 +172,14 @@ function curupiraMapaPx(dir, passo, t = 0) {
   // frente, costas e diagonais: as pernas sobem e descem alternadas (na diagonal, com um passinho de lado)
   const sobeE = s > 0.3 ? 1 : 0, sobeD = s < -0.3 ? 1 : 0, dxP = giro !== 0 ? Math.round(s * 1.5) : 0;
   const pes = [[cx - 2 + giro - dxP, sobeE], [cx + 2 + giro + dxP, sobeD]];
-  for (const [x, sobe] of pes) pernaMapa(cam, pt(cx + (x < cx + giro ? -2 : 2), quadril), pt(x, chao - sobe), CMAPA_COR_FRENTE, null);
-  // pés virados: de frente aparece o calcanhar; de costas, os dedos
-  for (const [x, sobe] of pes) {
+  // de frente e na diagonal, o pé virado para trás é uma bolinha no pé da perna, mais larga que ela
+  // (na diagonal, puxada para o lado de trás); de costas, só a perna (os dedos vêm abaixo)
+  for (const [x, sobe] of pes) pernaMapa(cam, pt(cx + (x < cx + giro ? -2 : 2), quadril), pt(x, chao - sobe), CMAPA_COR_FRENTE, null,
+    costas ? null : [x - 3 - giro * 2, chao - sobe - 1]);
+  // de costas aparecem os dedos (o pé redondo)
+  if (costas) for (const [x, sobe] of pes) {
     const pe = new Camada(cam.W, cam.H);
-    pe.carimbo(costas ? ['SSS', 'LSS', 'ddd'] : ['.SS', 'SSL', 'ddd'], x - 1, chao - sobe - 1, MAPA_PELE);
+    pe.carimbo(['SSS', 'LSS', 'ddd'], x - 1, chao - sobe - 1, MAPA_PELE);
     cam.colar(pe.contornar(PM.peleO));
   }
   const balanco = Math.round(s * 1.5);

@@ -51,13 +51,14 @@ Nomes de animação esperados no código: documentar no topo de cada script quai
 | `jump` | Espaço | A |
 | `attack_basic` | J | X |
 | `attack_special` | K | Y |
-| `dash` | L | B |
+| `dash` | Shift | B |
 | `aim_up` | W / ↑ | direcional ↑ / analógico ↑ |
 | `crouch` | S / ↓ | direcional ↓ / analógico ↓ |
-| `aim_lock` | Shift | L2 |
+| `aim_lock` | L | L2 |
 | `pause` | Esc | Start |
 
 Controle é a forma principal de jogar; teclado também precisa funcionar 100%.
+O jogador pode trocar as teclas e os botões em Opções > Controles (`TrocaControles`); a tabela é o padrão.
 
 ### Camadas de colisão
 | Layer | Nome | Uso |
@@ -82,7 +83,7 @@ Hitbox do jogador só detecta hurtbox de inimigo e vice-versa — **resolver com
 
 - Curupira aguenta **4 golpes**; no 4º perde a fase. Encostar no chefe tira 1 golpe.
 - **Dash dá invencibilidade.**
-- Curupira atira em **8 direções**: para a frente, diagonais e para cima de pé; para baixo só no ar; agachado atira rente ao chão. Segurando `aim_lock` (Shift / L2) fica parado e mira em qualquer direção.
+- Curupira atira em **8 direções**: para a frente, diagonais e para cima de pé; para baixo só no ar; agachado atira rente ao chão. Segurando `aim_lock` (L / L2) fica parado e mira em qualquer direção.
 - Ataque básico + ataque especial. Especial **carrega por acertos no chefe**, não por dano causado (estourar coração do Boto não carrega).
 - Troca de ataques e dificuldade só no painel da área do chefe, no **mapa do mundo**, antes da fase — nunca durante a luta.
 - Ataques iniciais: **Tiro de Folha** (básico, rajada de folhas) e **Instinto Selvagem** (especial, energia em forma de cabeça de onça).

@@ -1,0 +1,53 @@
+{
+ "garrafa": {
+  "nome": "garrafa",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [32, 19],
+  "centro": [9, 17],
+  "nota": "estados: inteira, rachada, bem rachada (o jogo escolhe pelo golpe)",
+  "quadros": 3
+ },
+ "garrafa_quebra": {
+  "nome": "garrafa_quebra",
+  "fps": 16,
+  "loop": false,
+  "tamanho": [32, 19],
+  "centro": [9, 17],
+  "quadros": 7
+ },
+ "garrafa_deitada": {
+  "nome": "garrafa_deitada",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [28, 14],
+  "centro": [9, 11],
+  "nota": "estados: inteira, rachada, bem rachada",
+  "quadros": 3
+ },
+ "garrafa_deitada_quebra": {
+  "nome": "garrafa_deitada_quebra",
+  "fps": 16,
+  "loop": false,
+  "tamanho": [28, 14],
+  "centro": [9, 11],
+  "quadros": 7
+ },
+ "garrafao": {
+  "nome": "garrafao",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [82, 41],
+  "centro": [39, 38],
+  "nota": "só quebra com o especial",
+  "quadros": 1
+ },
+ "garrafao_quebra": {
+  "nome": "garrafao_quebra",
+  "fps": 16,
+  "loop": false,
+  "tamanho": [82, 41],
+  "centro": [39, 38],
+  "quadros": 9
+ }
+}

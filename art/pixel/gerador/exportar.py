@@ -55,6 +55,11 @@ if m:
     gravar(f'{destino}/mapa/andavel.png', m['andavel'])
     gravar(f'{destino}/mapa/objetos.png', m['objetos'])
     gravar_json(f'{destino}/mapa/dados.json', m['dados'])
+# tutorial (treino do Saci): o fundo comprido e os dados do percurso (dados.json, pelo mesmo motivo do mapa)
+tu = dados.get('tutorial')
+if tu:
+    gravar(f'{destino}/tutorial/fundo.png', tu['fundo'])
+    gravar_json(f'{destino}/tutorial/dados.json', tu['dados'])
 # fonte em BMFont (texto): o Godot importa o .fnt como FontFile
 for nome, f in dados.get('fontes', {}).items():
     gravar(f'{destino}/ui/fonte_{nome}.png', f['png'])

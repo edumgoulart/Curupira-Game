@@ -80,6 +80,7 @@ func atirar_especial(direcao: int, angulo: float = 0.0) -> void:
 		projetil.duracao_veneno = especial.duracao_veneno
 		projetil.lentidao = especial.lentidao
 		projetil.duracao_lentidao = especial.duracao_lentidao
+		projetil.e_especial = true
 		_lancar(projetil)
 	disparou.emit()
 

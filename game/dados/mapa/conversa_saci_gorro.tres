@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ConversaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/conversa_data.gd" id="1_script"]
+
+[resource]
+script = ExtResource("1_script")
+nome = "Saci"
+falas = Array[String](["Saci: E aí, Curupira! Meu gorro tá aqui, firme, graças a tu.", "Saci: Quer treinar mais um pouco? Comigo é de graça."])
+pergunta = "Treinar com o Saci?"
+opcoes = Array[String](["Bora treinar!", "Agora não"])

@@ -177,9 +177,23 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     - são uns 1520 objetos no mapa. Ver se o mapa roda liso;
     - **a beira de baixo** (pedido do Eduardo: "embaixo fica um bagulho vazio"): a mata continua
       para fora do mapa, com fileiras de árvores com o pé até 78 px abaixo da beira
-      (`ALEM_DE_BAIXO` em `mapa_px.js`). A última coisa que se vê embaixo são as copas; os lados e
-      o topo continuam com os arbustos. Ver se a copa translúcida delas não fica estranha quando
-      o Curupira anda perto da beira de baixo;
+      (`ALEM_DE_BAIXO` em `mapa_px.js`). A última coisa que se vê embaixo são as copas. Os arbustos
+      da beira de baixo saíram (pedido do Eduardo: "o limite do mundo é as próprias árvores"); os
+      lados e o topo continuam com eles. Ver se dá para entender onde acaba o mapa embaixo;
+    - **Curupira atrás das árvores** (pedidos do Eduardo: atrás de várias ele sumia; depois as
+      árvores ficaram transparentes demais; o tronco não pode ficar transparente; e os troncos
+      redesenhados por cima ficaram "flutuando"). Agora é um **furo na copa** em volta dele, como
+      em muitos jogos vistos de cima: só a parte da copa perto do Curupira fica transparente e vai
+      voltando aos poucos até ficar inteira. No meio do furo ainda se veem as folhas: somando todas
+      as copas por cima dele, aparece 55% do que está atrás (`FURO_VISIVEL`; cada copa fica com a
+      transparência que dá esse total, contando quantas têm folha em cima do corpo); o resto da árvore não muda. Só as árvores da
+      frente dele abrem o furo, e o tronco nunca (o gerador mede onde a copa começa em cada árvore:
+      `linhaDoTronco` em `exportar.js`, "tronco" no `dados.json`). Atrás de várias copas todas abrem
+      o furo no mesmo lugar, então ele continua aparecendo, e pelo furo se veem os troncos das
+      árvores logo atrás dele. Saíram a cópia do Curupira por cima das copas e os troncos
+      redesenhados. Tamanho, força e velocidade: `FURO_*` em `cenario_mapa.gd`; o shader é o
+      `copa_mapa.gdshader`. Ver andando pela mata fechada se o furo é grande o bastante, se a borda
+      suave fica bonita e se em alguma árvore a linha do tronco caiu errada.
     - **a terra perto da ponte** (pedido do Eduardo: "a terra bugada"): a terra arrasada em volta
       da fábrica não tem mais o canto reto. O contorno sai do ruído, com a grama rareando num
       pontilhado, e na margem de cá da ponte há tocos e um tronco caído, fora da trilha;
@@ -342,6 +356,100 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     botão "Opções", que abre a mesma tela por cima da pausa, sem o fundo animado. B, Esc, Start ou
     "Voltar" fecham e voltam para a pausa. Ver se a navegação no controle fica certa (o foco volta no
     botão "Opções").
+
+- **Saci e o treino (tutorial)**, pedido do Eduardo: o Saci fica embaixo da samaúma, no mapa, e
+  falar com ele leva a um treino no estilo do tutorial do Cuphead (uma fase que rola para o lado,
+  sem luta). Passou no `game/testes/teste_tutorial.gd` e no `teste_saci.gd`, mas ninguém jogou.
+  - **Mapa (F6 em `scenes/mapa.tscn`):** "A / Espaço: conversar" perto do Saci; a conversa termina
+    em "Treinar com o Saci?" (direcional ou A/D escolhe, A confirma, B responde "Agora não").
+    Ver se o Saci não fica escondido atrás das sapopemas e se o raio de conversa (42 px da arte,
+    `SACI` em `mapa_px.js`) não é grande demais.
+  - **Gorro (segredo):** o Saci começa sem o gorro. O gorro fica caído na mata verde de baixo, à
+    direita da samaúma, longe da queimada (pedido do Eduardo: vermelho perto das brasas não dava
+    para ver), com um brilhinho. Como a mata é fechada, ele cai numa clareirinha: as poucas árvores
+    que tapariam ele saem (`lugarDoGorro` e `tiraArvoresDoGorro` em `mapa_px.js`). Ficou maior, mais
+    vivo e com a boca do gorro aparecendo. **Sem dica nenhuma** (pedido do Eduardo): saiu a fala do
+    Saci sobre o gorro; tem que se meter na mata para achar. Pegar e levar ao Saci faz ele aparecer
+    com o gorro no mapa e no treino. Fica salvo no save. Ver se dá para achar andando pela mata.
+    **Falta decidir o que mais o gorro faz** (por enquanto, nada).
+  - **Treino (F6 em `scenes/tutorial.tscn`):** 11 lições em sequência: andar, pular (tronco e
+    cupinzeiro), atirar, mirar para cima, diagonal (garrafa em cima dos espinhos), agachar, dash
+    (espinheiro alto), pulo com dash (barranco), trava de mira (garrafa na vala), especial
+    (garrafão) e a placa de saída, que volta ao mapa na frente do Saci. O Saci some num redemoinho
+    e aparece em cada lição, fala num balão e a dica dos botões fica no alto. Espinho e barranco
+    só mandam de volta para o começo da lição. Conferir em cada lição se dá para fazer, se a fala
+    dá tempo de ler e se o balão não sai da tela no começo e no fim da fase.
+  - O chão, os obstáculos, os espinhos e as caixas de dano das garrafas são montados por código a
+    partir do `assets/pixel/tutorial/dados.json` do gerador (como o mapa). Para mudar, mexer em
+    `TUT` no `tutorial_px.js` e exportar de novo. Os textos e quantos tiros cada garrafa aguenta
+    (`golpes_garrafa`) estão em `dados/tutorial.tres`.
+  - Saiu o cachimbo do Saci (pedido do Eduardo); na fala ele gesticula com a mão aberta.
+  - **Saci refeito como o Curupira** (pedido do Eduardo: "copiar as proporções", "olho bugadasso").
+    No treino ele usa o mesmo corpo do Curupira (`curupiraPixel`, com ganchos para uma perna só, o
+    calção, o cabelo crespo e o gorro), com a pele mais escura e a íris âmbar (a escura sumia junto
+    com a pupila e virava um risco branco). No mapa ele é montado com as peças do Curupira do mapa
+    (`saciMapaPx` em `saci_px.js`), virado na diagonal e com a mão na cintura. O gorro ficou maior e
+    mais claro. Conferir no treino (falar, acenar, sumir no redemoinho) e no mapa, com e sem gorro.
+    O aceno agora é com o braço esticado para a frente (para cima, a mão tapava o rosto).
+  - A garrafa do toco desceu para a altura do tiro de pé (toco mais baixo), para acertar sem pular.
+  - **Mata do treino refeita pelas fotos** (pedido do Eduardo: "mais parecido com a Amazônia", "mata
+    mais fechada"). Três fileiras de troncos finos e retos, cada uma mais clara e azulada que a da
+    frente, com copas emendadas no alto (quase sem céu), açaís, cipós e sub-bosque fechado. O treino
+    começa na frente de uma samaúma enorme: tronco cinza que passa do alto da tela, galhos abrindo lá
+    em cima e sapopemas em degrau até longe. As árvores da frente ganharam sapopemas pequenas e copa
+    no tom da mata. Ver se o fundo não fica cheio demais atrás do Curupira e das garrafas.
+  - **Espinheiros de palmeira espinhenta** (murumuru, tucumã, jacitara): estipes de fibra marrom com
+    agulhas pretas compridas e exageradas (até 22 px da arte) de ponta clara. O alto é uma touceira
+    de três estipes com folhas em cima; o baixo, um estipe caído com brotos. A moita da frente abaixa
+    atrás deles (clareira) para as agulhas não sumirem. As caixas de dano não mudaram: as agulhas
+    passam um pouco da caixa (mais justo para quem pula rente). Ver se fica claro que machuca.
+- **Ícone do botão nas dicas** (pedido do Eduardo). O autoload `Controles` vê se a pessoa está no
+  teclado ou no controle (troca na hora, pela última coisa apertada) e qual controle: Xbox,
+  PlayStation, Nintendo (Switch, 3DS) ou genérico (os quatro botões em losango com o certo aceso).
+  As dicas usam `DicaBotoes` com chaves no texto (`{jump} pular`). Mudaram: o treino, o aviso do
+  mapa, a caixa de conversa e a abertura. Os ícones são do gerador (`botoes_px.js`). Conferir:
+  - no F6, apertar uma tecla e depois um botão do controle e ver as dicas trocarem;
+  - se o controle de vocês aparece com a família certa (o nome vem do sistema). Se cair no
+    genérico, dá para pôr um pedaço do nome em `NOMES_FAMILIA` no `controles.gd`;
+  - o 3DS com Linux: se o sistema não mandar o nome nem o fabricante, ele cai no genérico. E se os
+    botões dele não estiverem na base do SDL, o Godot pode trocar a ordem (aí o pulo não sai no
+    botão de baixo, nem só nas dicas).
+- **Trocar teclas e botões (Opções > Controles)**, pedido do Eduardo. Passou no
+  `game/testes/teste_controles.gd`, mas ninguém mexeu com teclado e controle de verdade.
+  - **Padrão novo no teclado:** dash no **Shift** e trava da mira no **L** (antes era o contrário).
+    O GDD e o TDD (já entregues) ainda dizem L / Shift; a tabela do `CLAUDE.md` foi atualizada.
+  - A tela mostra a tecla e o botão de cada ação com o ícone. Escolhe a ação e a coluna, aperta
+    A / Enter e depois a tecla ou o botão novo. Se outra ação já usava, **as duas trocam** (a outra
+    fica com a tecla antiga) e a tela diz o que mudou. Esc cancela (menos na Pausa, que pode ser o
+    Esc); sem apertar nada em 5 s, cancela sozinho (é o jeito de cancelar no controle). "Restaurar
+    padrão" volta tudo.
+  - No controle, as direções ficam fixas no direcional e no analógico, e o direcional não pode
+    ser escolhido para as outras ações. Os gatilhos (L2/R2) e os botões extras (Select, L3/R3,
+    pás de trás...) valem.
+  - Fica salvo no `user://configuracoes.cfg` (só o que mudou do padrão), separado do save. As
+    dicas do jogo mostram a tecla nova na hora.
+  - Os desenhos de todas as teclas (letras, números, F1..F12, teclado numérico, pontuação, Ç do
+    ABNT2) e botões estão no gerador (`botoes_px.js`). Tecla sem desenho aparece com o nome escrito.
+  - Ver: trocar, conferir no treino e na luta, fechar o jogo e abrir de novo; com o teclado ABNT2,
+    se o Ç e o ´ aparecem certos; e com o controle, se a coluna mostra a família certa.
+- **Pé do Curupira virado para trás** (pedido do Eduardo: "faz o pé pra trás mesmo", e depois
+  "corta na metade", "uma bolinha mais pra trás"). Na luta, o pé é uma bolinha do tamanho do pé
+  antigo, só que deslocada para trás do tornozelo (`PE_TRAS` e `PE_PONTA_TRAS` em `desenho.js`);
+  antes a exportação desenhava o pé para a frente. Vale também para as cenas 1 e 4 da abertura. O
+  Saci continua com o pé para a frente. No mapa, o pé sai da perna sem linha no meio (mesma camada,
+  um contorno só): de lado, uma bolinha 4 px para trás (`PE_TRAS_MAPA`); de frente e na diagonal,
+  uma bolinha mais larga que a perna, puxada para trás na diagonal (`PE_FRENTE_MAPA`); de costas, o
+  pé redondo de antes. Ver correndo, pulando e agachado na luta, e andando nas 8 direções no mapa.
+- **Mapa bugado depois de exportar a arte (placas viram bandeiras, Saci vira fumaça).** O
+  `dados.json` era lido do disco e o `objetos.png` vinha da importação do editor. Quando o gerador
+  exportava com o jogo aberto, ou antes de o editor reimportar (ele só reimporta quando a janela
+  dele ganha o foco), os dois se desencontravam. Agora, rodando pelo editor, o mapa e o treino leem
+  o PNG direto do arquivo (`ArteFresca` em `scripts/arte_fresca.gd`). No jogo exportado continua
+  a importação normal. As folhas dos personagens (`*_frames.tres`) ainda dependem da
+  reimportação: depois de exportar, clicar na janela do Godot antes de rodar.
+- **Dica do treino nítida:** a caixa estava num `CanvasLayer`, que não herda o filtro `Nearest` da
+  cena e usava o `Linear` do projeto. Se outra tela num `CanvasLayer` parecer borrada, é a mesma
+  coisa: `texture_filter = Nearest` no primeiro Control dela.
 
 - **Decisões da v1.0 (GDD e TDD), para conferir no F6:**
   - a trava de mira no **L2** do controle (o Shift continua no teclado);

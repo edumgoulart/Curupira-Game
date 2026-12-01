@@ -1,5 +1,6 @@
 extends Control
-## Opções: volume geral, da música e dos efeitos (0 a 100, de 10 em 10) e o modo de teste.
+## Opções: volume geral, da música e dos efeitos (0 a 100, de 10 em 10), os controles e o modo de
+## teste. O botão "Controles" é criado aqui (sem mexer na cena) e abre a tela_controles.gd por cima.
 ## Quem guarda e aplica é o autoload Configuracoes; esta tela só mostra e muda.
 ## No controle: ↑/↓ escolhe a linha, ←/→ muda o volume, A liga/desliga o modo de teste.
 ## O modo de teste só aparece rodando pelo Godot (no jogo exportado ele não existe).
@@ -10,8 +11,12 @@ extends Control
 
 signal fechou
 
+const TelaControles: GDScript = preload("res://scripts/tela_controles.gd")
+
 ## true quando é aberta por cima de uma pausa (quem abre põe antes do add_child).
 var sobreposta: bool = false
+var _controles: Control
+var _botao_controles: Button
 
 ## Slider e texto do valor de cada volume (o nome é a chave em Configuracoes.volumes).
 @onready var _linhas: Dictionary = {
@@ -37,15 +42,40 @@ func _ready() -> void:
 	%ModoTeste.toggled.connect(func(ligado: bool) -> void:
 		Configuracoes.ligar_modo_teste(ligado)
 		_mostrar_modo_teste())
+	_botao_controles = Button.new()
+	_botao_controles.name = "Controles"
+	_botao_controles.text = "Controles"
+	_botao_controles.custom_minimum_size = Vector2(0, 72)
+	_botao_controles.pressed.connect(_abrir_controles)
+	# logo depois do som, antes do modo de teste
+	%Teste.add_sibling(_botao_controles)
+	%Teste.get_parent().move_child(_botao_controles, %Teste.get_index())
 	# Foco no primeiro volume para dar para navegar com o controle.
 	%VolumeGeral.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _controles != null:
+		return
 	# B no controle / Esc no teclado volta (para o menu principal, ou fecha por cima da pausa).
 	if event.is_action_pressed("ui_cancel") or (sobreposta and event.is_action_pressed("pause")):
 		get_viewport().set_input_as_handled()
 		_on_voltar_pressed()
+
+
+func _abrir_controles() -> void:
+	$Painel.visible = false
+	var tela: Control = TelaControles.new()
+	tela.name = "TelaControles"
+	tela.connect("fechou", _controles_fechou)
+	_controles = tela
+	add_child(tela)
+
+
+func _controles_fechou() -> void:
+	_controles = null
+	$Painel.visible = true
+	_botao_controles.grab_focus()
 
 
 func _mostrar_valor(nome: String) -> void:

@@ -1,0 +1,184 @@
+{
+ "tamanho": [2720, 270],
+ "chao_y": 220,
+ "escala_no_jogo": 4,
+ "inicio": 70,
+ "solidos": [
+  [
+   0,
+   220,
+   2060,
+   290
+  ],
+  [
+   2200,
+   220,
+   2330,
+   290
+  ],
+  [
+   2330,
+   256,
+   2410,
+   290
+  ],
+  [
+   2410,
+   220,
+   2720,
+   290
+  ],
+  [
+   470,
+   206,
+   500,
+   220
+  ],
+  [
+   641,
+   180,
+   667,
+   220
+  ],
+  [
+   891,
+   207,
+   909,
+   220
+  ]
+ ],
+ "perigos": [
+  {
+   "id": "espinhos",
+   "ret": [
+    1362,
+    211,
+    1438,
+    220
+   ]
+  },
+  {
+   "id": "espinheiro",
+   "ret": [
+    1884,
+    150,
+    1926,
+    220
+   ]
+  }
+ ],
+ "queda_y": 285,
+ "alvos": [
+  {
+   "id": "garrafa_toco",
+   "tipo": "garrafa",
+   "pos": [900, 207]
+  },
+  {
+   "id": "garrafa_cipo",
+   "tipo": "garrafa",
+   "pos": [1110, 140]
+  },
+  {
+   "id": "garrafa_galho",
+   "tipo": "garrafa",
+   "pos": [1402, 121]
+  },
+  {
+   "id": "garrafa_chao",
+   "tipo": "garrafa_deitada",
+   "pos": [1700, 220]
+  },
+  {
+   "id": "garrafa_vala",
+   "tipo": "garrafa",
+   "pos": [2372, 256]
+  },
+  {
+   "id": "garrafao",
+   "tipo": "garrafao",
+   "pos": [2584, 220],
+   "especial": true
+  }
+ ],
+ "estacoes": [
+  {
+   "id": "andar",
+   "gatilho": 0,
+   "saci": 236,
+   "volta": 70,
+   "passar": 380
+  },
+  {
+   "id": "pular",
+   "gatilho": 380,
+   "saci": 418,
+   "volta": 400,
+   "passar": 700
+  },
+  {
+   "id": "atirar",
+   "gatilho": 700,
+   "saci": 760,
+   "volta": 720,
+   "quebrar": "garrafa_toco"
+  },
+  {
+   "id": "mirar_cima",
+   "gatilho": 960,
+   "saci": 1010,
+   "volta": 980,
+   "quebrar": "garrafa_cipo"
+  },
+  {
+   "id": "diagonal",
+   "gatilho": 1190,
+   "saci": 1236,
+   "volta": 1300,
+   "quebrar": "garrafa_galho"
+  },
+  {
+   "id": "agachar",
+   "gatilho": 1480,
+   "saci": 1530,
+   "volta": 1500,
+   "quebrar": "garrafa_chao"
+  },
+  {
+   "id": "dash",
+   "gatilho": 1760,
+   "saci": 1800,
+   "volta": 1836,
+   "passar": 1950
+  },
+  {
+   "id": "pulo_dash",
+   "gatilho": 1950,
+   "saci": 1996,
+   "volta": 2016,
+   "passar": 2214
+  },
+  {
+   "id": "travar_mira",
+   "gatilho": 2214,
+   "saci": 2252,
+   "volta": 2240,
+   "quebrar": "garrafa_vala"
+  },
+  {
+   "id": "especial",
+   "gatilho": 2430,
+   "saci": 2470,
+   "volta": 2450,
+   "quebrar": "garrafao"
+  },
+  {
+   "id": "fim",
+   "gatilho": 2600,
+   "saci": 2640,
+   "volta": 2620,
+   "passar": 2700
+  }
+ ],
+ "saida": 2700
+}

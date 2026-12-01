@@ -91,6 +91,14 @@ const CRIATURAS = {
 // tamanho das criaturas no mapa: a mesma proporção do combate. Na luta o Curupira tem 52 px de
 // altura; no mapa, 39. Os chefes da arena são reduzidos na mesma razão.
 const ESCALA_CRIATURA = 39 / 52;
+// o Saci, no pé da samaúma (na frente das tábuas, à direita de onde o Curupira começa): conversa e
+// leva para o treino. "volta" é onde o Curupira aparece quando sai do treino. Fica sem o gorro até o
+// Curupira achar o gorro perdido na mata (um segredo do mapa) e devolver; daí aparece com ele.
+const SACI = { base: pt(752, 534), raio: 42, volta: pt(728, 566) };
+// o gorro fica caído atrás de uma árvore da mata de baixo, longe das trilhas (escolhido em
+// montarMapa, depois de saber onde dá para andar); o raio é de onde dá para pegar
+let GORRO_MAPA = null;
+const GORRO_RAIO = 14;
 
 /* ---------- utilidades ---------- */
 function ruido(x, y, e, sem = 0) {
@@ -509,10 +517,12 @@ function chamasDaMata() {
     CHAMAS_MATA.push({ x, y, larg: 8 + hash(k) * 6, alt: 8 + hash(k + 1) * 9, sem: k });
   }
 }
-// arbustos na beira do mapa, no jeito da área (escuros na Cuca, chamuscados no fogo)
+// arbustos na beira do mapa, no jeito da área (escuros na Cuca, chamuscados no fogo). Na beira de
+// baixo não tem (pedido do Eduardo): lá o limite são as próprias árvores, que continuam para fora
 function arbustosDaBorda(cam) {
   for (let gy = 4; gy < MAPA_H; gy += 9) for (let gx = 4; gx < MAPA_W; gx += 12) {
     const k = gx * 0.53 + gy * 2.1, x = Math.round(gx + (hash(k) - 0.5) * 8), y = Math.round(gy + (hash(k + 3) - 0.5) * 6);
+    if (MAPA_H - 1 - y < Math.min(x, y, MAPA_W - 1 - x)) continue;
     const borda = Math.min(x, y, MAPA_W - 1 - x, MAPA_H - 1 - y);
     if (borda > 10 + hash(k + 7) * 10 || x < 0 || y < 0 || x >= MAPA_W || y >= MAPA_H) continue;
     const t = ter(x, y);
@@ -1173,10 +1183,10 @@ function ponteMapa(cam) {
 
 /* ---------- as criaturas libertadas (os mesmos desenhos das lutas, sem o chip) ---------- */
 // desenha um chefe da arena numa camada da arena e cola com a base (pés ou linha d'água) em (x, y)
-function chefeNoMapa(cam, x, y, desenhar, X, Y) {
+function chefeNoMapa(cam, x, y, desenhar, X, Y, escala = ESCALA_CRIATURA) {
   const l = nova();
   desenhar(l);
-  cam.colar(reduzir(l, ESCALA_CRIATURA, X, Y), Math.round(x - X), Math.round(y - Y));
+  cam.colar(reduzir(l, escala, X, Y), Math.round(x - X), Math.round(y - Y));
 }
 // reduz uma camada pela fração f em volta de (ax, ay), sem misturar cores: cada pixel novo
 // pega a cor que mais aparece no pedaço que ele cobre (o contorno escuro ganha nos empates)
@@ -1201,6 +1211,62 @@ function reduzir(l, f, ax, ay) {
     r.setI(X, Y, melhor);
   }
   return r;
+}
+// o Saci no mapa: o mesmo desenho do treino, reduzido como as criaturas
+// o Saci é pequeno na luta e o Curupira do mapa é cabeçudo: na escala dos chefes ele ficava com
+// cara de bebê. Com 0,9 ele fica da altura do Curupira do mapa.
+// o Saci do mapa é desenhado no jeito do Curupira do mapa (saciMapaPx, em saci_px.js)
+function saciMapa(cam, x, y, t, gorro) {
+  cam.colar(saciMapaPx(t, gorro), Math.round(x - SMAPA_ANCORA.x), Math.round(y - SMAPA_ANCORA.y));
+}
+// o gorro caído no chão, com um brilhinho de vez em quando (para quem passa perto reparar)
+function gorroPerdidoMapa(cam, x, y, t) {
+  gorroCaidoPx(cam, Math.round(x), Math.round(y));
+  const v = voltaM(t);
+  // brilho grande em cima da ponta e um menor na boca do gorro, em tempos trocados
+  const estrela = (bx, by, r) => {
+    cam.set(bx, by, '#FFFFFF');
+    for (let k = 1; k <= r; k++) for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k]]) cam.set(bx + dx, by + dy, k === r ? '#FFE8A0' : '#FFFFFF');
+  };
+  if (v > 0.3 && v < 0.9) estrela(x + 4, y - 10, v < 0.45 || v > 0.75 ? 1 : v < 0.55 || v > 0.65 ? 2 : 3);
+  if (v < 0.2 || v > 0.95) estrela(x - 8, y - 9, 1);
+}
+// onde o gorro fica: dá para pisar em volta, longe das trilhas e das entradas, na mata verde de baixo,
+// longe da queimada (vermelho perto das brasas não dá para ver), encostado no pé de uma árvore. A mata de baixo é tão fechada que
+// sempre tem copa na frente; então o gorro caiu numa clareirinha: as poucas árvores que tapariam ele
+// saem (tiraArvoresDoGorro), para dar para ver de longe. Escolhe o lugar onde menos árvores saem.
+// Roda antes de marcar os pés das árvores, para as que saem não deixarem parede invisível.
+const tapaGorro = (o, x, y) => (o.pe[0] > 0 || o.pe[1] > 0) && !o.mostrar && !/^(placa|poste|cerca|portao|samauma)/.test(o.nome)
+  && o.y - y > -2 && o.y - y < 90 && Math.abs(o.x - x) < (o.y - y < 12 ? 6 : 26);
+function lugarDoGorro() {
+  const arvores = OBJETOS.filter(o => o.transparente && o.nome !== 'samauma');
+  const dePe = OBJETOS.filter(o => o.pe[0] > 0 || o.pe[1] > 0);
+  // as árvores queimadas (com brasa vermelha, que confunde com o gorro) e as que rebrotam no lugar delas
+  const queimadas = OBJETOS.filter(o => /^(arvore_queimada|castanheira_fogo|arvore_rebrota|castanheira_rebrota)/.test(o.nome));
+  const distQueimada = (x, y) => Math.min(...queimadas.map(o => Math.hypot(o.x - x, (o.y - y) * 1.3)));
+  let melhor = null, nota = -Infinity;
+  for (let y = 600; y < MAPA_H - 30; y += 2) for (let x = 700; x < MAPA_W - 60; x += 2) {
+    let livre = true;
+    for (let dy = -4; dy <= 4 && livre; dy++) for (let dx = -6; dx <= 6 && livre; dx++) {
+      const i = (y + dy) * MAPA_W + x + dx;
+      if (!ANDAVEL.has(TER[i]) || BLOQ[i]) livre = false;
+    }
+    if (!livre || ter(x, y) === TRN.QUEIMADO || ter(x, y) === TRN.AREIA) continue;
+    // o pé de uma árvore logo atrás (sem pisar no tronco dela)
+    if (!arvores.some(o => y - o.y >= 4 && y - o.y <= 9 && Math.abs(o.x - x) <= 8)) continue;
+    if (dePe.some(o => Math.abs(o.x - x) < o.pe[0] + 7 && Math.abs(o.y - y) < o.pe[1] + 5 && !tapaGorro(o, x, y))) continue;
+    const dTrilha = Math.min(...Object.values(TRILHAS).map(tr => distPoli(pt(x, y), tr).d));
+    if (dTrilha < 56 || Object.values(ENTRADAS).some(e => Math.hypot(e.centro.x - x, e.centro.y - y) < 90)) continue;
+    const dq = distQueimada(x, y);
+    if (dq < 200 || bioma(x, y).mula > 0.1) continue;
+    const saem = dePe.filter(o => tapaGorro(o, x, y)).length;
+    const n = dTrilha * 0.3 - saem * 20 + hash(x * 0.37 + y * 0.71) * 6;
+    if (n > nota) { nota = n; melhor = pt(x, y); }
+  }
+  return melhor || pt(820, 740);
+}
+function tiraArvoresDoGorro(g) {
+  for (let i = OBJETOS.length - 1; i >= 0; i--) if (tapaGorro(OBJETOS[i], g.x, g.y)) OBJETOS.splice(i, 1);
 }
 function luzCor(cor) {
   const v = parseInt(cor.slice(1, 7), 16);
@@ -1523,7 +1589,7 @@ function montarMapa() {
   };
   let k = 0;
   // Embaixo a mata continua para fora do mapa: mais fileiras com o pé abaixo da beira, das quais só
-  // aparece a copa, por cima dos arbustos (senão a beira de baixo fica vazia atrás deles). O
+  // aparece a copa (senão a beira de baixo fica vazia). O
   // terreno delas é o da beira (ya), para não pôr árvore em cima do rio.
   for (let gy = 6; gy < MAPA_H + ALEM_DE_BAIXO; gy += 11) for (let gx = 6; gx < MAPA_W; gx += 13) {
     k++;
@@ -1557,6 +1623,14 @@ function montarMapa() {
   objeto('mula_livre', CRIATURAS.mula.base.x, CRIATURAS.mula.base.y, (c, x, y, t) => mulaLivre(c, x, y, t), { animado: true, mostrar: 'concluiu:fase1', pe: [0, 0], caixa: [200, 140, 100, 128] });
   objeto('cuca_livre', CRIATURAS.cuca.base.x, CRIATURAS.cuca.base.y, (c, x, y, t) => cucaLivre(c, x, y, t), { animado: true, mostrar: 'concluiu:fase2', pe: [0, 0], caixa: [180, 160, 90, 150] });
   objeto('boto_livre', CRIATURAS.boto.base.x, CRIATURAS.boto.base.y, (c, x, y, t) => botoLivre(c, x, y, t), { animado: true, mostrar: 'concluiu:fase3', pe: [0, 0], caixa: [180, 130, 90, 110] });
+  // o Saci (sem o gorro até o Curupira achar; não some, então bloqueia um pezinho)
+  objeto('saci', SACI.base.x, SACI.base.y, (c, x, y, t) => saciMapa(c, x, y, t, false), { animado: true, mostrar: 'saci_sem_gorro', pe: [4, 2], caixa: [80, 70, 40, 62] });
+  objeto('saci_gorro', SACI.base.x, SACI.base.y, (c, x, y, t) => saciMapa(c, x, y, t, true), { animado: true, mostrar: 'saci_com_gorro', pe: [4, 2], caixa: [80, 70, 40, 62] });
+
+  // o gorro do Saci, caído numa clareirinha no pé de uma árvore, longe das trilhas
+  GORRO_MAPA = lugarDoGorro();
+  tiraArvoresDoGorro(GORRO_MAPA);
+  objeto('gorro_perdido', GORRO_MAPA.x, GORRO_MAPA.y, (c, x, y, t) => gorroPerdidoMapa(c, x, y, t), { animado: true, quadros: 8, mostrar: 'gorro_no_chao', pe: [0, 0], caixa: [30, 24, 15, 16] });
 
   // sombras no chão e pés dos objetos (bloqueiam só o tronco)
   for (const o of OBJETOS) {
@@ -1572,6 +1646,7 @@ function montarMapa() {
   }
   // a ponte passa por cima de tudo
   for (let i = 0; i < ANDA.length; i++) if (TER[i] === TRN.PONTE) ANDA[i] = 1;
+
 
   // listas para animar
   AGUA_PIX = [];

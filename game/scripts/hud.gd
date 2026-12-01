@@ -10,6 +10,8 @@ extends CanvasLayer
 @export var curupira: Node
 ## O chefe da arena. Apontar no inspetor da cena da arena. Vazio = sem barra do chefe.
 @export var chefe: Chefe
+## true onde não há chefe de propósito (o treino do Saci): sem barra e sem o aviso no Output.
+@export var sem_chefe: bool = false
 
 @onready var vida: HudVida = %Vida
 @onready var especial: HudEspecial = %Especial
@@ -37,6 +39,8 @@ func _ligar_curupira() -> void:
 
 func _ligar_chefe() -> void:
 	if chefe == null:
+		if sem_chefe:
+			return
 		push_warning("HUD sem chefe no campo 'chefe'; a barra de vida do chefe não vai aparecer.")
 		return
 	# Os entalhes dependem da dificuldade (Normal: Mula, Cuca e Boto sem troca de fase).

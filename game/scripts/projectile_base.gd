@@ -35,6 +35,8 @@ var duracao_veneno: float = 0.0
 ## Lentidão aplicada na hurtbox atingida (0,4 = 40%) e duração. 0 = sem lentidão.
 var lentidao: float = 0.0
 var duracao_lentidao: float = 0.0
+## true = saiu do especial (o Atirador marca). O garrafão do treino do Saci só quebra com ele.
+var e_especial: bool = false
 
 var _velocidade: Vector2 = Vector2.ZERO
 var _tempo: float = 0.0

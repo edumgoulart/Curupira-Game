@@ -30,16 +30,27 @@ extends Node2D
 ##     grandes e lentos (névoa, brasas) têm menos quadros, espalhados pelo mesmo laço de 2 s.
 ##   - Camadas de efeito têm "z": -9 fica logo acima do chão (fogo da mata, luz no chão) e 9 por
 ##     cima de tudo (névoa, fumaça). Sem "z", o objeto entra no y-sort com o Curupira.
-##   - Copas grandes ("transparente") ficam translúcidas quando o Curupira passa atrás delas,
-##     senão ele some embaixo das castanheiras.
+##   - Copas grandes ("transparente"): quando o Curupira passa atrás delas, abre um furo na copa em
+##     volta dele (_atualizar_copas), senão ele some embaixo das castanheiras.
 
 const PASTA: String = "res://assets/pixel/mapa"
 ## A arte é desenhada em pixels e o jogo mostra cada pixel com 4×4.
 const ESCALA: float = 4.0
-## Transparência da copa com o Curupira atrás (1 = opaca). Só visual.
-const ALFA_COPA: float = 0.45
-## Velocidade com que a copa clareia e volta (por segundo). Só visual.
-const VELOCIDADE_ALFA: float = 4.0
+## O furo na copa em volta do Curupira (pixels da arte; 1 px da arte = 4 na tela). Só visual.
+## Até FURO_RAIO do meio do corpo, a copa fica mais transparente; daí até FURO_RAIO + FURO_BORDA ela
+## volta aos poucos a ficar inteira. FURO_ACHATAR < 1 deixa o furo mais alto que largo.
+const FURO_RAIO: float = 14.0
+const FURO_BORDA: float = 16.0
+## Quanto do que está atrás (o Curupira, os troncos) aparece no meio do furo, somando todas as copas
+## por cima dele (1 = tudo, 0 = nada). O resto são as folhas. Cada copa fica com a transparência que
+## dá esse total: sozinha, mais folha; com várias por cima, cada uma menos (_alfa_do_furo).
+const FURO_VISIVEL: float = 0.55
+const FURO_ACHATAR: float = 0.7
+## Altura do meio do corpo do Curupira acima dos pés (pixels da arte): o centro do furo.
+const FURO_ALTURA: float = 19.0
+## Velocidade com que o furo abre e fecha numa árvore (por segundo). Só visual.
+const FURO_VELOCIDADE: float = 4.0
+const SHADER_COPA: Shader = preload("res://scripts/copa_mapa.gdshader")
 
 ## Conteúdo de dados.json.
 var dados: Dictionary = {}
@@ -49,8 +60,13 @@ var _fundo: Sprite2D
 var _quadros_fundo: Array[Texture2D] = []
 ## Objetos animados: cada item é [Sprite2D, Array[Texture2D]].
 var _animados: Array = []
-## Copas que ficam translúcidas: cada item é [Sprite2D, Rect2 na tela].
+## Copas que abrem o furo: cada item é [Sprite2D, Rect2 na tela, linha do sprite onde começa o
+## tronco, força atual do furo (0 = sem furo), recorte no atlas].
 var _copas: Array = []
+## A imagem do atlas, para contar quantas copas têm folha mesmo em cima do Curupira.
+var _imagem_atlas: Image
+## Transparência de cada copa no meio do furo agora (vai mudando aos poucos com o número de copas).
+var _alfa_furo: float = 1.0 - FURO_VISIVEL
 ## Onde está o Curupira (pés), para as copas; mapa.gd atualiza a cada quadro.
 var ponto_curupira: Vector2 = Vector2(-INF, -INF)
 var _fps: float = 8.0
@@ -60,6 +76,9 @@ var _portao_trancado: bool = true
 var _retangulo_portao: Rect2
 ## Barreiras além do portão: id da fase que libera -> Rect2 que bloqueia (pixels do mapa).
 var _barreiras: Dictionary = {}
+## Objetos que mudam no meio do mapa, sem sair dele (o gorro do Saci): [Sprite2D, regra].
+## Os outros só mudam depois de uma luta, quando o mapa é montado de novo.
+var _do_gorro: Array = []
 
 
 func _ready() -> void:
@@ -71,7 +90,7 @@ func _ready() -> void:
 		return
 	dados = lido
 	_fps = float(dados.get("fps", 8))
-	_andavel = (load(PASTA + "/andavel.png") as Texture2D).get_image()
+	_andavel = ArteFresca.imagem(PASTA + "/andavel.png")
 	_portao_trancado = not GameState.boss_liberado()
 	var r: Array = dados.portao.retangulo
 	_retangulo_portao = Rect2(r[0], r[1], r[2] - r[0], r[3] - r[1])
@@ -81,7 +100,7 @@ func _ready() -> void:
 		_barreiras[fase] = Rect2(rb[0], rb[1], rb[2] - rb[0], rb[3] - rb[1])
 
 	for i in int(dados.get("quadros", 16)):
-		_quadros_fundo.append(load("%s/fundo_%d.png" % [PASTA, i + 1]))
+		_quadros_fundo.append(ArteFresca.textura("%s/fundo_%d.png" % [PASTA, i + 1]))
 	_fundo = _camada("Fundo", -10)
 	_criar_objetos()
 	_trocar_quadro(0)
@@ -100,8 +119,11 @@ func tamanho() -> Vector2:
 	return Vector2(dados.tamanho[0], dados.tamanho[1]) * ESCALA
 
 
-## Onde o Curupira começa: na volta da última área visitada, ou no pé da samaúma.
+## Onde o Curupira começa: na volta da última área visitada (ou do treino do Saci), ou no pé da
+## samaúma.
 func ponto_de_partida(entrada: String) -> Vector2:
+	if entrada == "saci" and dados.has("saci"):
+		return _tela(dados.saci.volta)
 	if dados.entradas.has(entrada):
 		return _tela(dados.entradas[entrada].volta)
 	return _tela(dados.inicio)
@@ -141,6 +163,26 @@ func conversa_em(p: Vector2) -> String:
 		if _deve_aparecer(c.get("mostrar", "")) and a.distance_to(Vector2(c.centro[0], c.centro[1])) <= float(c.raio):
 			return id
 	return ""
+
+
+## Se dá para falar com o Saci desse ponto (ele fica sempre no pé da samaúma).
+func perto_do_saci(p: Vector2) -> bool:
+	return dados.has("saci") and _perto(p, dados.saci)
+
+
+## Se o gorro do Saci ainda está no chão e dá para pegar desse ponto.
+func perto_do_gorro(p: Vector2) -> bool:
+	return dados.has("gorro") and not GameState.achou_gorro and _perto(p, dados.gorro)
+
+
+## Mostra ou esconde de novo o que depende do gorro (o gorro no chão e o Saci com e sem ele).
+func atualizar_gorro() -> void:
+	for item: Array in _do_gorro:
+		(item[0] as Sprite2D).visible = _deve_aparecer(item[1])
+
+
+func _perto(p: Vector2, lugar: Dictionary) -> bool:
+	return (p / ESCALA).distance_to(Vector2(lugar.centro[0], lugar.centro[1])) <= float(lugar.raio)
 
 
 ## Perto do portão trancado da empresa (para avisar por que não abre).
@@ -192,9 +234,14 @@ func _camada(nome: String, z: int) -> Sprite2D:
 
 
 func _criar_objetos() -> void:
-	var atlas: Texture2D = load(PASTA + "/objetos.png")
+	# ArteFresca: no editor, a imagem crua, sempre igual ao dados.json (ver arte_fresca.gd)
+	var atlas: Texture2D = ArteFresca.textura(PASTA + "/objetos.png")
+	_imagem_atlas = atlas.get_image()
 	for o: Dictionary in dados.objetos:
-		if not _deve_aparecer(o.get("mostrar", "")):
+		var regra: String = o.get("mostrar", "")
+		# os do gorro nascem sempre (escondidos se for o caso): mudam sem sair do mapa
+		var do_gorro: bool = regra.contains("gorro")
+		if not do_gorro and not _deve_aparecer(regra):
 			continue
 		var quadros: Array[Texture2D] = []
 		for q: Array in o.quadros:
@@ -213,17 +260,24 @@ func _criar_objetos() -> void:
 		if o.has("z"):
 			s.z_index = int(o.z)
 		add_child(s)
+		if do_gorro:
+			s.visible = _deve_aparecer(regra)
+			_do_gorro.append([s, regra])
 		if quadros.size() > 1:
 			_animados.append([s, quadros])
 		if o.get("transparente", false):
 			var canto: Vector2 = s.position + s.offset * ESCALA
-			_copas.append([s, Rect2(canto, Vector2(o.tamanho[0], o.tamanho[1]) * ESCALA)])
+			# dados.tronco: onde começa o tronco, na conta do offset (sem ele, a árvore toda é copa)
+			var linha_tronco: float = float(o.get("tronco", o.deslocamento[1] + o.tamanho[1])) - s.offset.y
+			_copas.append([s, Rect2(canto, Vector2(o.tamanho[0], o.tamanho[1]) * ESCALA), linha_tronco, 0.0, quadros[0].region])
 
 
 ## "trancado"/"aberto": portão da empresa; "concluiu:fase1": só depois de libertar a Mula
 ## (bandeira, criatura, árvores rebrotando); "nao_concluiu:fase1": só antes (fogo, névoa);
 ## "barreira:fase1": a barreira da Mula no caminho da Máquina (e o símbolo aceso na placa);
-## "livre:fase1": o símbolo apagado, com o portão ainda trancado pelos outros.
+## "livre:fase1": o símbolo apagado, com o portão ainda trancado pelos outros;
+## "gorro_no_chao": o gorro do Saci, até o Curupira pegar; "saci_sem_gorro" / "saci_com_gorro":
+## o Saci antes e depois de receber o gorro de volta.
 func _deve_aparecer(regra: String) -> bool:
 	if regra == "":
 		return true
@@ -231,6 +285,12 @@ func _deve_aparecer(regra: String) -> bool:
 		return _portao_trancado
 	if regra == "aberto":
 		return not _portao_trancado
+	if regra == "gorro_no_chao":
+		return not GameState.achou_gorro
+	if regra == "saci_sem_gorro":
+		return not GameState.devolveu_gorro
+	if regra == "saci_com_gorro":
+		return GameState.devolveu_gorro
 	if regra.begins_with("barreira:"):
 		return barreira_ativa(regra.trim_prefix("barreira:"))
 	if regra.begins_with("livre:"):
@@ -242,14 +302,82 @@ func _deve_aparecer(regra: String) -> bool:
 	return true
 
 
-## A copa clareia quando o meio do corpo do Curupira está dentro dela e os pés estão atrás do
-## tronco (acima da base); na frente da árvore, ele já aparece por cima pelo y-sort.
+## Furo na copa em volta do Curupira, como em muitos jogos vistos de cima: só a parte da copa perto
+## dele fica transparente, e cada vez menos conforme se afasta dele; o resto da árvore e o tronco
+## continuam inteiros. Assim a árvore não some, os troncos ficam onde estão (dá para ver em que
+## tronco se vai bater) e, atrás de várias copas, todas abrem o furo no mesmo lugar e ele continua
+## aparecendo.
+##
+## Antes a copa inteira ficava translúcida e uma cópia do Curupira ia por cima de tudo; a cópia
+## aparecia por cima dos troncos e os troncos redesenhados por cima dela flutuavam sobre as copas
+## das árvores da frente.
+##
+## Só as árvores da frente (base abaixo dos pés dele) abrem o furo; atrás delas o y-sort já desenha
+## o Curupira por cima.
 func _atualizar_copas(delta: float) -> void:
-	var corpo: Vector2 = ponto_curupira + Vector2(0.0, -20.0 * ESCALA)
+	var centro: Vector2 = ponto_curupira + Vector2(0.0, -FURO_ALTURA * ESCALA)
+	var alcance := Vector2(FURO_RAIO + FURO_BORDA, (FURO_RAIO + FURO_BORDA) / FURO_ACHATAR) * ESCALA
+	var perto := Rect2(centro - alcance, alcance * 2.0)
+	var mudar: Array = []   # [item, força nova]
+	# quantas copas têm folha em cima do corpo, em três pontos (cabeça, meio, pernas), somadas
+	var pontos: Array[Vector2] = [centro + Vector2(0, -10) * ESCALA, centro, centro + Vector2(0, 10) * ESCALA]
+	var folhas: int = 0
 	for item: Array in _copas:
 		var s: Sprite2D = item[0]
-		var atras: bool = ponto_curupira.y < s.position.y and (item[1] as Rect2).has_point(corpo)
-		s.modulate.a = move_toward(s.modulate.a, ALFA_COPA if atras else 1.0, VELOCIDADE_ALFA * delta)
+		var antes: float = item[3]
+		var quer: float = 0.0
+		if s.visible and ponto_curupira.y < s.position.y:
+			var area: Rect2 = item[1]
+			var copa := Rect2(area.position, Vector2(area.size.x, float(item[2]) * ESCALA))
+			if copa.intersects(perto):
+				quer = 1.0
+				for ponto: Vector2 in pontos:
+					if _tem_folha(item, ponto):
+						folhas += 1
+		if quer == 0.0 and antes == 0.0:
+			continue
+		mudar.append([item, move_toward(antes, quer, FURO_VELOCIDADE * delta)])
+	_alfa_furo = move_toward(_alfa_furo, _alfa_do_furo(roundi(folhas / float(pontos.size()))), delta)
+	for par: Array in mudar:
+		_furo_na_copa(par[0], par[1], centro)
+
+
+## Se o pixel da copa nesse ponto da tela é folha (não vazio nem tronco).
+func _tem_folha(item: Array, ponto: Vector2) -> bool:
+	var area: Rect2 = item[1]
+	var recorte: Rect2 = item[4]
+	var p: Vector2 = ((ponto - area.position) / ESCALA).floor()
+	if p.x < 0 or p.y < 0 or p.x >= recorte.size.x or p.y >= minf(recorte.size.y, float(item[2])):
+		return false
+	return _imagem_atlas.get_pixel(int(recorte.position.x + p.x), int(recorte.position.y + p.y)).a > 0.5
+
+
+## Com n copas por cima, cada uma deixando passar (1 - alfa), passa (1 - alfa)^n do que está atrás.
+## Para passar FURO_VISIVEL com qualquer n: alfa = 1 - FURO_VISIVEL^(1/n).
+func _alfa_do_furo(n: int) -> float:
+	return 1.0 - pow(FURO_VISIVEL, 1.0 / float(maxi(n, 1)))
+
+
+## O material só existe enquanto a árvore tem furo: são mais de mil árvores, quase todas sem nada
+## para mudar (e sem material elas se desenham todas juntas, mais rápido).
+func _furo_na_copa(item: Array, forca: float, centro: Vector2) -> void:
+	var s: Sprite2D = item[0]
+	item[3] = forca
+	if forca <= 0.0:
+		s.material = null
+		return
+	var m: ShaderMaterial = s.material as ShaderMaterial
+	if m == null:
+		m = ShaderMaterial.new()
+		m.shader = SHADER_COPA
+		m.set_shader_parameter("tronco", s.offset.y + float(item[2]))
+		m.set_shader_parameter("raio", FURO_RAIO * ESCALA)
+		m.set_shader_parameter("borda", FURO_BORDA * ESCALA)
+		m.set_shader_parameter("achatar", FURO_ACHATAR)
+		s.material = m
+	m.set_shader_parameter("forca", forca)
+	m.set_shader_parameter("alfa_centro", _alfa_furo)
+	m.set_shader_parameter("centro", to_global(centro))
 
 
 func _trocar_quadro(q: int) -> void:
