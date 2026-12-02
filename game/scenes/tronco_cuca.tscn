@@ -1,0 +1,89 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tronco_cuca.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/hitbox.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://scripts/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://scripts/animacao_quadros.gd" id="4_anim"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_1.png" id="t1"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_2.png" id="t2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_3.png" id="t3"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_1.png" id="r1"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_2.png" id="r2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_3.png" id="r3"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_4.png" id="r4"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_5.png" id="r5"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_6.png" id="r6"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_7.png" id="r7"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_8.png" id="r8"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_9.png" id="r9"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_10.png" id="r10"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_11.png" id="r11"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_racha_12.png" id="r12"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_1.png" id="e1"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_2.png" id="e2"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_3.png" id="e3"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_4.png" id="e4"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_5.png" id="e5"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_6.png" id="e6"]
+[ext_resource type="Texture2D" path="res://assets/pixel/cuca/efeitos/tronco_terra_7.png" id="e7"]
+
+[sub_resource type="RectangleShape2D" id="Forma_espinhos"]
+size = Vector2(64, 300)
+
+[sub_resource type="RectangleShape2D" id="Forma_alvo"]
+size = Vector2(80, 320)
+
+[node name="TroncoCuca" type="Node2D"]
+script = ExtResource("1_script")
+quadros_dano = Array[Texture2D]([ExtResource("t1"), ExtResource("t2"), ExtResource("t3")])
+
+[node name="Racha" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(4, 4)
+texture = ExtResource("r1")
+centered = false
+offset = Vector2(-11, -12)
+script = ExtResource("4_anim")
+quadros = Array[Texture2D]([ExtResource("r1"), ExtResource("r2"), ExtResource("r3"), ExtResource("r4"), ExtResource("r5"), ExtResource("r6"), ExtResource("r7"), ExtResource("r8"), ExtResource("r9"), ExtResource("r10"), ExtResource("r11"), ExtResource("r12")])
+loop = false
+
+[node name="Visual" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(4, 4)
+texture = ExtResource("t1")
+centered = false
+offset = Vector2(-13, -80)
+region_enabled = true
+region_rect = Rect2(0, 0, 27, 81)
+
+[node name="Terra" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(4, 4)
+texture = ExtResource("e1")
+centered = false
+offset = Vector2(-15, -7)
+script = ExtResource("4_anim")
+quadros = Array[Texture2D]([ExtResource("e1"), ExtResource("e2"), ExtResource("e3"), ExtResource("e4"), ExtResource("e5"), ExtResource("e6"), ExtResource("e7")])
+fps = 20.0
+loop = false
+
+[node name="Area" type="Area2D" parent="."]
+collision_layer = 16
+collision_mask = 2
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area"]
+position = Vector2(0, -150)
+shape = SubResource("Forma_espinhos")
+disabled = true
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurtbox")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -160)
+shape = SubResource("Forma_alvo")
+disabled = true

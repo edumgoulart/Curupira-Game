@@ -4,7 +4,7 @@ extends ChefeData
 ## fechados como valores oficiais da versão 1.0 (GDD, Q16) e podem mudar depois do teste.
 ## Nome, vida (GDD: 1600), pausa entre ataques (GDD: 1,6 s), contato, fases e combos ficam em
 ## ChefeData e estão preenchidos no cuca.tres.
-## Ataques (nomes usados nas fases): leque, pocao, bote, ninar.
+## Ataques (nomes usados nas fases): leque, pocao, bote, ninar, troncos.
 ## Avisos: o Eduardo pediu mais tempo para desviar, então todos subiram (o valor antigo fica
 ## anotado).
 
@@ -30,6 +30,9 @@ extends ChefeData
 @export var velocidade_horizontal_pocao: float = 600.0
 ## Gravidade da poção (px/s²). v1.0: 1800. Maior = arco mais baixo.
 @export var gravidade_pocao: float = 1800.0
+## Chance de a poção virar poça de veneno (o resto é lentidão), nas duas dificuldades.
+## Era 0,5; pedido do Arthur (quase não via o veneno no Normal): 0,75.
+@export_range(0.0, 1.0, 0.05) var chance_veneno: float = 0.75
 @export var cena_pocao: PackedScene
 
 @export_group("Poça")
@@ -39,6 +42,8 @@ extends ChefeData
 @export var max_pocas: int = 2
 ## Veneno: tempo seguido dentro da poça para perder um golpe (s). GDD: 1.
 @export_range(0.1, 5.0, 0.1, "suffix:s") var tempo_veneno: float = 1.0
+## O mesmo tempo no Expert. Pedido do Arthur (o veneno do Expert pega mais rápido): 0,5.
+@export_range(0.1, 5.0, 0.1, "suffix:s") var tempo_veneno_expert: float = 0.5
 ## Veneno: golpes tirados. GDD: 1.
 @export var golpes_veneno: int = 1
 ## Lentidão: quanto o Curupira fica mais lento dentro da poça (0,4 = 40%). GDD: 40%.
@@ -78,3 +83,37 @@ extends ChefeData
 ## Golpes por nota. v1.0: 1.
 @export var golpes_nota: int = 1
 @export var cena_nota: PackedScene
+
+
+@export_group("Troncos com espinhos")
+## Ataque novo (pedido do Arthur). A Cuca enfia as garras no chão (aviso), a terra racha entre ela
+## e o Curupira e sobem troncos com espinhos, mais altos que o pulo: encostar tira um golpe e o
+## tiro não passa por cima. Só saem a tiro (ou afundam quando ela faz o ataque de novo).
+## Aviso: garras na terra e a racha crescendo onde cada tronco vai sair (s).
+@export_range(0.1, 3.0, 0.05, "suffix:s") var aviso_troncos: float = 1.0
+## Quantos troncos por ataque. Pedido do Arthur: 2.
+@export var quantidade_troncos: int = 2
+## Distância do Curupira até o primeiro tronco, na direção da Cuca (px).
+@export var distancia_primeiro_tronco: float = 220.0
+## Distância entre um tronco e o seguinte (px).
+@export var distancia_entre_troncos: float = 200.0
+## Os troncos não sobem colados nela: ficam pelo menos a esta distância (px). Sem espaço entre os
+## dois, a fileira toda recua para o lado do Curupira (pode sair embaixo dele: a racha avisa).
+@export var margem_cuca_troncos: float = 160.0
+## O segundo tronco sobe um pouco depois do primeiro (s), em sequência.
+@export_range(0.0, 1.0, 0.05, "suffix:s") var atraso_entre_troncos: float = 0.15
+## Tempo do tronco saindo da terra (s). Machuca desde o começo da subida.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var subida_tronco: float = 0.18
+## Vida de cada tronco, no mesmo dano dos tiros: 24 = 6 Folhas (~1,2 s atirando), 2 Bolas de
+## Fogo, 1 Bolha d'Água ou 8 Feitiços.
+@export var vida_tronco: int = 24
+## Golpes de quem encostar nos espinhos. Pedido do Eduardo: todo ataque tira 1.
+@export var golpes_tronco: int = 1
+## A Cuca fica parada depois de erguer os troncos (s); é a janela para atacar.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var parada_apos_troncos: float = 0.8
+@export var cena_tronco: PackedScene
+
+
+## Tempo seguido na poça de veneno para perder um golpe, nesta dificuldade.
+func tempo_veneno_para(dificuldade: int) -> float:
+	return tempo_veneno_expert if dificuldade == GameState.Dificuldade.EXPERT else tempo_veneno

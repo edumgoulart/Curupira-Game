@@ -17,9 +17,9 @@ extends Resource
 ## Duração do dash (s). O Curupira fica invencível durante todo esse tempo. GDD: 0,2.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var duracao_dash: float = 0.2
 ## Recarga (s), contada a partir do fim do dash. GDD: 0,8; pedido do Arthur (alta demais,
-## sobretudo no Expert): 0,35. Assim dá para emendar um dash a cada ~0,55 s, invencível em ~1/3
-## do tempo se o jogador só der dash (antes ~1/5). No ar continua um dash por pulo.
-@export_range(0.0, 3.0, 0.05, "suffix:s") var recarga_dash: float = 0.35
+## sobretudo no Expert): 0,35 e, depois de jogar, 0,55. Dá para emendar um dash a cada ~0,75 s.
+## No ar continua um dash por pulo.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var recarga_dash: float = 0.55
 
 @export_group("Game feel (provisório, ajustar testando)")
 ## Tempo (s) em que o pulo ainda sai depois de o personagem sair da borda do chão.

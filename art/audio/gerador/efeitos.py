@@ -1052,6 +1052,90 @@ def maq_varredura_c():
 
 # ===================================================================== LOTES PARA OUVIR
 
+# =========================================================================== CUCA: TRONCOS
+# Ataque novo (pedido do Arthur): a Cuca enfia as garras no chão e dois troncos com espinhos
+# sobem entre ela e o Curupira; só saem a tiro.
+
+def _rangido(dur, f0, f1, semente):
+    """Madeira rangendo: ruído estreito numa frequência que escorrega, com tremido."""
+    n = amostras(dur)
+    r = passa_banda(ruido(dur, semente=semente), curva(f0, f1, n, "exp"), 0.85)
+    return _env(vezes(r, [0.55 + 0.45 * math.sin(i / 44100 * 2 * math.pi * 23) for i in range(n)]), ataque=0.05, soltar=0.15)
+
+
+def _estalos(n, inicio, espaco, semente, corte=1800):
+    return [(_dec(passa_alta(ruido(0.025, semente=semente + k), corte), 0.004), inicio + k * espaco * (0.7 + 0.6 * ((k * 5 + semente) % 4) / 3)) for k in range(n)]
+
+
+def cuca_aviso_troncos_a():
+    n = amostras(0.9)
+    ronco = _env(ruido(0.9, passo_hz=300, semente=301), ataque=0.5, soltar=0.1)
+    sobe = _env(tom("quadrada", 70, 140, 0.9, duty=0.25), ataque=0.6, soltar=0.1)
+    return misturar(ganho(ronco, 0.6), ganho(sobe, 0.35))
+
+
+def cuca_aviso_troncos_b():  # chão roncando e rachando, madeira rangendo embaixo da terra
+    n = amostras(1.0)
+    ronco = _env(passa_baixa(ruido(1.0, semente=302), curva(90, 260, n, "exp")), ataque=0.6, soltar=0.08)
+    rangido = _rangido(0.8, 260, 420, 303)
+    brilho = _env(tom("seno", 520, 780, 0.9, vibrato=0.04, vel_vibrato=9), ataque=0.5, soltar=0.1)
+    return misturar(ganho(ronco, 1.6), (ganho(rangido, 0.5), 0.15), (ganho(brilho, 0.12), 0.1),
+                    *[(ganho(x, 0.35), t_) for x, t_ in _estalos(6, 0.35, 0.1, 304, 1400)])
+
+
+def cuca_aviso_troncos_c():
+    n = amostras(0.9)
+    ronco = _env(passa_baixa(ruido(0.9, semente=305), 200), ataque=0.5, soltar=0.1)
+    return misturar(ganho(ronco, 1.4), (ganho(_rangido(0.6, 300, 500, 306), 0.4), 0.25))
+
+
+def cuca_troncos_a():
+    return misturar(_dec(tom("quadrada", 110, 45, 0.35), 0.08), _dec(ruido(0.4, passo_hz=2000, semente=307), 0.1))
+
+
+def cuca_troncos_b():  # troncos rasgando a terra: pancada, madeira estalando e terra caindo
+    pancada = _dec(passa_baixa(ruido(0.4, semente=308), 180), 0.07)
+    corpo = _dec(tom("seno", 85, 45, 0.35), 0.09)
+    rasgo = _env(passa_banda(ruido(0.35, semente=309), curva(700, 1600, amostras(0.35), "exp"), 0.5), ataque=0.01, soltar=0.2)
+    terra = _env(passa_alta(ruido(0.5, semente=310), 2500), ataque=0.02, soltar=0.35)
+    return misturar(ganho(pancada, 1.5), corpo, (ganho(rasgo, 0.6), 0.01), (ganho(terra, 0.15), 0.08),
+                    *[(ganho(x, 0.5), t_) for x, t_ in _estalos(5, 0.02, 0.05, 311)])
+
+
+def cuca_troncos_c():
+    return misturar(_dec(tom("seno", 120, 50, 0.3), 0.07), ganho(_rangido(0.3, 500, 300, 312), 0.6))
+
+
+def tronco_acerto_a():
+    return _dec(tom("quadrada", 220, 160, 0.07, duty=0.25), 0.02)
+
+
+def tronco_acerto_b():  # tiro batendo na madeira: "toc" oco
+    toc = _dec(passa_banda(ruido(0.1, semente=313), 650, 0.8), 0.018)
+    oco = _dec(tom("seno", 240, 200, 0.1), 0.025)
+    return misturar(ganho(toc, 1.2), ganho(oco, 0.7))
+
+
+def tronco_acerto_c():
+    return misturar(_dec(tom("seno", 300, 220, 0.08), 0.02), ganho(_dec(passa_alta(ruido(0.03, semente=314), 2000), 0.005), 0.4))
+
+
+def tronco_quebra_a():
+    return misturar(_dec(ruido(0.45, passo_hz=3000, semente=315), 0.1), _dec(tom("quadrada", 160, 60, 0.3), 0.07))
+
+
+def tronco_quebra_b():  # madeira partindo: estalos em sequência, baque e lascas caindo
+    estalos = [(ganho(x, 0.9), t_) for x, t_ in _estalos(7, 0.0, 0.03, 316, 1200)]
+    racha = _env(passa_banda(ruido(0.25, semente=317), curva(1800, 600, amostras(0.25), "exp"), 0.6), ataque=0.003, soltar=0.15)
+    baque = _dec(passa_baixa(ruido(0.35, semente=318), 220), 0.06)
+    lascas = [(ganho(_dec(passa_banda(ruido(0.05, semente=319 + k), 900 + 300 * (k % 3), 0.7), 0.012), 0.35), 0.25 + k * 0.07) for k in range(5)]
+    return misturar(*estalos, ganho(racha, 0.8), (ganho(baque, 1.4), 0.05), *lascas)
+
+
+def tronco_quebra_c():
+    return misturar(*[(ganho(x, 0.8), t_) for x, t_ in _estalos(5, 0.0, 0.04, 324)], (_dec(tom("seno", 140, 60, 0.3), 0.06), 0.04))
+
+
 LOTES = {
     "1": {
         "titulo": "Interface e Curupira (movimento)",
@@ -1144,6 +1228,15 @@ LOTES = {
             ("maq_aviso_pistoes", "Aviso do piso (pressão subindo)", [maq_aviso_pistoes_a, maq_aviso_pistoes_b, maq_aviso_pistoes_c]),
             ("maq_placa", "Cada placa do piso saltando", [maq_placa_a, maq_placa_b, maq_placa_c]),
             ("maq_varredura", "Varredura do laser (contínua)", [maq_varredura_a, maq_varredura_b, maq_varredura_c]),
+        ],
+    },
+    "7": {
+        "titulo": "Cuca: troncos com espinhos",
+        "sons": [
+            ("cuca_aviso_troncos", "Aviso: garras no chão, terra rachando", [cuca_aviso_troncos_a, cuca_aviso_troncos_b, cuca_aviso_troncos_c]),
+            ("cuca_troncos", "Os troncos rasgando a terra", [cuca_troncos_a, cuca_troncos_b, cuca_troncos_c]),
+            ("tronco_acerto", "Tiro batendo no tronco", [tronco_acerto_a, tronco_acerto_b, tronco_acerto_c]),
+            ("tronco_quebra", "Tronco quebrando", [tronco_quebra_a, tronco_quebra_b, tronco_quebra_c]),
         ],
     },
 }

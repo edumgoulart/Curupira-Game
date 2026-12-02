@@ -257,6 +257,9 @@ function exportarCuca() {
     ['aviso_ninar', 'ninar', 0, 0.35, 12, false, { ajuste: aj }],
     ['ninar', 'ninar', 0, TAU / 4, 12, true, { ajuste: aj, sFixo: 1.5, nota: 'cantando; as notas saem da boca' }],
     ['fim_ninar', 'ninar', 2.9, 3.3, 12, false, { ajuste: aj }],
+    ['aviso_troncos', 'troncos', 0, 0.75, 12, false, { ajuste: aj, depois: true, nota: 'agacha e enfia as garras na terra, brilho verde; segura no último quadro até o fim do aviso' }],
+    ['troncos', 'troncos', 0.75, 1.0, 12, false, { ajuste: aj, depois: true, nota: 'arranca as garras para cima; os troncos sobem no quadro 1' }],
+    ['fim_troncos', 'troncos', 1.5, 2.0, 12, false, { ajuste: aj }],
     ['derrota', 'derrota', 0, 3.6, 10, false, { ajuste: aj, depois: true }],
     ['transicao', 'transicao', 0, 2.0, 12, false, { ajuste: ajT, depois: true, nota: 'troca de fase: ergue as garras e gargalha, bolas verdes girando' }],
     ['dano', 'dano', 0, 0.33, 12, false, { ajuste: ajT, depois: true, nota: 'começa do idle e volta perto dele' }]
@@ -270,6 +273,11 @@ function exportarCuca() {
   efeito('cuca', 'poca_lentidao', seq(6, (c, x, y, u) => pocaPx(c, x, 18, u * 2.5, ['#1C2A58', '#3B82C4', '#8CC0EC'])), 8, true, [C0.x, CHAO_PX], 'centro na linha do chão');
   efeito('cuca', 'vidro_quebrando', seq(6, (c, x, y, u) => explosaoPx(c, x, y, u, 10, [PCU.roxo, PCU.roxoL, PM.branco], PCU.roxoD)), 20, false, [C0.x, C0.y]);
   efeito('cuca', 'nota', [0, 1, 2, 3].map(k => em((c, x, y) => notaPx(c, x, y, k, 0))), 6, true, [C0.x, C0.y]);
+  // troncos com espinhos: um quadro por estado de dano (inteiro, trincado, quase quebrando)
+  efeito('cuca', 'tronco', [0, 1, 2].map(d => em((c, x) => troncoCucaPx(c, x, TRONCO_ALT, d, 0))), 1, false, [C0.x, CHAO_PX], 'quadro = estado de dano (0, 1, 2); base na linha do chão; o código faz subir e afundar');
+  efeito('cuca', 'tronco_racha', seq(12, (c, x, y, u) => rachaduraPx(c, x, u, u * 1.2)), 12, false, [C0.x, CHAO_PX], 'a terra rachando durante o aviso (o código ajusta o fps ao aviso)');
+  efeito('cuca', 'tronco_terra', seq(7, (c, x, y, u) => terraTroncoPx(c, x, u)), 20, false, [C0.x, CHAO_PX], 'terra espirrando quando o tronco sobe');
+  efeito('cuca', 'tronco_quebra', seq(10, (c, x, y, u) => quebraTroncoPx(c, x, u)), 20, false, [C0.x, CHAO_PX], 'lascas voando quando o tronco quebra');
 }
 function exportarBoto() {
   const B = CHEFES_PX.find(b => b.id === 'boto'), X = 240, aj = noLugar(X), ajT = tremendoNoLugar(aj);

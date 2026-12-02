@@ -891,6 +891,125 @@ function pocaPx(cam, x, larg, t, cores = [PCU.roxoD, PCU.roxo, PCU.roxoL]) {
   for (let i = 0; i < 3; i++) { const u = (t * 1.2 + i / 3) % 1, bx = x + (i - 1) * larg * 0.5; if (u < 0.8) { const r = 1 + u * 1.5; const bb = nova(); bb.disco(bx, CHAO_PX - 3 - u * 9, r, cores[1]); cam.colar(bb.contornar(cores[0])); } }
 }
 
+
+/* ---------- troncos com espinhos (ataque novo da Cuca, pedido do Arthur) ----------
+   Duas raízes torcidas uma na outra, com espinhos pretos de ponta clara e veias verdes da magia.
+   Altura TRONCO_ALT: mais alta que o pulo do Curupira (até o tiro dele no alto do pulo bate nela).
+   dano 0..2: trincas e espinhos quebrados conforme leva tiro. alt = quanto já saiu do chão. */
+const TRONCO_ALT = 80;
+const PTR = { casca: '#5A3A2C', cascaD: '#3A2420', cascaL: '#7E5A3E', contorno: '#160A0C', miolo: '#C8A070', mioloD: '#8A6440',
+  musgo: '#3E5A2A', espinho: '#1E1016', ponta: '#E8DCB8', terra: '#5A3E28', terraL: '#7E5A3A', racha: '#120808' };
+function troncoCucaPx(cam, x, alt, dano = 0, t = 0) {
+  const H = TRONCO_ALT, desce = H - alt, b = nova();
+  if (alt <= 0) return;
+  // y do mundo de um ponto a "h" px da base (base no chão, descida pelo que ainda está enterrado)
+  const Y = h => CHAO_PX + desce - h;
+  const centro = (h, k) => x + Math.sin(h * 0.16 + k * Math.PI) * (3 - 1.6 * h / H) + Math.sin(h * 0.05) * 1.5;
+  const largura = h => mix(4.2, 2.2, h / H);
+  // as duas raízes: o trecho de trás de cada uma primeiro, mais escuro; depois o da frente
+  for (const frente of [false, true]) {
+    const parte = nova();
+    for (const k of [0, 1]) for (let h = 0; h <= H - 6; h += 0.5) {
+      const naFrente = Math.cos(h * 0.16 + k * Math.PI) > 0;
+      if (naFrente !== frente) continue;
+      parte.disco(centro(h, k), Y(h), largura(h), frente ? PTR.casca : PTR.cascaD);
+    }
+    if (frente) sombraB(parte, PTR.casca, PTR.cascaD, PTR.cascaL, 1);
+    parte.contornar(PTR.contorno);
+    b.colar(parte);
+  }
+  // ponta: as duas raízes viram uma ponta torta com dois galhinhos de espinho
+  const topo = pt(centro(H - 6, 0), Y(H - 6)), pontas = nova();
+  poli(pontas, [pt(topo.x - 2.5, topo.y + 2), pt(topo.x + 2.5, topo.y + 2), pt(topo.x + 0.5, Y(H))], PTR.casca);
+  pontas.traco([pt(topo.x + 1, topo.y), pt(topo.x + 6, topo.y - 4)], 1.6, PTR.casca);
+  pontas.traco([pt(topo.x - 1, topo.y + 1), pt(topo.x - 5, topo.y - 2)], 1.4, PTR.casca);
+  b.colar(pontas.contornar(PTR.contorno));
+  // pé: raízes abrindo na terra
+  const pe = nova();
+  for (const [dx, w] of [[-7, 2.2], [7, 2.2], [-4, 3], [5, 3]]) pe.traco([pt(x + dx * 0.4, Y(6)), pt(x + dx, Y(0) + 1)], w, PTR.cascaD);
+  b.colar(pe.contornar(PTR.contorno));
+  // casca: sulcos escuros e musgo perto do pé
+  for (const [px, py] of b.pixels()) {
+    const c = b.get(px, py);
+    if (c !== PTR.casca && c !== PTR.cascaL) continue;
+    const h = CHAO_PX + desce - py;
+    if (hash(px * 7 + Math.floor(h / 3) * 13) < 0.16) b.set(px, py, PTR.cascaD);
+    else if (h < 14 && hash(px * 3 + h * 5) < 0.35) b.set(px, py, PTR.musgo);
+  }
+  // veias verdes da magia, pulsando
+  for (let h = 10; h < H - 10; h += 9) {
+    const vx = centro(h, (h / 9) % 2), aceso = Math.floor(t * 6 + h) % 4 !== 0;
+    for (let i = 0; i < 3; i++) if (b.get(Math.floor(vx), Math.floor(Y(h + i))) === PTR.casca) b.set(vx, Y(h + i), aceso ? PCU.magia : PCU.magiaD);
+  }
+  // trincas do dano: zigue-zague de lado a lado, com o miolo claro aparecendo
+  const trincas = [[0.55], [0.55, 0.3, 0.78], [0.55, 0.3, 0.78, 0.15, 0.66]][clamp(dano, 0, 2)];
+  if (dano > 0) for (const f of trincas) {
+    const h0 = H * f;
+    for (let i = -6; i <= 6; i++) {
+      const px = x + i, py = Y(h0 + (Math.abs(i) % 3) - 1 + (i > 0 ? 1 : 0));
+      if (!b.get(Math.floor(px), Math.floor(py)) || b.get(Math.floor(px), Math.floor(py)) === PTR.contorno) continue;
+      b.set(px, py, PTR.racha);
+      if (b.get(Math.floor(px), Math.floor(py) - 1) && b.get(Math.floor(px), Math.floor(py) - 1) !== PTR.contorno) b.set(px, py - 1, i % 2 ? PTR.miolo : PTR.mioloD);
+    }
+  }
+  // espinhos: compridos, para fora e um pouco para cima; com dano alguns quebram
+  const quebrados = dano === 0 ? [] : dano === 1 ? [3, 8] : [1, 3, 6, 8, 9];
+  for (let i = 0; i < 11; i++) {
+    const h = 8 + i * 6.3, lado = i % 2 ? 1 : -1;
+    const base = pt(centro(h, 0) + lado * (largura(h) + 1.5), Y(h));
+    const L = quebrados.includes(i) ? 2 : 5 + 3 * hash(i + 2), ang = rad(lado > 0 ? -22 - 10 * hash(i) : 180 + 22 + 10 * hash(i));
+    const ponta = pt(base.x + Math.cos(ang) * L, base.y + Math.sin(ang) * L);
+    b.traco([base, lerp(base, ponta, 0.5)], 1.8, PTR.espinho);
+    b.traco([lerp(base, ponta, 0.5), ponta], 1, PTR.espinho);
+    if (!quebrados.includes(i)) b.set(ponta.x, ponta.y, PTR.ponta);
+  }
+  // só o que já saiu do chão aparece
+  for (const [px, py] of b.pixels()) if (py < CHAO_PX + 1) { const c = b.get(px, py); if (c) cam.set(px, py, c); }
+}
+// terra rachando onde o tronco vai sair (u 0..1 = do começo ao fim do aviso)
+function rachaduraPx(cam, x, u, t) {
+  aviso(() => {
+    const w = 3 + 9 * sai(u);
+    for (let i = -Math.floor(w); i <= w; i++) {
+      const y = CHAO_PX + (Math.abs(i * 7 + 3) % 3 === 0 ? 1 : 0);
+      cam.set(x + i, y, PTR.racha);
+      if (Math.abs(i) < w * 0.6 && Math.floor(t * 10 + i) % 3 === 0) cam.set(x + i, y - 1, u > 0.6 ? PCU.magiaL : PCU.magia);
+    }
+    // torrões de terra pulando, mais alto perto do fim
+    for (let k = 0; k < 5; k++) {
+      const px = x + (k - 2) * w * 0.4, salto = Math.abs(Math.sin(t * 18 + k * 1.7)) * (1 + 2.5 * u);
+      cam.set(px, CHAO_PX - 1 - salto, k % 2 ? PTR.terra : PTR.terraL);
+    }
+    // faíscas verdes subindo da racha
+    if (u > 0.35) for (let k = 0; k < 3; k++) { const v = (t * 1.6 + k / 3) % 1; cam.set(x + (k - 1) * 3 + Math.sin(v * 9 + k) * 1.5, CHAO_PX - 2 - v * 12 * u, v < 0.5 ? PCU.magiaL : PCU.magia); }
+  });
+}
+// terra espirrando quando o tronco rasga o chão (u 0..1)
+function terraTroncoPx(cam, x, u) {
+  if (u >= 1) return;
+  for (let k = 0; k < 10; k++) {
+    const lado = k % 2 ? 1 : -1, a = rad(lado > 0 ? -35 - 40 * hash(k) : 180 + 35 + 40 * hash(k)), v = 14 + 12 * hash(k + 7);
+    const px = x + lado * 4 + Math.cos(a) * v * u, py = CHAO_PX - 2 + Math.sin(a) * v * u + 26 * u * u;
+    if (py < CHAO_PX + 1) { const c = k % 3 ? PTR.terra : PTR.terraL; cam.set(px, py, c); cam.set(px + 1, py, c); if (k % 2) cam.set(px, py - 1, c); }
+  }
+  poeiraPx(cam, x - 6, CHAO_PX, u, '#6E5238', '#8E7050');
+  poeiraPx(cam, x + 6, CHAO_PX, u, '#6E5238', '#8E7050');
+}
+// tronco quebrando: lascas de casca e de miolo voando e caindo, poeira no pé e a magia se apagando
+function quebraTroncoPx(cam, x, u) {
+  if (u >= 1) return;
+  for (let k = 0; k < 16; k++) {
+    const h = 4 + (TRONCO_ALT - 8) * hash(k * 3 + 1), lado = k % 2 ? 1 : -1, v = 10 + 16 * hash(k + 11);
+    const px = x + lado * (2 + v * sai(u)), py = CHAO_PX - h * (1 - 0.6 * u) + 40 * u * u - 6 * Math.sin(u * Math.PI) * hash(k);
+    if (py > CHAO_PX) continue;
+    const c = [PTR.casca, PTR.cascaD, PTR.miolo, PTR.cascaL][k % 4];
+    cam.set(px, py, c); cam.set(px + 1, py, c);
+    if (k % 3 === 0) cam.set(px, py + 1, PTR.contorno);
+  }
+  if (u < 0.5) for (let k = 0; k < 5; k++) cam.set(x + (k - 2) * 3, CHAO_PX - 10 - 40 * hash(k + 3) - 10 * u, PCU.magiaL);
+  poeiraPx(cam, x - 5, CHAO_PX, u, '#6E5238', '#8E7050');
+  poeiraPx(cam, x + 5, CHAO_PX, u, '#6E5238', '#8E7050');
+}
 const CUCA_ESTADOS = {
   idle: {
     dur: 2.4, nome: 'Garra erguida',
@@ -993,6 +1112,40 @@ const CUCA_ESTADOS = {
             for (const [alt, k2] of [[-64, 0], [-14, 1]]) {
               const y = CHAO_PX + alt + onda + Math.sin(d * 7 + i) * 2;
               if (x > -8 && (alt > -40 ? y < CHAO_PX - 4 : true)) notaPx(cam, x, Math.min(y, CHAO_PX - 6), i + k2, t);
+            }
+          }
+        }
+      };
+    }
+  },
+  troncos: {
+    dur: 2.4, nome: 'Troncos com espinhos', fase: 2, dica: 'atirar nos troncos para passar',
+    desc: 'Agacha e enfia as garras na terra, que racha brilhando verde entre ela e o Curupira. Arranca as garras para cima gargalhando e sobem dois troncos de raízes torcidas, cheios de espinhos, mais altos que o pulo. Só saem a tiro.',
+    quadro(s, t) {
+      const R = cucaBase(t);
+      const abaixa = suave(trecho(s, 0, 0.35)), puxa = elastico(trecho(s, 0.75, 0.92)), volta = suave(trecho(s, 1.5, 2.0));
+      const k = abaixa * (1 - puxa);
+      R.inc = 4 + 30 * k - 12 * puxa * (1 - volta); R.corpoY += 10 * k;
+      R.cab = -6 * k - 10 * puxa * (1 - volta);
+      const treme = s > 0.35 && s < 0.75 ? Math.sin(t * 50) * 0.8 : 0;
+      const chao = [pt(-36 + treme, -3), pt(-26 - treme, -3)], alto = [pt(-30, -96), pt(-8, -102)];
+      R.maos = R.maos.map((m, i) => lerp(lerp(lerp(m, chao[i], abaixa), alto[i], puxa), cucaBase(t).maos[i], volta));
+      R.mand = s < 0.35 ? 4 : s < 0.75 ? 8 + Math.abs(Math.sin(t * 16)) * 3 : 6 + (1 - volta) * (10 + Math.abs(Math.sin(t * 22)) * 6);
+      R.olho = s > 0.75 && s < 1.6 ? 'feliz' : 'bravo';
+      return {
+        R, depois(cam, info) {
+          // brilho verde nas garras enquanto estão na terra (vai junto na folha do jogo)
+          if (s > 0.3 && s < 0.85) aviso(() => {
+            for (const m of info.mao) for (let k2 = 0; k2 < 4; k2++) { const a = t * 7 + k2 * 1.6, r = 3 + 1.5 * Math.sin(t * 11 + k2); cam.set(m.x + Math.cos(a) * r, Math.min(m.y + Math.sin(a) * r * 0.6, CHAO_PX - 1), k2 % 2 ? PCU.magiaL : PCU.magia); }
+          });
+          // só na página: as rachaduras e os troncos entre ela e o Curupira (no jogo, o código faz)
+          if (typeof saida !== 'undefined') return;
+          for (const [j, xx] of [[0, X_CURUPIRA + 60], [1, X_CURUPIRA + 130]]) {
+            const s0 = 0.78 + j * 0.06;
+            if (s < s0) rachaduraPx(cam, xx, trecho(s, 0.25, s0), t);
+            else {
+              troncoCucaPx(cam, xx, TRONCO_ALT * sai(trecho(s, s0, s0 + 0.15)), 0, t);
+              terraTroncoPx(cam, xx, trecho(s, s0, s0 + 0.35));
             }
           }
         }
@@ -2020,7 +2173,7 @@ const CHEFES_PX = [
     },
     fases: [
       { nome: 'Fase 1', ataques: ['leque', 'pocao'], roteiro: [['idle', 1.2], ['leque'], ['idle', 0.9], ['pocao'], ['idle', 0.9], ['leque'], ['idle', 0.8], ['pocao']] },
-      { nome: 'Fase 2', ataques: ['bote'], roteiro: [['idle', 0.8], ['bote'], ['idle', 0.6], ['leque'], ['idle', 0.6], ['pocao'], ['idle', 0.6], ['bote']] },
+      { nome: 'Fase 2', ataques: ['bote', 'troncos'], roteiro: [['idle', 0.8], ['bote'], ['idle', 0.6], ['troncos'], ['idle', 0.6], ['leque'], ['idle', 0.6], ['pocao'], ['idle', 0.6], ['bote']] },
       { nome: 'Fase 3', ataques: ['ninar'], roteiro: [['idle', 0.6], ['ninar'], ['idle', 0.4], ['bote'], ['idle', 0.4], ['leque'], ['idle', 0.4], ['ninar'], ['idle', 0.4], ['pocao']] }
     ]
   },

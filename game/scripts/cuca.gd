@@ -12,13 +12,19 @@ extends Chefe
 ##            Curupira). Os ataques seguintes saem de onde ela está, espelhados;
 ##   ninar  — canta uma melodia: as notas vêm uma de cada vez, graves (rente ao chão; pula-se) ou
 ##            agudas (na altura do peito; abaixa-se), cada tipo de uma cor.
-##            Antes eram duas fileiras com uma brecha menor que o Curupira: não dava para passar.
+##            Antes eram duas fileiras com uma brecha menor que o Curupira: não dava para passar;
+##   troncos — agacha e enfia as garras na terra (aviso); a terra racha brilhando verde entre ela e
+##            o Curupira e, quando ela arranca as garras para cima, sobem dois troncos com
+##            espinhos, mais altos que o pulo. Encostar machuca e o tiro não passa: só saem a tiro
+##            (tronco_cuca.gd). Os de um ataque anterior afundam. Depois fica parada (janela).
+##            Pedido do Arthur.
 ## Os tiros saem dos pontos "garra" e "boca" do desenho, quadro a quadro.
-## Encadeado (primeiro de um combo): a poção pula a parada do fim e o bote pula o "levantar".
+## Encadeado (primeiro de um combo): a poção e os troncos pulam a parada do fim e o bote pula o
+## "levantar".
 ##
 ## Animações usadas (cuca_frames.tres):
 ##   idle, aviso_feitico, feitico, fim_feitico, aviso_pocao, pocao, fim_pocao, aviso_bote,
-##   bote, levantar, aviso_ninar, ninar, fim_ninar, derrota,
+##   bote, levantar, aviso_ninar, ninar, fim_ninar, aviso_troncos, troncos, fim_troncos, derrota,
 ##   dano e transicao (usadas pela base Chefe)
 
 ## Brilho de aviso da Cuca: verde de magia (o da Mula é laranja). Só visual.
@@ -42,6 +48,8 @@ func _executar(nome: StringName, encadeado: bool = false) -> void:
 			await _bote(encadeado)
 		&"ninar":
 			await _ninar()
+		&"troncos":
+			await _troncos(encadeado)
 
 
 func _leque() -> void:
@@ -95,7 +103,7 @@ func _pocao(encadeado: bool) -> void:
 
 
 func _jogar_pocao() -> void:
-	var tipo: PocaCuca.Tipo = PocaCuca.Tipo.VENENO if _sorteio.randi_range(0, 1) == 0 else PocaCuca.Tipo.LENTIDAO
+	var tipo: PocaCuca.Tipo = PocaCuca.Tipo.VENENO if _sorteio.randf() < _d.chance_veneno else PocaCuca.Tipo.LENTIDAO
 	var pocao: PocaoCuca = _d.cena_pocao.instantiate()
 	pocao.global_position = ponto("garra")
 	# Cai no chão embaixo do Curupira no momento do arremesso (a origem da Cuca fica nos pés).
@@ -159,6 +167,58 @@ func _soltar_nota(aguda: bool, lado: float) -> void:
 	lancar_na_cena(nota)
 	# O som também avisa: grave = pular, aguda = abaixar.
 	Audio.tocar_som(&"cuca_nota_aguda" if aguda else &"cuca_nota_grave")
+
+
+func _troncos(encadeado: bool) -> void:
+	avisar(true, COR_AVISO_CUCA)
+	reiniciar(&"aviso_troncos")
+	Audio.tocar_som(&"cuca_aviso_troncos")
+	# Os troncos do ataque anterior afundam: no máximo uma fileira na arena.
+	for velho in get_tree().get_nodes_in_group("troncos_cuca"):
+		(velho as TroncoCuca).afundar()
+	var xs: Array[float] = _lugares_dos_troncos()
+	for i in xs.size():
+		var tronco: TroncoCuca = _d.cena_tronco.instantiate()
+		tronco.configurar(_d.aviso_troncos + i * _d.atraso_entre_troncos, _d.subida_tronco, _d.vida_tronco, _d.golpes_tronco)
+		tronco.global_position = Vector2(xs[i], global_position.y)
+		lancar_na_cena(tronco)
+	if not await esperar(_d.aviso_troncos):
+		return
+	avisar(false)
+	reiniciar(&"troncos")
+	Audio.tocar_som(&"cuca_troncos")
+	if not await tocar_e_esperar(&"troncos"):
+		return
+	if encadeado:
+		return
+	if not await tocar_e_esperar(&"fim_troncos"):
+		return
+	# Parada depois dos troncos: é a janela para atacar (de preferência os troncos).
+	tocar(&"idle")
+	await esperar(maxf(_d.parada_apos_troncos - FolhaSprites.duracao(sprite, &"fim_troncos"), 0.0))
+
+
+## Onde cada tronco sobe: a partir do Curupira, na direção da Cuca. Se a fileira passaria da
+## margem em volta dela, recua inteira para o lado do Curupira (pode sair embaixo dele; a racha
+## avisa). Nunca fora da arena.
+func _lugares_dos_troncos() -> Array[float]:
+	var x_alvo: float = x_do_alvo()
+	var direcao: float = signf(global_position.x - x_alvo)
+	if is_zero_approx(direcao):
+		direcao = -lado_do_alvo()
+	var xs: Array[float] = []
+	for i in _d.quantidade_troncos:
+		xs.append(x_alvo + direcao * (_d.distancia_primeiro_tronco + i * _d.distancia_entre_troncos))
+	if xs.is_empty():
+		return xs
+	var limite: float = global_position.x - direcao * _d.margem_cuca_troncos
+	var passou: float = (xs[-1] - limite) * direcao
+	var borda: float = ARENA_MEIA_LARGURA - 40.0
+	for i in xs.size():
+		if passou > 0.0:
+			xs[i] -= direcao * passou
+		xs[i] = clampf(xs[i], -borda, borda)
+	return xs
 
 
 func _ao_ser_derrotado() -> void:

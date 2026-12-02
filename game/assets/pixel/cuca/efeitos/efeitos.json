@@ -58,5 +58,41 @@
   "tamanho": [8, 8],
   "centro": [3, 4],
   "quadros": 4
+ },
+ "tronco": {
+  "nome": "tronco",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [27, 81],
+  "centro": [13, 80],
+  "nota": "quadro = estado de dano (0, 1, 2); base na linha do chão; o código faz subir e afundar",
+  "quadros": 3
+ },
+ "tronco_racha": {
+  "nome": "tronco_racha",
+  "fps": 12,
+  "loop": false,
+  "tamanho": [23, 14],
+  "centro": [11, 12],
+  "nota": "a terra rachando durante o aviso (o código ajusta o fps ao aviso)",
+  "quadros": 12
+ },
+ "tronco_terra": {
+  "nome": "tronco_terra",
+  "fps": 20,
+  "loop": false,
+  "tamanho": [32, 8],
+  "centro": [15, 7],
+  "nota": "terra espirrando quando o tronco sobe",
+  "quadros": 7
+ },
+ "tronco_quebra": {
+  "nome": "tronco_quebra",
+  "fps": 20,
+  "loop": false,
+  "tamanho": [53, 75],
+  "centro": [25, 74],
+  "nota": "lascas voando quando o tronco quebra",
+  "quadros": 10
  }
 }

@@ -581,8 +581,26 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     Pela conta, o pulo deixa os pés acima dela por ~0,5 s e ela leva ~0,28 s para passar, então dá
     para pular em qualquer ponto da arena. Ver se ainda dá vontade de chegar perto da Mula ou se
     ficou fácil demais (subir `escala_onda_max` para 2 deixa mais justo).
-  - **Dash:** recarga de 0,8 para 0,35 s (`recarga_dash` no `movimento_data.gd`; pedido do Arthur,
-    "fica evidente no Expert"). Ver se dar dash seguido não deixa as lutas fáceis demais;
+  - **Dash:** recarga de 0,8 para 0,55 s (`recarga_dash` no `movimento_data.gd`; pedido do Arthur,
+    "fica evidente no Expert"; passou por 0,35 e voltou para 0,55 depois de jogar);
+  - **Cuca mais difícil (F6 em `level2`, Normal e Expert).** Passou no `teste_troncos.gd`, no
+    teste das lutas e no `verificar_desvio.gd`, mas ninguém jogou:
+    - poção: 75% veneno, 25% lentidão (`chance_veneno`; era 50/50 nos dois níveis), e no Expert o
+      veneno tira o golpe com 0,5 s dentro da poça (`tempo_veneno_expert`; no Normal, 1 s);
+    - **ataque novo, troncos com espinhos** (Normal e as duas fases do Expert; combo
+      troncos+leque na fase 2 do Expert). Ela agacha e enfia as garras na terra (aviso de 1 s); a
+      terra racha brilhando verde entre ela e o Curupira (220 e 420 px dele); ela arranca as garras
+      gargalhando e sobem dois troncos de raízes torcidas, 320 px de altura (mais que o pulo e que o
+      tiro no alto do pulo). Encostar tira um golpe; o tiro não passa; 24 de vida cada (6 Folhas). Os
+      da vez anterior afundam quando ela repete. Conferir se a racha avisa a tempo, se o tronco
+      quebrando é gostoso e se a parada de 0,8 s depois é justa. Números no grupo "Troncos com
+      espinhos" do `cuca_data.gd`;
+    - desenho no gerador (`troncoCucaPx`, `rachaduraPx`, `terraTroncoPx`, `quebraTroncoPx` e o estado
+      `troncos` da Cuca em `chefes_px.js`). As caixas do tronco (`tronco_cuca.tscn`: espinhos
+      64×300, alvo 80×320) são retângulos: ajustar no editor se precisar;
+    - sons novos (lote 7 do gerador de áudio; o Arthur escolheu C, B, B, C): `cuca_aviso_troncos`, `cuca_troncos`,
+      `tronco_acerto` (-4 dB) e `tronco_quebra`. Dá para trocar por A ou C com
+      `gerar.py exportar <som> <A|B|C> game/assets/audio/efeitos/<som>.wav 7`;
   - O GDD e o TDD descrevem os valores antigos.
 
 ## Decisões em aberto

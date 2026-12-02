@@ -1,7 +1,7 @@
 class_name PocaCuca
 extends Area2D
 ## Poça deixada pela poção da Cuca (GDD: dura 5 s; no máximo duas na arena).
-##   VENENO:   tira 1 golpe se o Curupira ficar 1 s SEGUIDO dentro. Sair (ou o dash,
+##   VENENO:   tira 1 golpe se o Curupira ficar 1 s SEGUIDO dentro (0,5 s no Expert). Sair (ou o dash,
 ##             que desliga a hurtbox) zera a contagem.
 ##   LENTIDAO: deixa o Curupira 40% mais lento enquanto estiver dentro.
 ## Layer enemy_hitbox; mask player. O veneno olha a hurtbox (respeita invencibilidade);
@@ -29,7 +29,7 @@ var _lentos: Array[Node] = []
 func configurar(novo_tipo: Tipo, dados: CucaData) -> void:
 	tipo = novo_tipo
 	_duracao = dados.duracao_poca
-	_tempo_veneno = dados.tempo_veneno
+	_tempo_veneno = dados.tempo_veneno_para(GameState.dificuldade)
 	_golpes_veneno = dados.golpes_veneno
 	_fator_lentidao = 1.0 - dados.lentidao
 	_max_pocas = dados.max_pocas

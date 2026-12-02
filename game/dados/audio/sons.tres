@@ -21,11 +21,13 @@ volumes_db = {
 &"cuca_aviso_feitico": 0.0,
 &"cuca_aviso_ninar": 0.0,
 &"cuca_aviso_pocao": 0.0,
+&"cuca_aviso_troncos": 0.0,
 &"cuca_bote": 0.0,
 &"cuca_feitico": 0.0,
 &"cuca_nota_aguda": 0.0,
 &"cuca_nota_grave": 0.0,
 &"cuca_pocao": 0.0,
+&"cuca_troncos": 0.0,
 &"dash": 0.0,
 &"derrota": 0.0,
 &"especial_bolha": 0.0,
@@ -60,6 +62,8 @@ volumes_db = {
 &"tiro_feitico": -4.0,
 &"tiro_fogo": 0.0,
 &"tiro_folha": -4.0,
+&"tronco_acerto": -4.0,
+&"tronco_quebra": 0.0,
 &"voltar": 0.0
 }
 intervalo_minimo = 0.05

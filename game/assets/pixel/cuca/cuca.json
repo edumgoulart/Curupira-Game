@@ -1,6 +1,6 @@
 {
  "imagem": "cuca.png",
- "celula": [134, 120],
+ "celula": [134, 122],
  "ancora": [64, 117],
  "escala_no_jogo": 4,
  "animacoes": [
@@ -531,8 +531,103 @@
    }
   },
   {
-   "nome": "derrota",
+   "nome": "aviso_troncos",
    "linha": 14,
+   "quadros": 9,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -46,
+    -110,
+    36,
+    3
+   ],
+   "pontos": {
+    "garra": [
+     [-18, -56],
+     [-21, -47],
+     [-28, -27],
+     [-34, -8],
+     [-36, -3],
+     [-37, -3],
+     [-36, -3],
+     [-35, -3],
+     [-36, -3]
+    ],
+    "boca": [
+     [-25, -68],
+     [-29, -65],
+     [-37, -58],
+     [-44, -51],
+     [-46, -48],
+     [-46, -48],
+     [-46, -48],
+     [-46, -48],
+     [-46, -48]
+    ]
+   },
+   "nota": "agacha e enfia as garras na terra, brilho verde; segura no último quadro até o fim do aviso"
+  },
+  {
+   "nome": "troncos",
+   "linha": 15,
+   "quadros": 3,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -46,
+    -112,
+    36,
+    3
+   ],
+   "pontos": {
+    "garra": [
+     [-36, -3],
+     [-30, -100],
+     [-30, -96]
+    ],
+    "boca": [
+     [-46, -48],
+     [-13, -73],
+     [-15, -73]
+    ]
+   },
+   "nota": "arranca as garras para cima; os troncos sobem no quadro 1"
+  },
+  {
+   "nome": "fim_troncos",
+   "linha": 16,
+   "quadros": 6,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -36,
+    -111,
+    34,
+    1
+   ],
+   "pontos": {
+    "garra": [
+     [-30, -96],
+     [-29, -92],
+     [-26, -82],
+     [-23, -70],
+     [-20, -60],
+     [-18, -56]
+    ],
+    "boca": [
+     [-15, -74],
+     [-16, -73],
+     [-19, -72],
+     [-22, -71],
+     [-24, -69],
+     [-25, -69]
+    ]
+   }
+  },
+  {
+   "nome": "derrota",
+   "linha": 17,
    "quadros": 36,
    "fps": 10,
    "loop": false,
@@ -623,7 +718,7 @@
   },
   {
    "nome": "transicao",
-   "linha": 15,
+   "linha": 18,
    "quadros": 24,
    "fps": 12,
    "loop": false,
@@ -691,7 +786,7 @@
   },
   {
    "nome": "dano",
-   "linha": 16,
+   "linha": 19,
    "quadros": 4,
    "fps": 12,
    "loop": false,

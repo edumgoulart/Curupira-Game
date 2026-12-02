@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/pocao_cuca.tscn" id="3_pocao"]
 [ext_resource type="PackedScene" path="res://scenes/poca_cuca.tscn" id="4_poca"]
 [ext_resource type="PackedScene" path="res://scenes/nota_cuca.tscn" id="5_nota"]
+[ext_resource type="PackedScene" path="res://scenes/tronco_cuca.tscn" id="6_tronco"]
 [ext_resource type="Script" path="res://scripts/fase_chefe.gd" id="fase_chefe"]
 [ext_resource type="Script" path="res://scripts/combo_chefe.gd" id="combo_chefe"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/derrota_retrato_cuca.png" id="retrato_derrota"]
@@ -24,7 +25,7 @@ atraso = 0.6
 [sub_resource type="Resource" id="Fase_normal1"]
 script = ExtResource("fase_chefe")
 comeca_com_vida = 1.0
-ataques = Array[StringName]([&"leque", &"pocao", &"bote", &"ninar"])
+ataques = Array[StringName]([&"leque", &"pocao", &"bote", &"ninar", &"troncos"])
 combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_normal1_1"), SubResource("Combo_normal1_2")])
 chance_combo = 0.2
 fator_pausa = 1.0
@@ -44,7 +45,7 @@ atraso = 0.4
 [sub_resource type="Resource" id="Fase_expert1"]
 script = ExtResource("fase_chefe")
 comeca_com_vida = 1.0
-ataques = Array[StringName]([&"leque", &"pocao", &"bote"])
+ataques = Array[StringName]([&"leque", &"pocao", &"bote", &"troncos"])
 combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_expert1_1"), SubResource("Combo_expert1_2")])
 chance_combo = 0.3
 fator_pausa = 0.9
@@ -67,11 +68,17 @@ primeiro = &"pocao"
 segundo = &"bote"
 atraso = 0.4
 
+[sub_resource type="Resource" id="Combo_expert2_4"]
+script = ExtResource("combo_chefe")
+primeiro = &"troncos"
+segundo = &"leque"
+atraso = 0.4
+
 [sub_resource type="Resource" id="Fase_expert2"]
 script = ExtResource("fase_chefe")
 comeca_com_vida = 0.5
-ataques = Array[StringName]([&"leque", &"pocao", &"bote", &"ninar"])
-combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_expert2_1"), SubResource("Combo_expert2_2"), SubResource("Combo_expert2_3")])
+ataques = Array[StringName]([&"leque", &"pocao", &"bote", &"ninar", &"troncos"])
+combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_expert2_1"), SubResource("Combo_expert2_2"), SubResource("Combo_expert2_3"), SubResource("Combo_expert2_4")])
 chance_combo = 0.5
 fator_pausa = 0.8
 
@@ -105,3 +112,4 @@ golpes_veneno = 1
 lentidao = 0.4
 cena_poca = ExtResource("4_poca")
 cena_nota = ExtResource("5_nota")
+cena_tronco = ExtResource("6_tronco")
