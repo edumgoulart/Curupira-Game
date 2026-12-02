@@ -7,6 +7,7 @@ extends Control
 ## Detalhes visuais:
 ## - na entrada a barra enche do zero (mostra quanto o chefe aguenta);
 ## - o golpe deixa um rastro claro que desce até a vida nova depois de um instante;
+## - se a vida sobe (a segunda barra da Máquina), a barra enche de novo como na entrada;
 ## - entalhes marcam onde a luta muda de fase (Chefe.limiares_fase(), pela dificuldade);
 ## - o LED do chip pisca e se apaga quando o chefe é libertado, e a barra some.
 ## A moldura vem do gerador de pixel art (hud_px.js), já ampliada 4×. Cores e tempos são
@@ -69,12 +70,19 @@ func mostrar(atual: int, maximo: int) -> void:
 	var nova: float = clampf(float(atual) / float(maxi(maximo, 1)), 0.0, 1.0)
 	if is_equal_approx(nova, _alvo):
 		return
+	var subiu: bool = nova > _alvo
 	_alvo = nova
 	if _tween_entrada:
 		_tween_entrada.kill()  # levou golpe ainda enchendo: pula para a vida certa
-	fracao = nova
 	if _tween_rastro:
 		_tween_rastro.kill()
+	if subiu:
+		# Vida nova (a Máquina voltando com a segunda barra): enche como na entrada.
+		_tween_entrada = create_tween().set_parallel()
+		_tween_entrada.tween_property(self, "fracao", nova, duracao_entrada)
+		_tween_entrada.tween_property(self, "fracao_rastro", nova, duracao_entrada)
+		return
+	fracao = nova
 	_tween_rastro = create_tween()
 	_tween_rastro.tween_interval(espera_rastro)
 	_tween_rastro.tween_property(self, "fracao_rastro", nova, duracao_rastro)

@@ -122,6 +122,8 @@ func _trocar_especial(passo: int) -> void:
 
 
 func _trocar_dificuldade(passo: int) -> void:
+	if _dificuldade_fixa():
+		return  # a Máquina não tem dificuldade: "Calculada", não dá para mexer
 	var nova: int = wrapi(GameState.dificuldade + passo, 0, GameState.NOMES_DIFICULDADE.size())
 	GameState.escolher_dificuldade(nova as GameState.Dificuldade)
 	_atualizar_textos()
@@ -135,8 +137,13 @@ func _salvar_escolha() -> void:
 func _atualizar_textos() -> void:
 	var b: AtaqueData = _basicos[_i_basico]
 	var e: EspecialData = _especiais[_i_especial]
-	dificuldade.text = "Dificuldade: " + _com_setas(GameState.nome_dificuldade(), GameState.NOMES_DIFICULDADE.size())
-	detalhe_dificuldade.text = _detalhe_dificuldade()
+	if _dificuldade_fixa():
+		var maquina := _chefe as MaquinaData
+		dificuldade.text = "Dificuldade: " + maquina.texto_dificuldade
+		detalhe_dificuldade.text = maquina.detalhe_dificuldade
+	else:
+		dificuldade.text = "Dificuldade: " + _com_setas(GameState.nome_dificuldade(), GameState.NOMES_DIFICULDADE.size())
+		detalhe_dificuldade.text = _detalhe_dificuldade()
 	basico.text = "Básico: " + _com_setas(b.nome, _basicos.size())
 	especial.text = "Especial: " + _com_setas(e.nome, _especiais.size())
 	detalhe_basico.text = "%d de dano · %s tiros/s · +%d de carga por acerto" % [b.dano, _numero(b.tiros_por_segundo), b.carga_por_acerto]
@@ -150,6 +157,11 @@ func _atualizar_textos() -> void:
 		detalhe_especial.text = "%d de dano · chefe %d%% mais lento por %s s" % [e.dano, roundi(e.lentidao * 100.0), _numero(e.duracao_lentidao)]
 	else:
 		detalhe_especial.text = "%d de dano" % e.dano
+
+
+## A Máquina não tem Normal/Expert (pedido do Eduardo): o botão mostra uma piada e não troca.
+func _dificuldade_fixa() -> bool:
+	return _chefe is MaquinaData
 
 
 ## O que a dificuldade escolhida muda nesta luta, lido das fases do chefe:

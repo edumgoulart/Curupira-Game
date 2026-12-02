@@ -9,8 +9,8 @@ const FASES := ["fase1", "fase2", "fase3"]
 const BOSS := "boss"
 
 ## Dificuldade, escolhida na tela de seleção antes de cada luta (combinado com o Eduardo).
-## Normal: Mula, Cuca e Boto com 1 fase, Máquina com 2. Expert: 2 fases, Máquina com 3,
-## e combos mais frequentes. As fases de cada chefe ficam no .tres dele (ChefeData).
+## Normal: Mula, Cuca e Boto com 1 fase. Expert: Mula, Cuca e Boto com 1 fase (mais difícil
+## desde o começo). A Máquina não tem dificuldade: sempre duas vidas (MaquinaData). As fases de cada chefe ficam no .tres dele (ChefeData).
 enum Dificuldade { NORMAL, EXPERT }
 const NOMES_DIFICULDADE := ["Normal", "Expert"]
 
@@ -52,7 +52,8 @@ func marcar_concluida(id: String) -> void:
 	if not concluiu(id):
 		concluidas.append(id)
 		mudou = true
-	if dificuldade == Dificuldade.EXPERT and not concluiu_expert(id):
+	# A Máquina não tem dificuldade: vencê-la nunca conta como Expert.
+	if dificuldade == Dificuldade.EXPERT and id != BOSS and not concluiu_expert(id):
 		concluidas_expert.append(id)
 		mudou = true
 	if mudou:

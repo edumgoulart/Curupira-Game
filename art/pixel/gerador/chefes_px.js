@@ -966,6 +966,49 @@ function troncoCucaPx(cam, x, alt, dano = 0, t = 0) {
   // só o que já saiu do chão aparece
   for (const [px, py] of b.pixels()) if (py < CHAO_PX + 1) { const c = b.get(px, py); if (c) cam.set(px, py, c); }
 }
+/* ---------- espinheiro entre os troncos (Expert) ----------
+   Três cipós com espinhos que crescem de cada tronco em direção ao Curupira. Um trecho de
+   ESPINHEIRO_LARG px que emenda de lado (o código repete e vai revelando conforme cresce) e a
+   ponta, que vai na frente. Base na linha do chão; cipós a ESPINHEIRO_ALTURAS px do chão. */
+const ESPINHEIRO_LARG = 24;
+const ESPINHEIRO_ALTURAS = [8, 28, 48];
+function espinheiroPx(cam, x0, t, ponta = false) {
+  const W = ponta ? 8 : ESPINHEIRO_LARG, b = nova();
+  const onda = (x, k) => Math.sin((x - x0) / ESPINHEIRO_LARG * TAU + k * Math.PI);
+  for (const [i, h] of ESPINHEIRO_ALTURAS.entries()) {
+    const y = CHAO_PX - h;
+    // dois fios torcidos um no outro; na ponta afinam até sumir
+    for (const frente of [false, true]) {
+      const parte = nova();
+      for (const k of [0, 1]) for (let x = x0 - 3; x <= x0 + W + 3; x += 0.5) {
+        const u = ponta ? clamp((x - x0) / W, 0, 1) : 0;
+        if (ponta && x > x0 + W - 1) continue;
+        if ((Math.cos((x - x0) / ESPINHEIRO_LARG * TAU + k * Math.PI) > 0) !== frente) continue;
+        parte.disco(x, y + onda(x, k) * 2 * (1 - u), mix(1.7, 0.6, u), frente ? PTR.casca : PTR.cascaD);
+      }
+      if (frente) sombraB(parte, PTR.casca, PTR.cascaD, PTR.cascaL, 1);
+      b.colar(parte.contornar(PTR.contorno));
+    }
+    // espinhos para cima e para baixo, alternados
+    const passo = ponta ? 4 : 6;
+    for (let j = 0; j * passo < W - 1; j++) {
+      const bx = x0 + 2 + j * passo + i * 2, lado = (j + i) % 2 ? 1 : -1;
+      if (bx >= x0 + W - 1) continue;
+      const base = pt(bx, y + lado * 2.5), L = 3 + 2 * hash(j * 5 + i * 11);
+      const ang = rad(lado > 0 ? 60 + 25 * hash(j + i) : -60 - 25 * hash(j + i));
+      const pp = pt(base.x + Math.cos(ang) * L, base.y + Math.sin(ang) * L);
+      b.traco([base, pp], 1, PTR.espinho);
+      b.set(pp.x, pp.y, PTR.ponta);
+    }
+    // veias verdes da magia
+    for (let x = x0 + 1 + i * 3; x < x0 + W - 1; x += 8) if (b.get(Math.floor(x), Math.floor(y)) === PTR.casca) b.set(x, y, Math.floor(t * 6 + x) % 3 ? PCU.magia : PCU.magiaL);
+    // ponta afiada na frente
+    if (ponta) { b.traco([pt(x0 + W - 2, y), pt(x0 + W + 1, y)], 1, PTR.espinho); b.set(x0 + W + 1, y, PTR.ponta); }
+  }
+  // só o trecho [x0, x0 + W) (+ a agulha da ponta), para emendar sem costura
+  const fimX = x0 + W + (ponta ? 2 : 0);
+  for (const [px, py] of b.pixels()) if (px >= x0 && px < fimX && py <= CHAO_PX) { const c = b.get(px, py); if (c) cam.set(px, py, c); }
+}
 // terra rachando onde o tronco vai sair (u 0..1 = do começo ao fim do aviso)
 function rachaduraPx(cam, x, u, t) {
   aviso(() => {
@@ -1022,25 +1065,28 @@ const CUCA_ESTADOS = {
       return { R };
     }
   },
-  leque: {
-    dur: 2.3, nome: 'Feitiço em leque', fase: 1, dica: 'passar entre as bolas',
-    desc: 'Ergue as duas garras e carrega bolas verdes; depois empurra e solta três feitiços grandes em leque, bem separados, que andam ondulando.',
+  ceu: {
+    dur: 2.3, nome: 'Feitiço do céu', fase: 1, dica: 'dash quando a bola chegar',
+    desc: 'Ergue a garra verde para o céu, carregando uma bola de magia, e desce o braço apontando para o Curupira: duas bolas verdes caem do alto atrás dele, uma de cada vez.',
     quadro(s, t) {
       const R = cucaBase(t);
-      const sobe = suave(trecho(s, 0, 0.3)), empurra = elastico(trecho(s, 0.75, 0.9)), solta = suave(trecho(s, 1.6, 2.1));
-      R.maos = [lerp(lerp(R.maos[0], pt(-34, -62), sobe), pt(-42, -58), empurra * (1 - solta)), lerp(lerp(R.maos[1], pt(8, -104), sobe), pt(-36, -66), empurra * (1 - solta))];
-      if (solta > 0) R.maos = R.maos.map((m, i) => lerp(m, cucaBase(t).maos[i], solta));
-      R.inc = 4 - 10 * sobe * (1 - empurra) + 12 * empurra * (1 - solta); R.mand = 6 + 12 * sobe * (1 - solta) + (s < 0.75 ? Math.abs(Math.sin(t * 22)) * 4 : 0); R.cab = -8 * sobe * (1 - empurra);
+      const sobe = suave(trecho(s, 0, 0.3)), aponta = elastico(trecho(s, 0.75, 0.9)), volta = suave(trecho(s, 1.6, 2.1));
+      // garra lá no alto, tremendo enquanto a bola cresce; depois desce apontando para a frente
+      const alto = pt(-8 + (s < 0.75 ? Math.sin(t * 30) * 0.8 : 0), -103);
+      let m0 = lerp(R.maos[0], alto, sobe);
+      m0 = lerp(m0, pt(-46, -74), aponta);
+      R.maos[0] = lerp(m0, R.maos[0], volta);
+      R.inc = 4 - 8 * sobe * (1 - aponta) + 10 * aponta * (1 - volta);
+      R.cab = -10 * sobe * (1 - aponta);
+      R.mand = 6 + 10 * sobe * (1 - volta) + (s < 0.75 ? Math.abs(Math.sin(t * 22)) * 4 : 0);
+      if (s > 0.3 && s < 1.6) R.olho = 'feliz';
       R.treme = 0;
       return {
         R, depois(cam, info) {
-          if (s > 0.15 && s < 0.82) for (const m of info.mao) orbePx(cam, m.x, m.y - 4, 1 + 4 * suave(trecho(s, 0.15, 0.7)), t);
-          const d = s - 0.82;
-          if (d > 0) for (let k = -1; k <= 1; k++) {
-            const ang = rad(180 + k * 20), dist = 170 * d;
-            const x = info.mao[0].x - 6 + Math.cos(ang) * dist, y = info.mao[0].y - 4 + Math.sin(ang) * dist + Math.sin(d * 9 + k) * 4;
-            if (x > -10 && y < CHAO_PX - 6) orbePx(cam, x, y, 6.5, t + k);
-          }
+          const g = info.mao[0];
+          // a bola cresce na garra erguida e some quando ela aponta (as bolas aparecem no alto da tela,
+          // pelo código; desenhadas aqui elas aumentariam a célula e a caixa de dano)
+          if (s > 0.1 && s < 0.8) orbePx(cam, g.x, g.y - 6, 1 + 4 * suave(trecho(s, 0.1, 0.7)), t);
         }
       };
     }
@@ -2172,9 +2218,9 @@ const CHEFES_PX = [
       return { treme: q.treme ?? q.R.treme ?? 0 };
     },
     fases: [
-      { nome: 'Fase 1', ataques: ['leque', 'pocao'], roteiro: [['idle', 1.2], ['leque'], ['idle', 0.9], ['pocao'], ['idle', 0.9], ['leque'], ['idle', 0.8], ['pocao']] },
-      { nome: 'Fase 2', ataques: ['bote', 'troncos'], roteiro: [['idle', 0.8], ['bote'], ['idle', 0.6], ['troncos'], ['idle', 0.6], ['leque'], ['idle', 0.6], ['pocao'], ['idle', 0.6], ['bote']] },
-      { nome: 'Fase 3', ataques: ['ninar'], roteiro: [['idle', 0.6], ['ninar'], ['idle', 0.4], ['bote'], ['idle', 0.4], ['leque'], ['idle', 0.4], ['ninar'], ['idle', 0.4], ['pocao']] }
+      { nome: 'Fase 1', ataques: ['ceu', 'pocao'], roteiro: [['idle', 1.2], ['ceu'], ['idle', 0.9], ['pocao'], ['idle', 0.9], ['ceu'], ['idle', 0.8], ['pocao']] },
+      { nome: 'Fase 2', ataques: ['bote', 'troncos'], roteiro: [['idle', 0.8], ['bote'], ['idle', 0.6], ['troncos'], ['idle', 0.6], ['ceu'], ['idle', 0.6], ['pocao'], ['idle', 0.6], ['bote']] },
+      { nome: 'Fase 3', ataques: ['ninar'], roteiro: [['idle', 0.6], ['ninar'], ['idle', 0.4], ['bote'], ['idle', 0.4], ['ceu'], ['idle', 0.4], ['ninar'], ['idle', 0.4], ['pocao']] }
     ]
   },
   {

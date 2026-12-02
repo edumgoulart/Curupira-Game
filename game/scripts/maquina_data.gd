@@ -5,6 +5,24 @@ extends ChefeData
 ## Nome, vida (GDD: 2400), pausa entre ataques (GDD: 1,2 s) e contato ficam em ChefeData
 ## e estão preenchidos no maquina.tres.
 ## Avisos: o Eduardo pediu mais tempo para desviar, então subiram (o valor antigo fica anotado).
+##
+## Sem dificuldade (pedido do Eduardo): a Máquina é sempre igual, escolha o jogador Normal ou
+## Expert para os outros chefes. O painel do mapa mostra a piada abaixo no lugar da escolha.
+## Duas vidas: a barra mostra só a primeira ("vida", em ChefeData), sem entalhe. Quando ela
+## zera, a Máquina "morre", quebra (animação "transicao") e volta com a barra cheia de novo,
+## agora com "vida_segunda_fase". fases_normal[0] vale na primeira vida e [1] na segunda.
+
+@export_group("Dificuldade e segunda vida")
+## Nome da dificuldade no painel do mapa, no lugar de Normal/Expert. Não dá para trocar.
+@export var texto_dificuldade: String = "Calculada"
+## Linha embaixo da dificuldade no painel.
+@export var detalhe_dificuldade: String = "Ajustada para a sua derrota. Alterar é desnecessário."
+## Vida da segunda barra, que aparece depois da falsa derrota. Pedido do Eduardo: 1500
+## (a primeira, "vida" em Geral: 1200, e por enquanto 1000 para testar).
+@export var vida_segunda_fase: int = 1500
+## Quanto tempo ela fica parada, sem levar dano, com a barra enchendo de novo (s). Só começa
+## a contar depois da animação "transicao". A barra do HUD leva 0,8 s para encher.
+@export_range(0.0, 5.0, 0.05, "suffix:s") var espera_segunda_barra: float = 1.0
 
 @export_group("Raio laser")
 ## Aviso: a linha fina mostra o trajeto antes do disparo (s). GDD: 1,0 (era 0,8).
@@ -69,3 +87,12 @@ extends ChefeData
 ## Golpes do laser da varredura. v1.0: 1.
 @export var golpes_varredura: int = 1
 
+
+## A Máquina não tem dificuldade: a mesma vida em qualquer escolha.
+func vida_para(_dificuldade: int) -> int:
+	return vida
+
+
+## A Máquina não tem dificuldade: sempre as fases de fases_normal.
+func fases_para(_dificuldade: int) -> Array[FaseChefe]:
+	return super.fases_para(GameState.Dificuldade.NORMAL)

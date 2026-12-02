@@ -83,7 +83,7 @@ func _ready() -> void:
 	camera.limit_bottom = int(t.y)
 	camera.position_smoothing_enabled = curupira.ajustes.suavidade_camera > 0.0
 	camera.position_smoothing_speed = curupira.ajustes.suavidade_camera
-	camera.position = curupira.position
+	camera.position = curupira.position + cenario.desvio_camera(curupira.position)
 	camera.reset_smoothing.call_deferred()
 	painel.lutar.connect(_lutar)
 	dialogo.terminou.connect(_ao_terminar_conversa)
@@ -92,7 +92,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	camera.position = curupira.position
+	# perto da OGIREP a câmera sobe um pouco, para a sede caber na tela
+	camera.position = curupira.position + cenario.desvio_camera(curupira.position)
 	cenario.ponto_curupira = curupira.position
 	_atualizar_aviso()
 

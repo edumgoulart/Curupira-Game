@@ -3,32 +3,39 @@ extends Chefe
 ## Leva dano o tempo todo. Vida, fases, sorteio, combos e derrota vêm da classe base Chefe.
 ##
 ## Cada ataque, na ordem em que acontece (o aviso é a animação aviso_*):
-##   leque  — ergue as garras com bolas verdes (aviso) e empurra: N feitiços em leque, o do meio
-##            mirado no Curupira;
+##   ceu    — ergue a garra verde para o céu com a bola crescendo (aviso) e aponta para o Curupira:
+##            caem bolas verdes do alto atrás dele, uma de cada vez (bola_ceu_cuca.gd). Andando a
+##            bola alcança; só o dash escapa. Pedido do Eduardo, no lugar do leque de três feitiços;
 ##   pocao  — tira a poção do cinto e chacoalha (aviso) e joga em arco até onde o Curupira está;
 ##            vira poça de veneno ou de lentidão. Depois fica parada;
 ##   bote   — agacha com a boca aberta (aviso), desliza de barriga abocanhando até a parede do lado
 ##            do Curupira e levanta. Fica lá: não volta de costas para o lugar (isso prendia o
-##            Curupira). Os ataques seguintes saem de onde ela está, espelhados;
+##            Curupira). Os ataques seguintes saem de onde ela está, espelhados. Quebra os troncos
+##            por onde passa (pedido do Eduardo), para ela não ficar dentro de um;
 ##   ninar  — canta uma melodia: as notas vêm uma de cada vez, graves (rente ao chão; pula-se) ou
 ##            agudas (na altura do peito; abaixa-se), cada tipo de uma cor.
 ##            Antes eram duas fileiras com uma brecha menor que o Curupira: não dava para passar;
-##   troncos — agacha e enfia as garras na terra (aviso); a terra racha brilhando verde entre ela e
-##            o Curupira e, quando ela arranca as garras para cima, sobem dois troncos com
-##            espinhos, mais altos que o pulo. Encostar machuca e o tiro não passa: só saem a tiro
-##            (tronco_cuca.gd). Os de um ataque anterior afundam. Depois fica parada (janela).
-##            Pedido do Arthur.
+##   troncos — agacha e enfia as garras na terra (aviso); a terra racha brilhando verde dos dois
+##            lados do Curupira e, quando ela arranca as garras para cima, sobem dois troncos com
+##            espinhos, mais altos que o pulo, prendendo ele no meio (só o dash atravessa).
+##            Encostar machuca e o tiro não passa: saem a tiro, com o bote dela ou afundam no
+##            próximo ataque de troncos (tronco_cuca.gd). No Expert cresce um espinheiro de cada
+##            tronco até o meio. Depois fica parada (janela). Pedido do Arthur; prender e o
+##            espinheiro, do Eduardo.
 ## Os tiros saem dos pontos "garra" e "boca" do desenho, quadro a quadro.
 ## Encadeado (primeiro de um combo): a poção e os troncos pulam a parada do fim e o bote pula o
 ## "levantar".
 ##
 ## Animações usadas (cuca_frames.tres):
-##   idle, aviso_feitico, feitico, fim_feitico, aviso_pocao, pocao, fim_pocao, aviso_bote,
+##   idle, aviso_ceu, ceu, fim_ceu, aviso_pocao, pocao, fim_pocao, aviso_bote,
 ##   bote, levantar, aviso_ninar, ninar, fim_ninar, aviso_troncos, troncos, fim_troncos, derrota,
 ##   dano e transicao (usadas pela base Chefe)
 
 ## Brilho de aviso da Cuca: verde de magia (o da Mula é laranja). Só visual.
 const COR_AVISO_CUCA: Color = Color(0.85, 1.6, 0.85)
+## No bote, ela quebra o tronco que estiver a menos disto do meio dela (px): metade do corpo
+## deitado mais metade do tronco.
+const ALCANCE_BOTE: float = 110.0
 ## Cor das notas: grave (pula-se) quente, aguda (abaixa-se) fria. Só visual.
 const COR_NOTA_GRAVE: Color = Color(1.0, 0.75, 0.35)
 const COR_NOTA_AGUDA: Color = Color(0.55, 0.9, 1.0)
@@ -40,8 +47,8 @@ func _executar(nome: StringName, encadeado: bool = false) -> void:
 	# Todo ataque começa de frente para o Curupira (ela pode estar em qualquer lado).
 	_virar_para_alvo()
 	match nome:
-		&"leque":
-			await _leque()
+		&"ceu":
+			await _ceu()
 		&"pocao":
 			await _pocao(encadeado)
 		&"bote":
@@ -52,35 +59,34 @@ func _executar(nome: StringName, encadeado: bool = false) -> void:
 			await _troncos(encadeado)
 
 
-func _leque() -> void:
+func _ceu() -> void:
 	avisar(true, COR_AVISO_CUCA)
 	Audio.tocar_som(&"cuca_aviso_feitico")
-	reiniciar(&"aviso_feitico")
+	reiniciar(&"aviso_ceu")
 	if not await esperar(_d.aviso_feitico):
 		return
 	avisar(false)
-	reiniciar(&"feitico")
-	_lancar_feiticos()
+	# Aponta para o Curupira e segura apontando enquanto as bolas aparecem.
+	reiniciar(&"ceu")
 	Audio.tocar_som(&"cuca_feitico")
-	if not await esperar(FolhaSprites.duracao(sprite, &"feitico")):
-		return
-	await tocar_e_esperar(&"fim_feitico")
+	for i in _d.quantidade_bolas_ceu:
+		_soltar_bola_ceu()
+		if i < _d.quantidade_bolas_ceu - 1 and not await esperar(_d.intervalo_bolas_ceu):
+			return
+	await tocar_e_esperar(&"fim_ceu")
 
 
-## Leque: o do meio vai na direção do Curupira; os outros abrem "abertura" graus para cada lado.
-func _lancar_feiticos() -> void:
-	var origem: Vector2 = ponto("garra")
-	var direcao_meio: Vector2 = (pos_do_alvo() - origem).normalized()
-	var n: int = _d.quantidade_feiticos
-	for i in n:
-		# i = 0..n-1  ->  deslocamento -1..+1 (para 3: -1, 0, +1)
-		var deslocamento: float = 0.0 if n == 1 else (i - (n - 1) / 2.0)
-		var direcao: Vector2 = direcao_meio.rotated(deg_to_rad(_d.abertura_feitico * deslocamento))
-		var feitico: ProjetilChefe = _d.cena_feitico.instantiate()
-		feitico.dano = _d.golpes_feitico
-		feitico.global_position = origem
-		feitico.lancar(direcao * _d.velocidade_feitico)
-		lancar_na_cena(feitico)
+## A bola aparece no alto, em cima de onde o Curupira está agora, e depois cai atrás dele.
+func _soltar_bola_ceu() -> void:
+	var bola: BolaCeuCuca = _d.cena_bola_ceu.instantiate()
+	bola.dano = _d.golpes_feitico
+	bola.brilho = _d.brilho_bola_ceu
+	bola.velocidade_queda = _d.velocidade_queda_ceu
+	bola.velocidade_lado = _d.velocidade_lado_ceu
+	bola.distancia_perder = _d.distancia_perder_ceu
+	bola.alvo = alvo
+	bola.global_position = Vector2(x_do_alvo(), global_position.y - _d.altura_bola_ceu)
+	lancar_na_cena(bola)
 
 
 func _pocao(encadeado: bool) -> void:
@@ -125,8 +131,13 @@ func _bote(encadeado: bool) -> void:
 	contato.dano = _d.golpes_bote
 	tocar(&"bote")
 	Audio.tocar_som(&"cuca_bote")
-	if not await andar_ate(destino, _d.velocidade_bote):
-		return
+	# Desliza como o andar_ate, quebrando os troncos por onde passa.
+	while not is_equal_approx(global_position.x, destino):
+		var dt: float = await passo()
+		if derrotado:
+			return
+		global_position.x = move_toward(global_position.x, destino, _d.velocidade_bote * dt)
+		_quebrar_troncos_no_caminho()
 	contato.dano = dados.golpes_contato
 	if encadeado:
 		# Levanta já virando para o próximo ataque do combo.
@@ -136,6 +147,18 @@ func _bote(encadeado: bool) -> void:
 		return
 	# Fica nesta parede e só se vira para o Curupira.
 	_virar_para_alvo()
+
+
+## Os troncos (de pé ou ainda na racha) perto dela no bote quebram.
+func _quebrar_troncos_no_caminho() -> void:
+	for no in get_tree().get_nodes_in_group("troncos_cuca"):
+		var tronco := no as TroncoCuca
+		if absf(tronco.global_position.x - global_position.x) > ALCANCE_BOTE:
+			continue
+		if tronco.esta_de_pe():
+			tronco.quebrar()
+		else:
+			tronco.afundar()
 
 
 func _ninar() -> void:
@@ -176,11 +199,14 @@ func _troncos(encadeado: bool) -> void:
 	# Os troncos do ataque anterior afundam: no máximo uma fileira na arena.
 	for velho in get_tree().get_nodes_in_group("troncos_cuca"):
 		(velho as TroncoCuca).afundar()
-	var xs: Array[float] = _lugares_dos_troncos()
-	for i in xs.size():
+	var lugares: Array[Vector2] = _lugares_dos_troncos()
+	var espinheiro: bool = _d.espinheiro_para(GameState.dificuldade)
+	for i in lugares.size():
 		var tronco: TroncoCuca = _d.cena_tronco.instantiate()
 		tronco.configurar(_d.aviso_troncos + i * _d.atraso_entre_troncos, _d.subida_tronco, _d.vida_tronco, _d.golpes_tronco)
-		tronco.global_position = Vector2(xs[i], global_position.y)
+		if espinheiro:
+			tronco.configurar_espinheiro(lugares[i].y, _d.tempo_espinheiro)
+		tronco.global_position = Vector2(lugares[i].x, global_position.y)
 		lancar_na_cena(tronco)
 	if not await esperar(_d.aviso_troncos):
 		return
@@ -198,27 +224,33 @@ func _troncos(encadeado: bool) -> void:
 	await esperar(maxf(_d.parada_apos_troncos - FolhaSprites.duracao(sprite, &"fim_troncos"), 0.0))
 
 
-## Onde cada tronco sobe: a partir do Curupira, na direção da Cuca. Se a fileira passaria da
-## margem em volta dela, recua inteira para o lado do Curupira (pode sair embaixo dele; a racha
-## avisa). Nunca fora da arena.
-func _lugares_dos_troncos() -> Array[float]:
+## Onde cada tronco sobe e até onde vai o espinheiro dele (Expert): x = lugar do tronco, y = x
+## onde o espinheiro termina. Um tronco de cada lado do Curupira. Um lado que cairia fora da arena
+## ou colado na Cuca fica sem tronco: a parede ou ela mesma fecham esse lado. Com os dois troncos,
+## os espinheiros se encontram em cima do Curupira; com um só, o dele vai até o outro lado fechado.
+func _lugares_dos_troncos() -> Array[Vector2]:
 	var x_alvo: float = x_do_alvo()
-	var direcao: float = signf(global_position.x - x_alvo)
-	if is_zero_approx(direcao):
-		direcao = -lado_do_alvo()
-	var xs: Array[float] = []
-	for i in _d.quantidade_troncos:
-		xs.append(x_alvo + direcao * (_d.distancia_primeiro_tronco + i * _d.distancia_entre_troncos))
-	if xs.is_empty():
-		return xs
-	var limite: float = global_position.x - direcao * _d.margem_cuca_troncos
-	var passou: float = (xs[-1] - limite) * direcao
 	var borda: float = ARENA_MEIA_LARGURA - 40.0
-	for i in xs.size():
-		if passou > 0.0:
-			xs[i] -= direcao * passou
-		xs[i] = clampf(xs[i], -borda, borda)
-	return xs
+	var tem: Array[bool] = []
+	var fecha: Array[float] = []  # até onde cada lado está fechado: o tronco, a Cuca ou a parede
+	for lado in [-1.0, 1.0]:
+		var x: float = x_alvo + lado * _d.distancia_lado_troncos
+		# A Cuca está deste lado e perto do tronco (ou antes dele)?
+		var cuca_deste_lado: bool = signf(global_position.x - x_alvo) == lado
+		var cuca_atrapalha: bool = cuca_deste_lado and (global_position.x - x) * lado < _d.margem_cuca_troncos
+		var ok: bool = absf(x) <= borda and not cuca_atrapalha
+		tem.append(ok)
+		if ok:
+			fecha.append(x)
+		else:
+			# o espinheiro para antes do corpo dela
+			fecha.append(global_position.x - lado * 60.0 if cuca_deste_lado else lado * ARENA_MEIA_LARGURA)
+	var lugares: Array[Vector2] = []
+	for i in 2:
+		if tem[i]:
+			var ate: float = x_alvo if tem[1 - i] else fecha[1 - i]
+			lugares.append(Vector2(fecha[i], ate))
+	return lugares
 
 
 func _ao_ser_derrotado() -> void:

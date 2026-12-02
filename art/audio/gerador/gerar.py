@@ -9,6 +9,13 @@ Uso:
       alvo de sonoridade (sintetizador.ALVO_EFEITO / ALVO_MUSICA).
   python3 art/audio/gerador/gerar.py nivelar <arquivo.wav>...
       põe arquivos já exportados no alvo de sonoridade.
+
+Músicas com instrumentos gravados (SoundFont; ver musica_samples.py):
+  python3 art/audio/gerador/gerar.py samples <pasta_de_saida>
+      toca as 8 músicas do jogo com o banco e grava <pasta>/<nome>.wav e <nome>.mid, mais a
+      página <pasta>/ouvir_samples.html, com a versão sintetizada do jogo ao lado para comparar.
+  python3 art/audio/gerador/gerar.py exportar_samples <som> <opcao> <arquivo.wav> [lote]
+      como 'exportar', mas tocada com o banco (estéreo).
 """
 
 import base64
@@ -58,10 +65,77 @@ def exportar(som: str, opcao: str, destino: str, lote: str = "") -> None:
 def nivelar_arquivo(caminho: str, efeito: bool) -> float:
     """Regrava o .wav no alvo de sonoridade (ALVO_EFEITO ou ALVO_MUSICA). Devolve os dB que não
     couberam por causa do pico (0 quase sempre)."""
+    if _canais(caminho) == 2:  # as músicas com samples são estéreo
+        import musica_samples as ms
+        esq, dir_, taxa = ms.ler_wav_estereo(caminho)
+        esq, dir_, falta = ms.no_alvo_estereo(esq, dir_, taxa)
+        ms.gravar_wav_estereo(caminho, esq, dir_, taxa)
+        return falta
     s, taxa = ler_wav(caminho)
     s, falta = no_alvo(s, efeito, taxa)
     gravar_wav(caminho, s, taxa)
     return falta
+
+
+def _canais(caminho: str) -> int:
+    import wave
+    with wave.open(caminho) as w:
+        return w.getnchannels()
+
+
+# As músicas que estão no jogo hoje: (nome, opção escolhida).
+NO_JOGO = [("tema", "A"), ("mapa", "A"), ("luta_mula", "A"), ("luta_cuca", "A"),
+           ("luta_boto", "B"), ("luta_maquina", "A"), ("vitoria", "A"), ("derrota", "A")]
+PASTA_MUSICA_JOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "..", "..", "..", "game", "assets", "audio", "musica")
+
+
+def _funcao_musica(som: str, opcao: str, lote: str = ""):
+    lotes = {lote: LOTES_MUSICA[lote]} if lote else LOTES_MUSICA
+    for nome, funcs in _todas_opcoes(lotes):
+        if nome == som:
+            return funcs[LETRAS.index(opcao.upper())]
+    raise SystemExit(f"música desconhecida: {som}")
+
+
+def exportar_samples(som: str, opcao: str, destino: str, lote: str = "") -> None:
+    import musica_samples as ms
+    falta = ms.exportar_wav(_funcao_musica(som, opcao, lote), destino)
+    print(f"{som} {opcao.upper()} (samples) -> {destino}"
+          + (f" (faltaram {falta:+.1f} dB: pôr no sons.tres)" if falta > 0.05 else ""))
+
+
+def gerar_samples(pasta: str) -> str:
+    """As 8 músicas do jogo com o banco, e a página para comparar com a sintetizada."""
+    import musica_samples as ms
+    os.makedirs(pasta, exist_ok=True)
+    estilos = {"A": "sintetizado (no jogo hoje)",
+               "B": "com samples (" + ms.banco().info.get("INAM", "SoundFont") + ")"}
+    linhas = []
+    for nome, opcao in NO_JOGO:
+        print(nome)
+        func = _funcao_musica(nome, opcao)
+        wav = os.path.join(pasta, f"{nome}.wav")
+        ms.exportar_wav(func, wav)
+        ms.exportar_midi(func, os.path.join(pasta, f"{nome}.mid"))
+        sint = os.path.relpath(os.path.join(PASTA_MUSICA_JOGO, f"{nome}.wav"), pasta)
+        celulas = []
+        for letra, src in (("A", sint), ("B", f"{nome}.wav")):
+            valor = "sintetizado" if letra == "A" else "samples"
+            celulas.append(
+                f'<label class="opcao"><input type="radio" name="{nome}" value="{valor}">'
+                f'<span class="letra">{letra}</span><span class="estilo">{estilos[letra]}</span>'
+                f'<audio controls preload="metadata" src="{html.escape(src)}"></audio></label>')
+        desc = html.escape((func.__doc__ or nome).strip().split("\n")[0])
+        linhas.append(f'<section class="som"><h2>{desc}</h2>'
+                      f'<p class="id">{nome} · <a href="{nome}.mid">{nome}.mid</a></p>'
+                      f'<div class="opcoes">{"".join(celulas)}</div></section>')
+    pagina = MODELO.replace("%TITULO%", "sintetizado × instrumentos gravados").replace(
+        "%LOTE%", "samples").replace("%SONS%", "\n".join(linhas))
+    saida = os.path.join(pasta, "ouvir_samples.html")
+    with open(saida, "w") as fh:
+        fh.write(pagina)
+    return saida
 
 
 def _nomes_musica():
@@ -137,7 +211,7 @@ h1 { font-size:24px; margin:0 0 4px; }
 </style></head>
 <body><main>
 <h1>Lote %LOTE%: %TITULO%</h1>
-<p class="sub">Escute as três opções de cada som e marque a que preferir. A linha de baixo junta as
+<p class="sub">Escute as opções de cada som e marque a que preferir. A linha de baixo junta as
 escolhas; copie e cole na conversa. Se nenhuma servir, diga o que mudar (mais grave, mais curto...).</p>
 %SONS%
 </main>
@@ -168,6 +242,10 @@ if __name__ == "__main__":
             print(f"{arq}" + (f"  faltaram {falta:+.1f} dB" if falta > 0.05 else ""))
     elif len(sys.argv) in (5, 6) and sys.argv[1] == "exportar":
         exportar(*sys.argv[2:])
+    elif len(sys.argv) in (5, 6) and sys.argv[1] == "exportar_samples":
+        exportar_samples(*sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == "samples":
+        print(gerar_samples(sys.argv[2]))
     elif len(sys.argv) == 3:
         print(gerar_lote(sys.argv[1], sys.argv[2]))
     else:

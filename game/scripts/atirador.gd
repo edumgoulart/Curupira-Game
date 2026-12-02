@@ -66,7 +66,8 @@ func tentar_atirar(direcao: int, multiplicador: float = 1.0, angulo: float = 0.0
 ## Dois tipos: projétil (sai voando, ex.: Instinto Selvagem) ou feixe preso ao Curupira
 ## (ex.: Canhão Flamejante, que fica como filho deste Atirador e anda/cai junto com ele).
 ## angulo: mira em graus (0 = frente, -45 = diagonal para cima, -90 = cima).
-func atirar_especial(direcao: int, angulo: float = 0.0) -> void:
+## chao_y: altura (global) do chão sob o Curupira, ou INF se ele está no ar. Ver _tirar_do_chao.
+func atirar_especial(direcao: int, angulo: float = 0.0, chao_y: float = INF) -> void:
 	if especial == null:
 		return
 	var no: Node = especial.cena_projetil.instantiate()
@@ -83,6 +84,7 @@ func atirar_especial(direcao: int, angulo: float = 0.0) -> void:
 		projetil.lentidao = especial.lentidao
 		projetil.duracao_lentidao = especial.duracao_lentidao
 		projetil.e_especial = true
+		_tirar_do_chao(projetil, chao_y)
 		_lancar(projetil)
 	Audio.tocar_som(especial.som)
 	disparou.emit()
@@ -97,6 +99,20 @@ func _criar(cena: PackedScene, dano: int, velocidade: float, direcao: int, angul
 	projetil.configurar(dano, velocidade, float(direcao), angulo)
 	projetil.global_position = global_position
 	return projetil
+
+
+## Agachado, a mão fica a 24-32 px do chão, e a caixa dos especiais é maior que isso (onça com
+## raio 48). O projétil nascia encostando no chão e sumia no mesmo frame (o projétil some ao
+## tocar o mundo). Aqui ele sobe só o bastante para a caixa ficar acima do chão.
+func _tirar_do_chao(projetil: Projetil, chao_y: float) -> void:
+	if is_inf(chao_y):
+		return
+	var forma := projetil.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if forma == null or forma.shape == null:
+		return
+	var metade: float = forma.shape.get_rect().size.y / 2.0
+	var limite: float = chao_y - forma.position.y - metade - 2.0
+	projetil.global_position.y = minf(projetil.global_position.y, limite)
 
 
 func _lancar(projetil: Projetil) -> void:

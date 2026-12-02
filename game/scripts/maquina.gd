@@ -1,7 +1,7 @@
 extends Chefe
 ## Máquina de IA (o Núcleo) — chefe final. Pendurada no trilho do teto por um braço; a origem
-## do node é o ponto do trilho. Ataques, fases e combos por dificuldade no maquina.tres
-## (Normal: 2 fases; Expert: 3). Não concede ataque.
+## do node é o ponto do trilho. Ataques, fases e combos no maquina.tres.
+## Não concede ataque. Sem dificuldade e com duas vidas: ver "Duas vidas" abaixo.
 ##
 ## Cada ataque, na ordem em que acontece:
 ##   laser      — a lente abre e uma linha fina segue o Curupira; trava e dispara;
@@ -28,7 +28,7 @@ extends Chefe
 ##   aviso_pistoes, pistoes, descer, varredura, varredura_chao, subir, derrota,
 ##   dano e transicao (usadas pela base Chefe);
 ##   as mesmas com "_2" (estragada), menos a derrota, que já é estragada; transicao_2 é a
-##   segunda troca de fase do Expert, que ela já começa estragada.
+##   segunda troca de fase, se um dia houver três (ela já começa estragada).
 
 ## Brilho de aviso da Máquina: vermelho. Só visual.
 const COR_AVISO_MAQUINA: Color = Color(1.8, 0.6, 0.6)
@@ -44,6 +44,8 @@ const ALTURA_DO_CHAO: float = 824.0
 @onready var nucleo: Node2D = $Nucleo
 ## true depois da primeira troca de fase: usa o visual estragado (animações "_2").
 var estragada: bool = false
+## true depois da falsa derrota: está na segunda barra de vida (fase 2).
+var segunda_vida: bool = false
 
 
 func _process(delta: float) -> void:
@@ -76,6 +78,89 @@ func animacao(nome: StringName) -> StringName:
 ## já estava estragada); daqui em diante tudo usa o visual estragado.
 func _efeitos_da_transicao() -> void:
 	estragada = true
+
+
+# --- Duas vidas --------------------------------------------------------------
+# Pedido do Eduardo: a barra do HUD mostra só a primeira vida, sem entalhe, como se a luta
+# acabasse ali. Quando ela zera, a Máquina "morre": o ataque para no meio, a tela limpa, ela
+# quebra (animação "transicao") e volta com a barra cheia de novo ("vida_segunda_fase").
+# Nesse tempo ela não leva dano. Só a segunda vida zerada é a derrota de verdade.
+# Fase 1 = primeira vida, fase 2 = segunda (fases_normal no maquina.tres).
+
+## A barra do HUD não mostra entalhe: a segunda vida é surpresa.
+func limiares_fase() -> PackedFloat32Array:
+	return PackedFloat32Array()
+
+
+## A fase vem da barra em que ela está, e não da fração da vida.
+func _fase_pela_vida() -> int:
+	return 1 if segunda_vida else 0
+
+
+## Primeira vida zerada: falsa derrota. Segunda: a derrota de verdade (base).
+func _ao_zerar_vida() -> void:
+	if segunda_vida:
+		super._ao_zerar_vida()
+		return
+	segunda_vida = true
+	_falsa_derrota()
+
+
+## Ela "morre", quebra e volta com a segunda barra cheia.
+func _falsa_derrota() -> void:
+	# derrotado = true por dois passos: todo ataque em andamento (esperar(), passo()) vê e para,
+	# e o laço da luta (_lutar) também. Depois a luta recomeça do zero, na fase 2.
+	derrotado = true
+	hurtbox.ligada = false
+	estado_luta = EstadoLuta.TRANSICAO
+	ataque_atual = &""
+	avisar(false)
+	_ritmo_animacao = 1.0
+	# Veneno e lentidão não passam para a segunda barra.
+	_pulsos_veneno = 0
+	_timer_veneno.stop()
+	_timer_lentidao.stop()
+	_lentidao = 0.0
+	_atualizar_cor()
+	get_tree().call_group("ataques_chefe", "queue_free")
+	await _passo
+	await _passo
+	derrotado = false
+	# Quebra: o painel estoura, o fio fica pendurado e o olho fica vermelho (visual estragado).
+	EfeitosTela.tremer(self, TREMOR_TRANSICAO_PX, TREMOR_TRANSICAO_DURACAO)
+	EfeitosTela.clarao(self, COR_CLARAO_TRANSICAO, DURACAO_CLARAO_TRANSICAO)
+	Audio.tocar_som(&"chefe_transicao")
+	_piscar(1.0, 0.4)
+	var duracao: float = maxf(FolhaSprites.duracao(sprite, animacao(&"transicao")), dados.duracao_transicao)
+	reiniciar(&"transicao")
+	estragada = true
+	await esperar(duracao)
+	# A segunda barra enche no HUD (ele anima quando a vida sobe) enquanto ela respira.
+	tocar(&"idle")
+	vida.configurar(_d.vida_segunda_fase)
+	await esperar(_d.espera_segunda_barra)
+	_atualizar_fase()  # fase 2: o primeiro ataque é um combo com novidade
+	fase_mudou.emit(fase)
+	hurtbox.ligada = true
+	estado_luta = EstadoLuta.ESPERANDO
+	_lutar()
+
+
+## Fração da luta inteira que o jogador já tirou, para a trilha da carta de derrota.
+## Na primeira vida a trilha mostra só ela (a segunda ainda é surpresa); na segunda, as duas.
+func progresso_derrota() -> float:
+	var restante: float = float(vida.atual) / float(maxi(vida.maximo, 1))
+	if not segunda_vida:
+		return 1.0 - restante
+	var total: float = float(dados.vida + _d.vida_segunda_fase)
+	return (dados.vida + _d.vida_segunda_fase * (1.0 - restante)) / total
+
+
+## Entalhe da carta de derrota: só depois de ver a segunda vida, onde ela começa.
+func limiares_derrota() -> PackedFloat32Array:
+	if not segunda_vida:
+		return PackedFloat32Array()
+	return PackedFloat32Array([float(_d.vida_segunda_fase) / float(dados.vida + _d.vida_segunda_fase)])
 
 
 ## Pendurada no trilho, ela não se vira na transição (o laser é que mira o Curupira).

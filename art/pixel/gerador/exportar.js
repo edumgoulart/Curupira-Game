@@ -244,9 +244,9 @@ function exportarCuca() {
   const B = CHEFES_PX.find(b => b.id === 'cuca'), X = 240, aj = noLugar(X), ajT = tremendoNoLugar(aj);
   exportarChefe(B, (cam, R, t) => cucaPx(cam, R, t, null), pt(X, CHAO_PX), [
     ['idle', 'idle', 0, 2.4, 12, true, { ajuste: aj }],
-    ['aviso_feitico', 'leque', 0, 0.75, 12, false, { ajuste: aj, depois: true, nota: 'as bolas crescem nas garras' }],
-    ['feitico', 'leque', 0.75, 1.0, 12, false, { ajuste: aj, nota: 'empurra; os feitiços saem no quadro 1' }],
-    ['fim_feitico', 'leque', 1.6, 2.1, 12, false, { ajuste: aj }],
+    ['aviso_ceu', 'ceu', 0, 0.75, 12, false, { ajuste: aj, depois: true, nota: 'ergue a garra para o céu e a bola verde cresce nela; segura no último quadro até o fim do aviso' }],
+    ['ceu', 'ceu', 0.75, 1.25, 12, false, { ajuste: aj, depois: true, nota: 'desce o braço apontando para o Curupira; as bolas aparecem no alto da tela' }],
+    ['fim_ceu', 'ceu', 1.6, 2.1, 12, false, { ajuste: aj }],
     ['aviso_pocao', 'pocao', 0, 0.75, 12, false, { ajuste: aj, depois: true, nota: 'tira a poção do cinto e chacoalha rindo' }],
     ['pocao', 'pocao', 0.75, 0.9, 12, false, { ajuste: aj, nota: 'arremesso; o frasco sai da garra' }],
     ['fim_pocao', 'pocao', 1.5, 2.0, 12, false, { ajuste: aj }],
@@ -266,6 +266,9 @@ function exportarCuca() {
   ], info => ({ garra: info.mao[0], boca: info.boca }));
   efeito('cuca', 'feitico', [0, 0.08, 0.16, 0.24].map(t => em((c, x, y) => orbePx(c, x, y, 6.5, t))), 12, true, [C0.x, C0.y]);
   const fr = em((c, x, y) => frascoPx(c, pt(x, y), PCU.roxo, 0, true));
+  efeito('cuca', 'feitico_estouro', seq(6, (c, x, y, u) => explosaoPx(c, x, y, u, 9, [PCU.magia, PCU.magiaL, PM.branco], PCU.magiaO)), 20, false, [C0.x, C0.y], 'bola do céu estourando (tiro ou chão)');
+  efeito('cuca', 'espinheiro', [em((c, x) => espinheiroPx(c, x, 0))], 1, false, [C0.x, CHAO_PX], 'Expert: trecho que emenda de lado (repetir); base na linha do chão; cresce para a direita');
+  efeito('cuca', 'espinheiro_ponta', [em((c, x) => espinheiroPx(c, x, 0, true))], 1, false, [C0.x, CHAO_PX], 'ponta do espinheiro (vai na frente do trecho); cresce para a direita');
   efeito('cuca', 'pocao_veneno', [0, 1, 2, 3].map(v => girar90(fr, v)), 12, true, [C0.x, C0.y], 'girando no voo');
   const frA = em((c, x, y) => frascoPx(c, pt(x, y), '#3B82C4', 0, true));
   efeito('cuca', 'pocao_lentidao', [0, 1, 2, 3].map(v => girar90(frA, v)), 12, true, [C0.x, C0.y], 'girando no voo');
@@ -480,6 +483,8 @@ function exportarMapa() {
       // o Saci (conversa e treino) e o gorro dele, perdido na mata
       saci: { centro: v(SACI.base), raio: SACI.raio, volta: v(SACI.volta) },
       gorro: { centro: v(GORRO_MAPA), raio: GORRO_RAIO },
+      // perto da cerca da OGIREP a câmera sobe para mostrar a sede (ver CAMERA_OGIREP no mapa_px.js)
+      camera: { retangulo: CAMERA_OGIREP.retangulo, desvio: CAMERA_OGIREP.desvio, borda: CAMERA_OGIREP.borda },
       objetos: lista
     }
   };

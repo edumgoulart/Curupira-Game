@@ -4,22 +4,36 @@ extends ChefeData
 ## fechados como valores oficiais da versão 1.0 (GDD, Q16) e podem mudar depois do teste.
 ## Nome, vida (GDD: 1600), pausa entre ataques (GDD: 1,6 s), contato, fases e combos ficam em
 ## ChefeData e estão preenchidos no cuca.tres.
-## Ataques (nomes usados nas fases): leque, pocao, bote, ninar, troncos.
+## Ataques (nomes usados nas fases): ceu, pocao, bote, ninar, troncos.
 ## Avisos: o Eduardo pediu mais tempo para desviar, então todos subiram (o valor antigo fica
 ## anotado).
 
-@export_group("Feitiço (três em leque)")
-## Aviso antes do feitiço (s). GDD: 0,8 (era 0,5).
+@export_group("Feitiço do céu")
+## Pedido do Eduardo (substituiu o leque de três feitiços): ela ergue a garra verde (aviso),
+## aponta para o Curupira e caem bolas verdes do alto atrás dele, uma de cada vez.
+## Aviso: a garra erguida com a bola crescendo (s). Era o do leque: 0,8.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_feitico: float = 0.8
-## Golpes por feitiço. GDD: 1.
+## Golpes por bola. Pedido do Eduardo: todo ataque tira 1.
 @export var golpes_feitico: int = 1
-## Quantos feitiços no leque. Combinado: 3.
-@export var quantidade_feiticos: int = 3
-## Ângulo entre um feitiço e o vizinho (graus). O do meio mira no Curupira. v1.0: 20.
-@export_range(0.0, 45.0, 1.0, "suffix:°") var abertura_feitico: float = 20.0
-## Velocidade dos feitiços (px/s). Combinado: 700.
-@export var velocidade_feitico: float = 700.0
-@export var cena_feitico: PackedScene
+## Quantas bolas por ataque. Pedido do Eduardo: 2 por enquanto.
+@export var quantidade_bolas_ceu: int = 2
+## Tempo entre uma bola e a próxima (s). Maior que a recarga do dash (0,55 s), para dar para
+## desviar das duas com dash. Combinado: 0,8.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var intervalo_bolas_ceu: float = 0.8
+## A bola aparece no alto e pisca crescendo antes de cair (s). Combinado: 0,6.
+@export_range(0.0, 3.0, 0.05, "suffix:s") var brilho_bola_ceu: float = 0.6
+## Velocidade da queda (px/s). Combinado: 700.
+@export var velocidade_queda_ceu: float = 700.0
+## Quanto ela corre de lado atrás do Curupira (px/s). Maior que a corrida dele (600): andando
+## ela alcança, e só o dash (1500) escapa. Combinado: 750.
+@export var velocidade_lado_ceu: float = 750.0
+## Com a bola a menos disto acima do Curupira (px), o dash faz ela perder ele e cair reto. Mais
+## alto que isso o dash é cedo demais: ela continua atrás. 350 = ~0,5 s antes de chegar nele.
+@export var distancia_perder_ceu: float = 350.0
+## Altura em que a bola aparece, acima do chão (px). O chão fica em y = 340 e o alto da tela
+## em -540: 800 = um pouco abaixo da barra de vida do chefe.
+@export var altura_bola_ceu: float = 800.0
+@export var cena_bola_ceu: PackedScene
 
 @export_group("Poção")
 ## Aviso antes de jogar a poção (s). GDD: 0,8 (era 0,6).
@@ -86,34 +100,44 @@ extends ChefeData
 
 
 @export_group("Troncos com espinhos")
-## Ataque novo (pedido do Arthur). A Cuca enfia as garras no chão (aviso), a terra racha entre ela
-## e o Curupira e sobem troncos com espinhos, mais altos que o pulo: encostar tira um golpe e o
-## tiro não passa por cima. Só saem a tiro (ou afundam quando ela faz o ataque de novo).
+## Ataque novo (pedido do Arthur). A Cuca enfia as garras no chão (aviso), a terra racha dos dois
+## lados do Curupira e sobem troncos com espinhos, mais altos que o pulo: encostar tira um golpe e
+## o tiro não passa por cima. Prendem o Curupira (pedido do Eduardo): só o dash (invencível) passa.
+## Ficam até quebrarem a tiro, até ela fazer o ataque de novo (afundam) ou até o bote dela.
 ## Aviso: garras na terra e a racha crescendo onde cada tronco vai sair (s).
 @export_range(0.1, 3.0, 0.05, "suffix:s") var aviso_troncos: float = 1.0
-## Quantos troncos por ataque. Pedido do Arthur: 2.
-@export var quantidade_troncos: int = 2
-## Distância do Curupira até o primeiro tronco, na direção da Cuca (px).
-@export var distancia_primeiro_tronco: float = 220.0
-## Distância entre um tronco e o seguinte (px).
-@export var distancia_entre_troncos: float = 200.0
-## Os troncos não sobem colados nela: ficam pelo menos a esta distância (px). Sem espaço entre os
-## dois, a fileira toda recua para o lado do Curupira (pode sair embaixo dele: a racha avisa).
+## Um tronco de cada lado do Curupira, a esta distância dele (px). Sobra um vão de ~250 px:
+## andando ele fica preso; o dash (300 px) atravessa. Combinado: 180.
+@export var distancia_lado_troncos: float = 180.0
+## Um tronco não sobe colado na Cuca nem na parede: se cairia a menos disto dela (px), ele não
+## sobe (ela mesma fecha esse lado; encostar nela machuca). Perto da parede, idem: a parede fecha.
 @export var margem_cuca_troncos: float = 160.0
-## O segundo tronco sobe um pouco depois do primeiro (s), em sequência.
+## O segundo tronco sobe um pouco depois do primeiro (s).
 @export_range(0.0, 1.0, 0.05, "suffix:s") var atraso_entre_troncos: float = 0.15
 ## Tempo do tronco saindo da terra (s). Machuca desde o começo da subida.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var subida_tronco: float = 0.18
-## Vida de cada tronco, no mesmo dano dos tiros: 24 = 6 Folhas (~1,2 s atirando), 2 Bolas de
-## Fogo, 1 Bolha d'Água ou 8 Feitiços.
-@export var vida_tronco: int = 24
+## Vida de cada tronco, no mesmo dano dos tiros. Era 24; pedido do Eduardo (+3 tiros de Folha):
+## 36 = 9 Folhas, 3 Bolas de Fogo, 2 Bolhas d'Água ou 12 Feitiços.
+@export var vida_tronco: int = 36
 ## Golpes de quem encostar nos espinhos. Pedido do Eduardo: todo ataque tira 1.
 @export var golpes_tronco: int = 1
 ## A Cuca fica parada depois de erguer os troncos (s); é a janela para atacar.
 @export_range(0.0, 5.0, 0.05, "suffix:s") var parada_apos_troncos: float = 0.8
+## Expert (pedido do Eduardo): depois que os troncos sobem, cresce de cada um um espinheiro (três
+## cipós com espinhos) em direção ao Curupira, até os dois se encontrarem. Encostar tira um
+## golpe, e quem fica dentro continua perdendo (um golpe a cada fim da invencibilidade). Quebrar
+## um tronco leva o espinheiro dele junto.
+@export var espinheiro_expert: bool = true
+## Tempo para o espinheiro crescer até o encontro (s). Combinado: 1,5.
+@export_range(0.1, 5.0, 0.05, "suffix:s") var tempo_espinheiro: float = 1.5
 @export var cena_tronco: PackedScene
 
 
 ## Tempo seguido na poça de veneno para perder um golpe, nesta dificuldade.
 func tempo_veneno_para(dificuldade: int) -> float:
 	return tempo_veneno_expert if dificuldade == GameState.Dificuldade.EXPERT else tempo_veneno
+
+
+## true se os troncos ganham o espinheiro nesta dificuldade (só no Expert).
+func espinheiro_para(dificuldade: int) -> bool:
+	return espinheiro_expert and dificuldade == GameState.Dificuldade.EXPERT

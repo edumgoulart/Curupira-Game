@@ -64,7 +64,10 @@ func _preencher() -> void:
 
 
 ## Fração da vida do chefe que o jogador tirou, contando todas as fases.
+## A Máquina, que tem duas barras de vida, conta as duas (progresso_derrota()).
 func _progresso() -> float:
+	if chefe != null and chefe.has_method("progresso_derrota"):
+		return chefe.progresso_derrota()
 	if chefe == null or not chefe.has_node("Vida"):
 		return 0.0
 	var vida: Node = chefe.get_node("Vida")
@@ -72,6 +75,8 @@ func _progresso() -> float:
 
 
 func _limiares() -> PackedFloat32Array:
+	if chefe != null and chefe.has_method("limiares_derrota"):
+		return chefe.limiares_derrota()
 	if chefe != null and chefe.has_method("limiares_fase"):
 		return chefe.limiares_fase()
 	return PackedFloat32Array()

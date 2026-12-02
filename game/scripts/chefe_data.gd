@@ -24,7 +24,7 @@ extends Resource
 @export_group("Geral")
 ## Vida do chefe (GDD).
 @export var vida: int = 1000
-## Vida a mais no Expert, somada à de cima. Mula: +400 (pedido do Eduardo). 0 = a mesma vida.
+## Vida a mais no Expert, somada à de cima. Mula, Cuca e Boto: +400 (pedido do Eduardo). 0 = a mesma vida.
 @export var vida_extra_expert: int = 0
 ## Pausa entre um ataque e o próximo (s) (GDD).
 @export_range(0.0, 5.0, 0.05, "suffix:s") var pausa_entre_ataques: float = 1.2
@@ -43,7 +43,8 @@ extends Resource
 @export_group("Fases")
 ## Fases da luta em cada dificuldade (escolhida na tela de seleção, antes de cada luta).
 ## Cada fase diz em que fração da vida começa, os ataques sorteados e os combos.
-## Combinado com o Eduardo: Normal = 1 fase (Máquina: 2); Expert = 2 fases (Máquina: 3).
+## Combinado com o Eduardo: Normal = 1 fase; Expert = 1 fase. A Máquina não tem dificuldade
+## (só fases_normal, com 2 fases, uma em cada barra de vida; ver MaquinaData).
 @export var fases_normal: Array[FaseChefe] = []
 @export var fases_expert: Array[FaseChefe] = []
 

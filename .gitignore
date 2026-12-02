@@ -20,6 +20,10 @@ game/mono_crash.*.json
 *.tmp
 # Cache do Python (gerador de áudio em art/audio/gerador/)
 __pycache__/
+# Banco de instrumentos do gerador (~140 MB; ver art/audio/gerador/musica_samples.py) e as
+# prévias que ele gera para ouvir (gerar.py samples art/audio/previas/samples)
+art/audio/soundfonts/
+art/audio/previas/
 
 # ─── NÃO ignorar ───────────────────────────────────────────
 # Na Godot 4 os arquivos .import ficam ao lado do asset

@@ -183,7 +183,9 @@ func _physics_process(delta: float) -> void:
 	if _soltar_especial:
 		_soltar_especial = false
 		if estado != Estado.DERROTADO:
-			atirador.atirar_especial(olhando_para, _angulo_especial())
+			# A origem do sprite é o pé (âncora da folha): no chão, é a altura do chão.
+			var chao_y: float = sprite.global_position.y if is_on_floor() else INF
+			atirador.atirar_especial(olhando_para, _angulo_especial(), chao_y)
 	# Especial: só com a barra cheia; disparar zera a barra.
 	if pode_atirar and Input.is_action_just_pressed("attack_special") and carga.esta_cheia() and atirador.especial:
 		carga.gastar()

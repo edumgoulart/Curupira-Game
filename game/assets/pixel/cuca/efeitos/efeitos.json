@@ -7,6 +7,33 @@
   "centro": [10, 10],
   "quadros": 4
  },
+ "feitico_estouro": {
+  "nome": "feitico_estouro",
+  "fps": 20,
+  "loop": false,
+  "tamanho": [22, 20],
+  "centro": [11, 10],
+  "nota": "bola do céu estourando (tiro ou chão)",
+  "quadros": 6
+ },
+ "espinheiro": {
+  "nome": "espinheiro",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [24, 54],
+  "centro": [0, 54],
+  "nota": "Expert: trecho que emenda de lado (repetir); base na linha do chão; cresce para a direita",
+  "quadros": 1
+ },
+ "espinheiro_ponta": {
+  "nome": "espinheiro_ponta",
+  "fps": 1,
+  "loop": false,
+  "tamanho": [10, 54],
+  "centro": [0, 54],
+  "nota": "ponta do espinheiro (vai na frente do trecho); cresce para a direita",
+  "quadros": 1
+ },
  "pocao_veneno": {
   "nome": "pocao_veneno",
   "fps": 12,

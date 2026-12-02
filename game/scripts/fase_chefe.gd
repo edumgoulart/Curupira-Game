@@ -4,9 +4,11 @@ extends Resource
 ## Cada chefe tem uma lista de fases por dificuldade (ChefeData.fases_normal / fases_expert).
 ##
 ## Combinado com o Eduardo:
-##   Normal — Mula, Cuca e Boto: 1 fase; Máquina: 2 (troca na metade da vida).
-##   Expert — Cuca e Boto: 2 fases (metade); Máquina: 3 (terços). Mula: 1 fase com os 4 ataques,
+##   Normal — Mula, Cuca e Boto: 1 fase.
+##   Expert — Mula, Cuca e Boto: 1 fase. Cuca e Boto começam direto no
+##            que era a fase 2 (todos os ataques e mais combos), sem transição. Mula: os 4 ataques,
 ##            um de cada vez (sem combos), mais rápida e com +400 de vida (pedido do Eduardo).
+##   Máquina — sem dificuldade: 2 fases, uma em cada barra de vida (MaquinaData).
 ## Na fase com combos, o chefe às vezes encadeia dois ataques (ComboChefe) em vez de um só.
 
 ## Fração da vida em que a fase começa. A primeira fase usa 1,0 (o começo da luta);

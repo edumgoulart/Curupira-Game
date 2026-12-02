@@ -5,7 +5,8 @@ extends SceneTree
 ##   2. Mira travada para cima sem atirar: pose de tiro parada, sem mexer a mão.
 ##   3. Correndo e atirando: o coice troca de animação sem a passada recomeçar.
 ##   4. Os quatro especiais na frente, na diagonal para cima, para cima e agachado: a animação certa,
-##      o golpe saindo na direção da mira e a volta ao controle.
+##      o golpe saindo na direção da mira, o projétil seguindo voando (agachado ele nascia no chão
+##      e sumia) e a volta ao controle.
 ## Imprime "FALHOU" em cada conferência que não bate e "FIM" no final.
 ##   godot --headless --path game --fixed-fps 60 --disable-vsync --script res://testes/teste_especiais.gd
 
@@ -23,6 +24,9 @@ var _log: Array = []
 var _caso: int = 0
 var _golpe_visto: bool = false
 var _anims_vistas: Dictionary = {}
+# Projétil do especial (não o feixe) e por quantos quadros ele continuou na cena.
+var _projetil: Node = null
+var _quadros_vivo: int = 0
 
 
 func _initialize() -> void:
@@ -115,6 +119,16 @@ func _physics_process(_delta: float) -> bool:
 				_cur.carga.adicionar(1000)
 				_golpe_visto = false
 				_anims_vistas = {}
+				_projetil = null
+				_quadros_vivo = 0
+				# A diagonal anda para a direita: sem voltar ao meio, ele acaba colado na parede e o
+				# especial seguinte nasce dentro dela.
+				_cur.global_position.x = 300.0
+				_cur.olhando_para = 1
+				# A Mula anda pela arena: sem isso o golpe às vezes bate nela logo ao sair.
+				for area in _chefe.find_children("*", "Area2D", true, false):
+					if area.collision_layer & 8:  # layer 4, enemy
+						area.monitorable = false
 			# Segura a mira antes e durante o aperto (agachar leva uns quadros).
 			if _t < 40:
 				match mira:
@@ -130,6 +144,8 @@ func _physics_process(_delta: float) -> bool:
 				_anims_vistas[String(spr.animation)] = true
 			if not _golpe_visto:
 				_procurar_golpe(esp, mira)
+			if _projetil != null and is_instance_valid(_projetil) and not _projetil.is_queued_for_deletion():
+				_quadros_vivo += 1
 			if _t >= 220:
 				var tipo: String = _cur.atirador.especial.animacao
 				var base := "especial_%s_%s" % [tipo, mira]
@@ -137,6 +153,9 @@ func _physics_process(_delta: float) -> bool:
 					"%s %s: animações %s" % [ESPECIAIS[esp], mira, ", ".join(_anims_vistas.keys())])
 				_conferir(_golpe_visto, "%s %s: golpe saiu na direção certa" % [ESPECIAIS[esp], mira])
 				_conferir(_cur.estado != 6, "%s %s: voltou ao controle" % [ESPECIAIS[esp], mira])
+				# Agachado, o projétil nascia encostando no chão e sumia no mesmo quadro.
+				if ESPECIAIS[esp] != "canhao_flamejante":
+					_conferir(_quadros_vivo >= 10, "%s %s: o projétil seguiu voando (%d quadros)" % [ESPECIAIS[esp], mira, _quadros_vivo])
 				_caso += 1
 				_t = 0
 				if _caso >= ESPECIAIS.size() * MIRAS.size():
@@ -180,6 +199,7 @@ func _procurar_golpe(_esp: int, mira: String) -> void:
 	for n in _nivel.get_children():
 		if _classe(n) == &"Projetil" and n.dano == dados.dano and n.get_meta("visto", false) == false:
 			n.set_meta("visto", true)
+			_projetil = n
 			_golpe_visto = is_equal_approx(n.angulo_mira, angulo_esperado)
 			if not _golpe_visto:
 				print("    projétil com ângulo ", n.angulo_mira, " (esperado ", angulo_esperado, ")")

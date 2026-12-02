@@ -39,17 +39,17 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - a âncora: os pés no chão (y = 340) e o Boto na linha d'água;
   - no Boto: o Curupira para nas beiras da areia, os tiros passam até o Boto na água e o
     salto do Boto ainda cai na água do outro lado;
-  - a Cuca nova: o feitiço saindo da garra erguida, a poção da mão, as notas da boca, o
+  - a Cuca nova: a garra erguida e apontando no feitiço do céu, a poção da mão, as notas da boca, o
     bote deitada e, na derrota, o chip saltando do peito e a luz do chapéu apagando;
   - os tiros saindo da mão do Curupira nas 8 direções, dos dois lados, agachado e no ar;
   - o HUD novo: a barra do chefe enchendo na entrada, o rastro claro a cada golpe, os
     entalhes das fases, o nome do chefe cabendo na tela (o do Boto é o mais longo); o
     coração tremendo ao levar golpe, o retrato mudando de cara e a onça acendendo com o
     especial cheio;
-  - os tiros dos chefes saindo do lugar certo: bola da boca da Mula, feitiço da garra da Cuca, jato do bico do Boto, laser da lente da Máquina;
-  - a dificuldade: trocar Normal/Expert no painel do mapa (←/→) e conferir as fases. Normal: Mula, Cuca e
-    Boto sem troca de fase, Máquina com uma troca na metade. Expert: Cuca e Boto com uma troca na
-    metade, Máquina em 2/3 e 1/3, Mula sem troca. A barra do chefe mostra os entalhes certos;
+  - os tiros dos chefes saindo do lugar certo: bola da boca da Mula, bolas do céu da Cuca em cima do Curupira, jato do bico do Boto, laser da lente da Máquina;
+  - a dificuldade: trocar Normal/Expert no painel do mapa (←/→) e conferir as fases. Mula, Cuca e
+    Boto sem troca de fase nas duas (ver "Expert com uma fase só"). A Máquina não tem dificuldade
+    (ver "Máquina com duas vidas");
   - a transição: o chefe termina o ataque, a tela treme e clareia, os tiros dele somem, ele faz
     a animação de 2 s (continua levando dano) e volta com um combo que tem o ataque novo;
   - a ordem dos ataques variando (não alterna mais A/B) e os combos (dois ataques emendados);
@@ -228,12 +228,34 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
       depois de vencer a Cuca. Ver se a névoa aparece bem no jogo (é pontilhada);
     - Máquina: um tronco grande caído atravessado na trilha antes da ponte. Ele **bloqueia**: dá para
       contornar pelas pontas (o teste do mapa chega na fábrica). Ver se contornar é óbvio e não irrita;
-    - depois da ponte, uma calçada de pedra com meio-fio e postes de luz alternando dos lados, até o
-      portão (sem poste na frente do portão).
-    - **a cerca da fábrica** (pedido do Eduardo: "mais visível dos lados" e mais alta): 20 px de altura
-      (era 11; `ALTURA_CERCA` em `mapa_px.js`), tela em losango entre postes e rolos de arame farpado
-      em cima. As dos lados agora são uma faixa com os rolos por cima, e o portão subiu junto. Tocos e troncos caídos não vão mais perto da cerca (`pertoDaCerca`). Ver se
-      o arame se lê como arame farpado e se a placa dos selos não encosta nele.
+    - depois da ponte, uma calçada de pedra com meio-fio e postes de luz até o portão (sem poste na
+      frente do portão nem colado na cerca).
+  - **OGIREP grandona** (pedido do Eduardo: "o prédio, as grades e os postes são minúsculos perto
+    das árvores", "a árvore central é maior que o prédio"). Passou no `teste_mapa.gd` e foi visto em
+    print do jogo, mas ninguém andou por lá. Tudo no `mapa_px.js`:
+    - a área toda cresceu: a cerca vai de x 1046 a 1414 com a frente em y 332 (era 1072–1380, y 285)
+      e a calçada corre junto dela até o portão. A entrada, o aviso do portão e o fim da trilha da
+      Máquina mudaram junto (`CERCA`, `PORTAO`, `ENTRADAS.maquina`, `TRILHAS.maquina`);
+    - **cerca** com 52 px (era 20; o Curupira do mapa tem 39), postes grossos a cada 16 px, rolos de
+      arame farpado maiores, placas de alta tensão e de proibido e câmeras no alto de alguns postes.
+      O portão (64 px de largura, 50 de altura, com cadeado) fica entre dois pilares de concreto com
+      luz vermelha. A placa dos selos subiu para cima dos pilares, com os símbolos em dobro;
+    - **postes** com 58 px (eram 26), de aço com a faixa vermelha e luminária dos dois lados, e duas
+      torres de holofote nos cantos do pátio;
+    - **sede em três blocos**: o salão dos servidores atrás (telhado com resfriadores, ventoinhas e
+      caixa d'água; a fachada com as luzinhas), as duas alas de data center (grelhas, docas de carga,
+      porta de emergência, chaminés listradas) e a torre no meio, com o olho vermelho da IA, a parede
+      de vidro, o letreiro OGIREP, a marquise e o saguão. O olho pulsa, as ventoinhas giram e as
+      luzinhas piscam (no `mapaQuadro`, junto com a luz da antena);
+    - **a câmera sobe 96 px perto da cerca** (`CAMERA_OGIREP`, exportado como `camera` no
+      `dados.json`; `desvio_camera` no `cenario_mapa.gd`). Sem isso o olho e o letreiro ficam fora da
+      tela: com a câmera no Curupira, ela mostra só 135 px acima dele. Por isso a torre não pode
+      passar de y ≈ 110. Ver se a câmera subindo e descendo ao chegar na calçada não incomoda e se o
+      Curupira não fica baixo demais na tela;
+    - o arco de fumaça da Cuca ficou mais largo e mais raso (`FRENTE_FUMACA` = 20), para a calçada
+      passar na frente dele;
+    - ver se o tamanho convence perto da samaúma, se dá para ler as placas do portão e se as
+      chaminés e o telhado de trás aparecem bem andando pelos lados da cerca.
   - **Barreiras no caminho da Máquina** (pedido do Eduardo: mostrar que precisa derrotar os chefes).
     Cada ser preso fecha o caminho de um jeito, e a barreira some quando ele é libertado:
     - Boto: o rio Negro alagou a ponte (só sobram os postes do corrimão, com espuma). **Bloqueia** o
@@ -262,14 +284,32 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
       por letra (A completa e depois avança, B fecha) e solta ele no fim;
     - as falas estão em `dados/mapa/conversa_mula.tres`, `conversa_cuca.tres` e
       `conversa_boto.tres` (uma fala por linha, "Quem: texto"), para trocar pelo inspetor.
-- **Máquina sem chip e em dois estágios (F6 em `level4`, Normal e Expert)**, pedido do Eduardo.
+- **Máquina com duas vidas e sem dificuldade (F6 em `level4`)**, pedido do Eduardo. Passou no
+  `game/testes/teste_maquina.gd` e no teste das lutas, mas ninguém jogou:
+  - no painel do mapa, a dificuldade dela é "Calculada / Ajustada para a sua derrota. Alterar é desnecessário." e A ou
+    ←/→ não trocam (textos em `texto_dificuldade` e `detalhe_dificuldade` no `maquina.tres`). Os
+    outros chefes continuam com Normal/Expert. Vencer a Máquina nunca marca "Expert";
+  - a barra mostra só a primeira vida, sem entalhe. **1000 por enquanto, para testar**; o
+    combinado é 1200 (`vida` no `maquina.tres`);
+  - quando ela zera, a Máquina "morre": o ataque para no meio, os tiros somem, a tela treme e
+    clareia e ela quebra (a animação `transicao` de antes: o painel estoura, o fio fica pendurado e
+    o olho fica vermelho). Depois a barra enche de novo, agora com 1500 (`vida_segunda_fase`), e ela
+    volta a atacar com um combo com a varredura. São uns 3 s em que ela não leva dano
+    (`espera_segunda_barra` = 1 s depois da animação). Ver se a "morte" convence e se fica claro que
+    ela voltou;
+  - os ataques não mudaram: a primeira vida usa a antiga fase 1 do Normal e a segunda, a fase 2. A
+    fase do Expert saiu do `.tres`;
+  - carta de derrota: na primeira vida a trilha conta só ela, sem entalhe (a segunda é surpresa);
+    na segunda, conta as duas, com o entalhe onde a segunda começou;
+  - o GDD e o TDD (já entregues) ainda dizem 2400 de vida e Normal/Expert.
+- **Máquina sem chip e em dois estágios (F6 em `level4`)**, pedido do Eduardo.
   A abertura (cena 3) também está sem o chip nela. Passou no teste das lutas, mas ninguém jogou:
   - fase 1: inteira e brilhando, sem fio para fora, com o reflexo correndo na carcaça e as luzes
     azuis embaixo;
   - na primeira troca de fase: um painel de baixo, à direita, estoura e cai; fica um buraco com
     fio pendurado soltando faísca azul, e o olho fica bem mais vermelho. Daí em diante todas as
-    animações são as `_2` (`maquina.gd`, `animacao()`). No Expert, a segunda troca usa
-    `transicao_2`, sem quebrar de novo;
+    animações são as `_2` (`maquina.gd`, `animacao()`). Agora essa troca é a falsa derrota (ver
+    acima); a `transicao_2` ficou sem uso;
   - os números de combate não mudaram: o "mete o pau" da fase 2 são os ataques que já estavam no
     `maquina.tres`. Se precisar de mais, mexer lá;
   - o chip continua na moldura da barra do chefe e na ponta da trilha da carta de derrota (é o
@@ -332,6 +372,44 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     como estava;
   - **vida:** 1200 no Normal e 1600 no Expert (`vida_extra_expert` = 400), como a Mula. O GDD e o
     TDD (já entregues) ainda dizem 2000. O painel do mapa agora mostra "mais vida" no Expert.
+- **Expert com uma fase só (F6 em `level1..3`, no Expert)**, pedido do Eduardo. Cuca e Boto
+  começam direto no que era a fase 2 (todos os ataques, combos com chance 0,5, pausa 0,8) e não
+  têm mais transição nem entalhe na barra. A antiga fase 1 do Expert saiu dos `.tres`. A Cuca
+  ganhou 400 de vida no Expert: 2000 (`vida_extra_expert` = 400 no `cuca.tres`). Vidas agora: Mula
+  1200 / 1600, Cuca 1600 / 2000, Boto 1200 / 1600. Passou no teste das lutas, mas ninguém jogou.
+  Ver se a Cuca e o Boto não ficaram pesados demais logo de cara, e se a Cuca com 2000 não fica
+  arrastada. O GDD e o TDD (já entregues) ainda dizem 2 fases no Expert.
+- **Feitiço do céu e troncos que prendem (F6 em `level2`, Normal e Expert)**, pedido do Eduardo.
+  Passou no `teste_troncos.gd` (refeito), no teste das lutas e no `verificar_desvio.gd`, mas ninguém jogou. Números nos
+  grupos "Feitiço do céu" e "Troncos com espinhos" do `cuca_data.gd`:
+  - **feitiço do céu, no lugar do leque** (nos dois níveis). Ela ergue a garra verde com a bola
+    crescendo (aviso de 0,8 s) e desce o braço apontando para o Curupira (pose nova `ceu` no
+    gerador; animações `aviso_ceu`, `ceu`, `fim_ceu`). Aparecem 2 bolas no alto da tela, uma a cada
+    0,8 s, em cima dele; cada uma pisca crescendo por 0,6 s e cai a 700 px/s, correndo de lado atrás
+    dele a até 750 px/s (`bola_ceu_cuca.gd`). Andando (600) ela alcança; com ela a menos de 350 px
+    acima dele, o dash faz ela perder o Curupira e cair reto no chão; dash cedo demais não adianta.
+    Um tiro estoura a bola (não carrega o especial). Ver:
+    - se dá para ler a hora do dash. **Os 350 px (`distancia_perder_ceu`) não foram combinados**:
+      foram escolhidos para dar ~0,5 s de janela. Se ficar fácil ou difícil demais, mexer aí;
+    - se o brilho fica visível embaixo da barra do chefe (aparece 800 px acima do chão,
+      `altura_bola_ceu`);
+    - o som do estouro (`cuca_bola_estoura`) ainda não existe: fica mudo até gerar;
+    - as caixas da bola (`bola_ceu_cuca.tscn`: dano raio 22, alvo raio 26) são as do feitiço antigo.
+  - **troncos que prendem** (nos dois níveis): um de cada lado do Curupira, a 180 px dele
+    (`distancia_lado_troncos`). Andando ele fica preso; o dash (invencível) atravessa. Um lado que
+    cairia fora da arena ou colado na Cuca fica sem tronco (a parede ou ela fecham). Agora 36 de vida
+    (9 Folhas; era 24). Ficam até quebrarem a tiro, até ela repetir o ataque (afundam) ou até o
+    **bote**, que quebra os troncos do caminho. Combos novos no Normal: troncos+céu e
+    troncos+ninar. Ver se prender é justo e se o bote quebrando fica claro;
+  - **Expert, espinheiro:** depois que os troncos sobem, cresce de cada um um espinheiro (três cipós
+    com espinhos, desenho `espinheiro` e `espinheiro_ponta` no gerador) até se encontrarem em cima do
+    Curupira, em 1,5 s (`tempo_espinheiro`). Encostar tira um golpe e quem fica dentro perde de novo
+    a cada fim da invencibilidade (1,5 s). Quebrar um tronco leva o espinheiro dele. A caixa (do chão
+    até 212 px, montada por código no `tronco_cuca.gd`, `ALTURA_CAIXA_ESPINHEIRO`) é placeholder. Ver
+    se dá para sair a tempo e se os cipós se leem como espinho;
+  - o `verificar_desvio.gd` (`chefe=cuca rapido`) achou desvio para todos os ataques e combos da
+    Cuca nos dois níveis. Ele não simula a bola perdendo o Curupira no dash (o boneco dele não tem
+    velocidade): achou outro caminho, então a janela do dash só se confere jogando.
 - **Carta de derrota (F6 em `level1..4`, perder de propósito)**, pedido do Eduardo, no estilo do
   Cuphead. Passou no `game/testes/teste_derrota.gd`, mas ninguém jogou. Observar:
   - **refeita** (pedido do Eduardo: "letra muito ruim", "fotos zoadas", "o tamanho dos pixels não
@@ -348,8 +426,7 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - a carta descendo, a frase de deboche sorteada e o retrato do chefe certo. As frases estão em
     `frases_derrota` no `.tres` de cada chefe (`dados/chefes/`);
   - a trilha: o Curupira correndo até onde chegou na vida do chefe e o chip na ponta. Entalhe só
-    onde a luta troca de fase: a Mula não tem nenhum; a Máquina tem um no Normal e dois no Expert;
-    Cuca e Boto, um no Expert;
+    onde a luta troca de fase: só a Máquina, e só depois de ver a segunda vida dela;
   - "Tentar de novo" e "Voltar para o mapa" no controle e no teclado, e o sublinhado vermelho no
     escolhido.
 - **Cenas de abertura (F6 em `scenes/abertura.tscn`, ou Novo Jogo no menu)**, pedido do Eduardo.
@@ -546,6 +623,20 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - **TDD 13 diverge:** não há autoload `Musica`; é o `Audio` com `tocar_trilha(&"nome")` e
     `tocar_som(&"nome")`, arquivos `.wav` (com QOA na importação) em vez de `.ogg`, e o som de
     cada ataque no campo `som`/`som_impacto` do `AtaqueData`/`EspecialData`. Atualizar o TDD.
+  - **Músicas com instrumentos gravados (a testar; o jogo ainda usa as sintetizadas)**, pedido do
+    Eduardo ("som muito digital"). As mesmas notas das 8 trilhas, tocadas com um banco de
+    instrumentos gravados (SoundFont General MIDI) em estéreo e com reverb melhor. O volume de cada
+    instrumento casa com o da versão sintetizada. `gerar.py samples art/audio/previas/samples` grava
+    os `.wav`, um `.mid` de cada (para abrir numa DAW ou no MuseScore) e a página `ouvir_samples.html`,
+    com a sintetizada ao lado. `gerar.py exportar_samples <som> <opção> <arquivo>` põe uma no jogo.
+    Código em `musica_samples.py` (troca dos instrumentos: `MELODICOS`, `POR_CANAL`, `bateria`;
+    volume fino: `AJUSTE_DB`) e `soundfont.py` (tocador em Python puro). O banco não vai no Git:
+    `sudo apt install fluid-soundfont-gm`, ou um `.sf2` em `art/audio/soundfonts/`. Decidir:
+    - qual versão de cada trilha fica (ouvir na página e depois no jogo, por baixo dos efeitos);
+    - **licença do banco:** o FluidR3_GM é MIT segundo o pacote do Debian, mas o próprio arquivo diz
+      "DO NOT REDISTRIBUTE ANY OF THESE SAMPLES" (comentário antigo do autor). A música renderizada
+      não é redistribuir as amostras soltas, mas conferir antes de publicar. Se entrar no jogo, o
+      `CREDITS.md` e o `creditos.tres` deixam de dizer "nenhum asset de terceiros".
 
 - **Menu, Opções e Créditos (F6 em `main_menu`, `options_menu` e `creditos`)**, o que faltava do
   GDD. Passou no `teste_opcoes.gd` e foi visto em print, mas ninguém mexeu:
@@ -587,14 +678,12 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     teste das lutas e no `verificar_desvio.gd`, mas ninguém jogou:
     - poção: 75% veneno, 25% lentidão (`chance_veneno`; era 50/50 nos dois níveis), e no Expert o
       veneno tira o golpe com 0,5 s dentro da poça (`tempo_veneno_expert`; no Normal, 1 s);
-    - **ataque novo, troncos com espinhos** (Normal e as duas fases do Expert; combo
-      troncos+leque na fase 2 do Expert). Ela agacha e enfia as garras na terra (aviso de 1 s); a
-      terra racha brilhando verde entre ela e o Curupira (220 e 420 px dele); ela arranca as garras
-      gargalhando e sobem dois troncos de raízes torcidas, 320 px de altura (mais que o pulo e que o
-      tiro no alto do pulo). Encostar tira um golpe; o tiro não passa; 24 de vida cada (6 Folhas). Os
-      da vez anterior afundam quando ela repete. Conferir se a racha avisa a tempo, se o tronco
-      quebrando é gostoso e se a parada de 0,8 s depois é justa. Números no grupo "Troncos com
-      espinhos" do `cuca_data.gd`;
+    - **ataque novo, troncos com espinhos.** Ela agacha e enfia as garras na terra (aviso de 1 s); a
+      terra racha brilhando verde; ela arranca as garras gargalhando e sobem dois troncos de raízes
+      torcidas, 320 px de altura (mais que o pulo e que o tiro no alto do pulo). Encostar tira um
+      golpe e o tiro não passa. Como ficou depois, ver "Feitiço do céu e troncos que prendem".
+      Conferir se a racha avisa a tempo, se o tronco quebrando é gostoso e se a parada de 0,8 s
+      depois é justa. Números no grupo "Troncos com espinhos" do `cuca_data.gd`;
     - desenho no gerador (`troncoCucaPx`, `rachaduraPx`, `terraTroncoPx`, `quebraTroncoPx` e o estado
       `troncos` da Cuca em `chefes_px.js`). As caixas do tronco (`tronco_cuca.tscn`: espinhos
       64×300, alvo 80×320) são retângulos: ajustar no editor se precisar;

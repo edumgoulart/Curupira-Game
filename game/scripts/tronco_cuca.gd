@@ -5,7 +5,12 @@ extends Node2D
 ##   2. sobe: rasga a terra (Terra) e vai aparecendo de baixo para cima. Machuca desde aí;
 ##   3. de pé: mais alto que o pulo do Curupira. Os espinhos machucam (Area) e o tiro não passa
 ##      (Hurtbox): cada tiro tira vida e o desenho vai trincando (3 quadros de dano);
-##   4. sem vida, quebra em lascas. Se a Cuca fizer o ataque de novo, os antigos afundam.
+##   4. sem vida, quebra em lascas. Se a Cuca fizer o ataque de novo, os antigos afundam; o bote
+##      dela também quebra os que estiverem no caminho (quebrar()).
+## Expert: de pé, cresce dele um espinheiro (três cipós com espinhos) em direção ao Curupira, até
+## o x combinado (configurar_espinheiro). Encostar tira um golpe; quem fica dentro volta a perder
+## a cada fim da invencibilidade (a Hitbox conta como entrar de novo). Montado por código, atrás
+## do tronco: um trecho que se repete (espinheiro_1) e a ponta (espinheiro_ponta_1).
 ## Some também na troca de fase e na derrota da Cuca (grupo "ataques_chefe").
 ## Acertar o tronco não carrega o especial (só acerto no chefe carrega, como o coração do Boto).
 ##
@@ -33,6 +38,14 @@ const QUADROS_QUEBRA: Array[Texture2D] = [
 const CENTRO_QUEBRA: Vector2 = Vector2(25, 74)
 ## Centro do desenho do tronco (efeitos.json): a última linha é a do chão.
 const CENTRO_TRONCO: Vector2 = Vector2(13, 80)
+const TEXTURA_ESPINHEIRO: Texture2D = preload("res://assets/pixel/cuca/efeitos/espinheiro_1.png")
+const TEXTURA_PONTA_ESPINHEIRO: Texture2D = preload("res://assets/pixel/cuca/efeitos/espinheiro_ponta_1.png")
+## O espinheiro sai de dentro do tronco, a esta distância do meio dele (px).
+const INICIO_ESPINHEIRO: float = 32.0
+## Caixa de dano do espinheiro: do chão até um pouco acima do cipó de cima (px). Placeholder:
+## o Arthur ajusta (é montada por código, então muda aqui).
+const ALTURA_CAIXA_ESPINHEIRO: float = 204.0
+const BASE_CAIXA_ESPINHEIRO: float = 8.0
 
 enum Estado { AVISO, SUBINDO, DE_PE, AFUNDANDO }
 
@@ -46,6 +59,15 @@ var _vida: int = 24
 var _vida_max: int = 24
 var _golpes: int = 1
 var _tempo: float = 0.0
+## Espinheiro (Expert): até onde vai (x no mundo) e em quanto tempo cresce. NAN = sem espinheiro.
+var _espinheiro_ate: float = NAN
+var _tempo_espinheiro: float = 1.5
+var _espinheiro_tempo: float = 0.0
+var _espinheiro: Node2D
+var _trecho: Sprite2D
+var _ponta: Sprite2D
+var _caixa_espinheiro: RectangleShape2D
+var _forma_espinheiro: CollisionShape2D
 
 @onready var racha: AnimacaoQuadros = $Racha
 @onready var terra: AnimacaoQuadros = $Terra
@@ -63,6 +85,13 @@ func configurar(aviso: float, subida: float, vida: int, golpes: int) -> void:
 	_golpes = golpes
 
 
+## Expert: liga o espinheiro, que cresce até o x "ate" (no mundo) em "tempo" s depois de subir.
+## Quem cria chama antes de pôr na cena.
+func configurar_espinheiro(ate: float, tempo: float) -> void:
+	_espinheiro_ate = ate
+	_tempo_espinheiro = maxf(tempo, 0.05)
+
+
 func _ready() -> void:
 	add_to_group("ataques_chefe")
 	add_to_group("troncos_cuca")
@@ -78,6 +107,8 @@ func _ready() -> void:
 	visual.texture = quadros_dano[0]
 	visual.region_enabled = true
 	_mostrar_altura(0.0)
+	if not is_nan(_espinheiro_ate):
+		_montar_espinheiro()
 
 
 func _physics_process(delta: float) -> void:
@@ -91,6 +122,9 @@ func _physics_process(delta: float) -> void:
 			if _tempo >= _subida:
 				estado = Estado.DE_PE
 				_ligar_caixas(true, true)
+		Estado.DE_PE:
+			if _espinheiro:
+				_crescer_espinheiro(delta)
 		Estado.AFUNDANDO:
 			var u: float = clampf(_tempo / AFUNDAR, 0.0, 1.0)
 			_mostrar_altura(1.0 - u)
@@ -108,6 +142,9 @@ func afundar() -> void:
 	estado = Estado.AFUNDANDO
 	_tempo = 0.0
 	_ligar_caixas(false, false)
+	if _espinheiro:
+		_espinheiro.queue_free()
+		_espinheiro = null
 
 
 func esta_de_pe() -> bool:
@@ -129,7 +166,7 @@ func _levar_tiro(quanto: int, _de: Node) -> void:
 		return
 	_vida -= quanto
 	if _vida <= 0:
-		_quebrar()
+		quebrar()
 		return
 	Audio.tocar_som(&"tronco_acerto")
 	var fracao: float = float(_vida) / _vida_max
@@ -138,7 +175,10 @@ func _levar_tiro(quanto: int, _de: Node) -> void:
 	create_tween().tween_property(visual, "modulate", Color.WHITE, PISCADA)
 
 
-func _quebrar() -> void:
+## Quebra em lascas (sem vida, ou no bote da Cuca). O espinheiro vai junto.
+func quebrar() -> void:
+	if is_queued_for_deletion():
+		return
 	Audio.tocar_som(&"tronco_quebra")
 	var lascas := AnimacaoQuadros.new()
 	lascas.quadros = QUADROS_QUEBRA
@@ -167,3 +207,90 @@ func _mostrar_altura(fracao: float) -> void:
 func _ligar_caixas(espinhos: bool, alvo: bool) -> void:
 	for forma in [$Area/CollisionShape2D, $Hurtbox/CollisionShape2D]:
 		(forma as CollisionShape2D).set_deferred("disabled", not (espinhos if forma.get_parent() == area else alvo))
+
+
+# --- Espinheiro (Expert) -----------------------------------------------------
+
+## Para que lado o espinheiro cresce (-1 = esquerda, 1 = direita).
+func _lado_espinheiro() -> float:
+	return 1.0 if _espinheiro_ate > global_position.x else -1.0
+
+
+## Comprimento final do trecho (px do jogo), sem a ponta.
+func _comprimento_espinheiro() -> float:
+	var ponta: float = TEXTURA_PONTA_ESPINHEIRO.get_width() * 4.0
+	return maxf(absf(_espinheiro_ate - global_position.x) - INICIO_ESPINHEIRO - ponta, 0.0)
+
+
+func _montar_espinheiro() -> void:
+	_espinheiro = Node2D.new()
+	_espinheiro.name = "Espinheiro"
+	add_child(_espinheiro)
+	move_child(_espinheiro, 0)  # atrás do tronco
+	_espinheiro.visible = false
+	var lado: float = _lado_espinheiro()
+	_trecho = Sprite2D.new()
+	_trecho.name = "Trecho"
+	_trecho.texture = TEXTURA_ESPINHEIRO
+	_trecho.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_trecho.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	_trecho.centered = false
+	_trecho.region_enabled = true
+	_trecho.scale = Vector2(4, 4)
+	_trecho.offset = Vector2(0, -TEXTURA_ESPINHEIRO.get_height())
+	_espinheiro.add_child(_trecho)
+	_ponta = Sprite2D.new()
+	_ponta.name = "Ponta"
+	_ponta.texture = TEXTURA_PONTA_ESPINHEIRO
+	_ponta.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ponta.centered = false
+	_ponta.flip_h = lado < 0.0
+	_ponta.scale = Vector2(4, 4)
+	_ponta.offset = Vector2(0, -TEXTURA_PONTA_ESPINHEIRO.get_height())
+	_espinheiro.add_child(_ponta)
+	var caixa := Hitbox.new()
+	caixa.name = "Area"
+	caixa.dano = _golpes
+	caixa.collision_layer = 16  # enemy_hitbox
+	caixa.collision_mask = 2  # player
+	caixa.monitorable = false
+	_caixa_espinheiro = RectangleShape2D.new()
+	_forma_espinheiro = CollisionShape2D.new()
+	_forma_espinheiro.name = "CollisionShape2D"
+	_forma_espinheiro.shape = _caixa_espinheiro
+	_forma_espinheiro.disabled = true
+	caixa.add_child(_forma_espinheiro)
+	_espinheiro.add_child(caixa)
+	_mostrar_espinheiro(0.0)
+
+
+func _crescer_espinheiro(delta: float) -> void:
+	if _espinheiro_tempo >= _tempo_espinheiro:
+		return
+	if _espinheiro_tempo == 0.0:
+		_espinheiro.visible = true
+		_forma_espinheiro.set_deferred("disabled", false)
+	_espinheiro_tempo = minf(_espinheiro_tempo + delta, _tempo_espinheiro)
+	_mostrar_espinheiro(_espinheiro_tempo / _tempo_espinheiro)
+
+
+## fracao 0..1 do comprimento final. O trecho perto do tronco fica parado e a ponta vai na frente
+## (a região começa no tronco: crescendo para a esquerda ela anda para trás na textura repetida).
+func _mostrar_espinheiro(fracao: float) -> void:
+	var lado: float = _lado_espinheiro()
+	var largura_ponta: float = TEXTURA_PONTA_ESPINHEIRO.get_width() * 4.0
+	var colunas: int = floori(_comprimento_espinheiro() * fracao / 4.0)
+	var comprimento: float = colunas * 4.0
+	var altura: int = TEXTURA_ESPINHEIRO.get_height()
+	_trecho.visible = colunas > 0
+	if lado > 0.0:
+		_trecho.region_rect = Rect2(0, 0, maxi(colunas, 1), altura)
+		_trecho.position = Vector2(INICIO_ESPINHEIRO, 0)
+		_ponta.position = Vector2(INICIO_ESPINHEIRO + comprimento, 0)
+	else:
+		_trecho.region_rect = Rect2(-maxi(colunas, 1), 0, maxi(colunas, 1), altura)
+		_trecho.position = Vector2(-INICIO_ESPINHEIRO - comprimento, 0)
+		_ponta.position = Vector2(-INICIO_ESPINHEIRO - comprimento - largura_ponta, 0)
+	var total: float = comprimento + largura_ponta
+	_caixa_espinheiro.size = Vector2(total, ALTURA_CAIXA_ESPINHEIRO)
+	_forma_espinheiro.position = Vector2(lado * (INICIO_ESPINHEIRO + total / 2.0), -BASE_CAIXA_ESPINHEIRO - ALTURA_CAIXA_ESPINHEIRO / 2.0)

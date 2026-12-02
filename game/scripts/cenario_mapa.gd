@@ -219,6 +219,23 @@ func faltam_para_o_portao() -> Array[String]:
 	return faltam
 
 
+## Quanto a câmera sobe perto da cerca da OGIREP. A sede é mais alta que meia tela: com a câmera
+## no Curupira, o olho e o letreiro ficariam fora dela. O desvio vale inteiro dentro do retângulo
+## e some aos poucos numa borda em volta dele, para a câmera não dar tranco ("camera" no
+## dados.json, CAMERA_OGIREP no gerador). Longe dali, devolve zero.
+func desvio_camera(p: Vector2) -> Vector2:
+	var c: Dictionary = dados.get("camera", {})
+	if c.is_empty():
+		return Vector2.ZERO
+	var r: Array = c.retangulo
+	var a: Vector2 = p / ESCALA
+	var borda: float = float(c.borda)
+	var fora_x: float = maxf(maxf(float(r[0]) - a.x, a.x - float(r[2])), 0.0)
+	var fora_y: float = maxf(maxf(float(r[1]) - a.y, a.y - float(r[3])), 0.0)
+	var forca: float = clampf(1.0 - fora_x / borda, 0.0, 1.0) * clampf(1.0 - fora_y / borda, 0.0, 1.0)
+	return Vector2(c.desvio[0], c.desvio[1]) * ESCALA * forca
+
+
 func _tela(par: Array) -> Vector2:
 	return Vector2(par[0], par[1]) * ESCALA
 

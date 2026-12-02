@@ -57,7 +57,9 @@ const TRILHAS = {
   cuca: [HUB, pt(600, 522), pt(548, 452), pt(483, 368), pt(423, 323), pt(406, 307)],
   mula: [HUB, pt(612, 588), pt(488, 638), pt(384, 660), pt(318, 675), pt(290, 689)],
   boto: [HUB, pt(820, 590), pt(890, 632), pt(970, 652), pt(1050, 648), pt(1120, 634)],
-  maquina: [HUB, pt(842, 522), pt(868, 430), pt(878, 348), pt(938, 303), pt(1043, 311), pt(1148, 318), pt(1148, 279), pt(1200, 249), pt(1250, 225)]
+  // depois da ponte a calçada desce, contorna o canto da cerca e corre rente a ela até o portão,
+  // que fica no meio da cerca, na frente da torre; dali sobe reto até a porta
+  maquina: [HUB, pt(842, 522), pt(868, 430), pt(878, 348), pt(938, 303), pt(986, 312), pt(1028, 340), pt(1070, 354), pt(1230, 354), pt(1230, 300), pt(1230, 282)]
 };
 // as trilhas saem da clareira pelos lados (as de cima não passam por baixo da copa da samaúma)
 // a trilha da Cuca termina na beira da floresta dela (o caldeirão fica lá dentro) e a da Mula na
@@ -69,8 +71,24 @@ const PLACAS = [
   { id: 'mula', pos: pt(662, 552), dir: -1, icone: 'fogo' },
   { id: 'boto', pos: pt(778, 554), dir: 1, icone: 'boto' }
 ];
-const CERCA = { x0: 1072, x1: 1380, y: 285, portao: [1128, 1168] };
-const PREDIO = { x0: 1137, x1: 1347, teto: 54, frente: 120, base: 219, porta: [1230, 1269] };
+// a OGIREP: um pátio cercado de 368 px de largura (a copa da samaúma tem 255), com a sede no fundo.
+// A cerca tem 52 px de altura (o Curupira do mapa tem 39) e o portão fica no meio, na frente da torre.
+const CERCA = { x0: 1046, x1: 1414, y: 332, portao: [1198, 1262] };
+// a sede, vista de cima em diagonal (o telhado em cima, a fachada embaixo): uma torre de vidro de
+// 200 px de altura no meio, com o olho vermelho da IA no alto, que avança até a frente; e duas alas
+// de data center mais baixas e recuadas, de cerca a cerca, com ventoinhas e chaminés no telhado
+// A sede tem três blocos, de trás para a frente: o salão dos servidores (alto e fundo, só a parte de
+// cima da fachada aparece por cima das alas), as duas alas baixas de data center e a torre no meio,
+// com o olho da IA e a porta. A torre não pode passar de y ≈ 110: é o mais alto que a câmera mostra
+// com o Curupira no portão (ver CAMERA_OGIREP).
+const PREDIO = {
+  salao: { x0: CERCA.x0 + 30, x1: CERCA.x1 - 30, teto: 30, frente: 96, base: 226 },
+  ala: { x0: CERCA.x0 + 10, x1: CERCA.x1 - 10, teto: 144, frente: 184, base: 266 },
+  torre: { x0: 1166, x1: 1294, teto: 110, frente: 134, base: 276 },
+  porta: [1212, 1248], olho: pt(1230, 156),
+  // chaminés no telhado da ala da direita: [x do meio, largura, topo, pé (y no telhado)]
+  chamines: [[1384, 14, 70, 180], [1360, 10, 96, 176]]
+};
 // o caldeirão fica no fundo da floresta da Cuca: não tem trilha até ele, o Curupira acha pela luz verde
 const CALDEIRAO = pt(232, 196);
 // onde cada área começa (o jogo mostra o nome e abre o painel), e onde o Curupira volta depois da luta
@@ -79,9 +97,12 @@ const ENTRADAS = {
   cuca: { centro: pt(CALDEIRAO.x, CALDEIRAO.y + 14), raio: 22, volta: pt(CALDEIRAO.x, CALDEIRAO.y + 40) },
   // a do Boto pega a ponta da praia inteira, até o bico entre os dois rios (pedido do Eduardo)
   boto: { centro: pt(1192, 584), raio: 38, volta: pt(1104, 638) },
-  maquina: { centro: pt(1250, 231), raio: 20, volta: pt(1200, 255) }
+  maquina: { centro: pt(1230, 282), raio: 20, volta: pt(1230, 312) }
 };
-const PORTAO = { retangulo: [CERCA.portao[0], CERCA.y - 8, CERCA.portao[1], CERCA.y + 3], aviso: pt(1148, 309), raio: 36 };
+const PORTAO = { retangulo: [CERCA.portao[0], CERCA.y - 8, CERCA.portao[1], CERCA.y + 3], aviso: pt(1230, 356), raio: 40 };
+// perto da OGIREP a câmera sobe um pouco, para a torre caber na tela (o jogo soma o desvio à
+// posição do Curupira dentro do retângulo e vai soltando na borda, em "borda" px)
+const CAMERA_OGIREP = { retangulo: [1030, 330, 1430, 380], desvio: [0, -96], borda: 60 };
 // as criaturas libertadas: onde ficam (base, nos pés ou na linha d'água) e o raio da conversa,
 // contado da base: dá para falar chegando por qualquer lado, não só pela frente
 const CRIATURAS = {
@@ -878,144 +899,473 @@ function bandeiraMapa(cam, x, y, t) {
   const dy = Math.round(Math.sin(v - 3) * 1.2);
   cam.carimbo(['..L..', '.LVL.', 'LVVVL', '.LVL.', '..L..'], x + 6, y - 20 + dy, { L: '#C6E070', V: '#86B83C' });
 }
-// cerca da fábrica: tela de arame em losango entre postes, alta, com arame farpado enrolado (rolos
-// de concertina) em cima. A da frente é objeto (o Curupira passa na frente dela); as dos lados são
-// pintadas no chão, vistas de lado: uma faixa estreita com os rolos por cima, para aparecer bem.
-const ALTURA_CERCA = 20, ALTURA_PORTAO = ALTURA_CERCA - 2;
+/* ---------- OGIREP: cerca, portão e a sede ---------- */
+// cores da OGIREP: o branco e o metal da Máquina, vidro azul-escuro e o vermelho do olho da IA
+const OG = {
+  branco: '#F2F4F5', brancoS: '#DCE1E5', brancoM: '#C2CAD1', brancoD: '#8E98A2',
+  metalL: '#7E868E', metal: '#4A5058', metalD: '#2E3238', escuro: '#1A1C20', contorno: '#121418',
+  vidroD: '#132030', vidro: '#1B2D42', vidroM: '#27425E', vidroL: '#40688E', vidroB: '#8CC4E8', luzSala: '#CFE8F4',
+  vermelho: '#E3261B', vermelhoL: '#FF8A6A', vermelhoD: '#7A1010', brilhoV: '#A8342A',
+  azul: '#4AB8FF', verde: '#5CF28A',
+  teto: '#B4BCC4', tetoL: '#CDD3D8', tetoD: '#98A0A8', tetoJ: '#A6AEB6',
+  concreto: '#B0B6BC', concretoL: '#D0D5DA', concretoD: '#848A90', amarelo: '#F2C230'
+};
+// retângulo cheio; a cor pode ser uma função (x, y) => cor
+function ogRet(c, x0, y0, x1, y1, cor) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) c.set(x, y, typeof cor === 'function' ? cor(x, y) : cor);
+}
+// desenho em texto com cada pixel virando 2×2 (os símbolos da placa do portão, lidos de longe)
+function carimbo2(c, linhas, x0, y0, mapa) {
+  linhas.forEach((l, j) => [...l].forEach((ch, i) => {
+    if (mapa[ch]) for (let k = 0; k < 4; k++) c.set(x0 + i * 2 + (k & 1), y0 + j * 2 + (k >> 1), mapa[ch]);
+  }));
+}
+// texto na fonte do menu (GLIFOS), com cada pixel virando e×e e uma sombra embaixo à direita
+function letreiroOg(c, texto, xm, y0, e, cor, sombra) {
+  const larg = [...texto].reduce((s, ch) => s + (GLIFOS[ch][0].length + 1) * e, -e);
+  let x = Math.round(xm - larg / 2);
+  for (const ch of texto) {
+    const g = GLIFOS[ch];
+    for (const [dx, dy, cr] of [[1, 1, sombra], [0, 0, cor]]) g.forEach((linha, j) => [...linha].forEach((q, i) => {
+      if (q === '#') for (let a = 0; a < e; a++) for (let b = 0; b < e; b++) c.set(x + i * e + a + dx, y0 + j * e + b + dy, cr);
+    }));
+    x += (g[0].length + 1) * e;
+  }
+}
+
+// cerca da OGIREP: tela de arame em losango entre postes grossos, alta (52 px; o Curupira do mapa
+// tem 39), com rolos de arame farpado em cima, placas de perigo e câmeras. A da frente é objeto (o
+// Curupira passa na frente dela); as dos lados são pintadas no chão, vistas de lado. O portão fica
+// entre dois pilares de concreto mais altos que a cerca, com uma luz vermelha em cima.
+const ALTURA_CERCA = 52, ALTURA_PORTAO = 50, ALTURA_PILAR = 62, LARG_PILAR = 10, PASSO_POSTE = 16;
 // um rolo de arame visto de frente (eixo = 'x', a cerca da frente) ou de lado ('y', as dos lados).
 // parte = 0 desenha a metade de trás (escura), 1 a da frente (clara, com farpas brilhando)
 function roloDeArame(c, cx, cy, rx, ry, parte) {
   for (let yy = Math.floor(cy - ry - 1); yy <= cy + ry + 1; yy++) for (let xx = Math.floor(cx - rx - 1); xx <= cx + rx + 1; xx++) {
     const d = Math.hypot((xx + 0.5 - cx) / rx, (yy + 0.5 - cy) / ry);
-    if (d < 0.7 || d > 1.15) continue;
+    if (d < 0.74 || d > 1.12) continue;
     const frente = yy + 0.5 >= cy;
     if (frente !== (parte === 1)) continue;
-    c.set(xx, yy, frente ? (hash(xx * 1.7 + yy * 3.1) > 0.8 ? '#E2E6EA' : '#7E868E') : '#2E3238');
+    c.set(xx, yy, frente ? (hash(xx * 1.7 + yy * 3.1) > 0.78 ? '#E2E6EA' : '#7E868E') : '#2E3238');
   }
 }
 // farpas: pontinhos escuros espetados para fora do rolo
 function farpas(c, cx, cy, rx, ry, sem) {
-  for (let k = 0; k < 3; k++) {
+  for (let k = 0; k < 5; k++) {
     const a = hash(sem * 2.3 + k * 7.1) * TAU, xx = Math.round(cx + Math.cos(a) * (rx + 1)), yy = Math.round(cy + Math.sin(a) * (ry + 1));
     if (!c.get(xx, yy)) c.set(xx, yy, '#2A2E34');
   }
 }
+// placa amarela de alta tensão (raio preto) e placa vermelha de entrada proibida, presas na tela
+const PLACA_PERIGO = ['.....Y.....', '....YYY....', '....YkY....', '...YYkYY...', '...YkkkY...', '..YYYkkYY..', '..YYYkYYY..', '.YYYkYYYYY.', 'YYYYYYYYYYY'];
+const PLACA_PROIBIDO = ['..RRRRR..', '.RRRRRRR.', 'RRRRRRRRR', 'RWWWWWWWR', 'RWWWWWWWR', 'RRRRRRRRR', '.RRRRRRR.', '..RRRRR..'];
+function pilarPortao(c, x0, y) {
+  const x1 = x0 + LARG_PILAR - 1, topo = y - ALTURA_PILAR;
+  // pé mais largo, corpo de concreto com juntas, a quina da esquerda clara e a da direita na sombra
+  ogRet(c, x0 - 1, y - 3, x1 + 1, y, (x, yy) => yy === y - 3 ? OG.concretoL : OG.concretoD);
+  ogRet(c, x0, topo + 3, x1, y - 4, (x, yy) => x === x0 ? OG.concretoL : x === x1 ? OG.concretoD : (yy - topo) % 12 === 0 ? OG.concretoD : OG.concreto);
+  // capitel e a luz vermelha de alerta em cima
+  ogRet(c, x0 - 1, topo, x1 + 1, topo + 2, (x, yy) => yy === topo ? OG.branco : yy === topo + 2 ? OG.brancoD : OG.brancoS);
+  const m = x0 + Math.floor(LARG_PILAR / 2);
+  ogRet(c, m - 2, topo - 3, m + 1, topo - 1, (x, yy) => yy === topo - 3 ? OG.vermelhoL : OG.vermelho);
+  // o olho da empresa no meio do pilar
+  c.carimbo(['.WWW.', 'WkrkW', 'WrRrW', 'WkrkW', '.WWW.'], m - 3, topo + 14, { W: OG.branco, k: OG.metalD, r: OG.vermelho, R: OG.vermelhoL });
+}
 function cercaMapa(cam, x0, x1, y, aberturas = []) {
-  const H = ALTURA_CERCA, livre = x => aberturas.every(([a, b]) => x < a || x > b);
-  // tela em losango (sem contorno, para os furos ficarem abertos)
+  const H = ALTURA_CERCA, livre = x => aberturas.every(([a, b]) => x < a - LARG_PILAR || x > b + LARG_PILAR);
+  // tela em losango de 6 px (sem contorno, para os furos ficarem abertos), mais escura no pé
   const tela = new Camada(cam.W, cam.H);
-  for (let x = x0; x <= x1; x++) if (livre(x)) for (let yy = y - H + 2; yy < y; yy++)
-    if ((x + yy) % 4 === 0 || (x - yy + 4000) % 4 === 0) tela.set(x, yy, '#6E767E');
+  for (let x = x0; x <= x1; x++) if (livre(x)) for (let yy = y - H + 3; yy < y - 1; yy++)
+    if ((x + yy) % 6 === 0 || (x - yy + 6000) % 6 === 0) tela.set(x, yy, yy > y - 9 ? '#565E66' : (x + yy) % 12 === 0 ? '#8E969E' : '#6E767E');
   cam.colar(tela);
-  // postes e os dois arames esticados (em cima e embaixo), com contorno escuro
-  const ferro = new Camada(cam.W, cam.H);
+  // postes de 3 px com o pé de concreto, o tubo de cima e o arame esticado embaixo, com contorno escuro
+  const ferro = new Camada(cam.W, cam.H), postes = [];
   for (let x = x0; x <= x1; x++) {
     if (!livre(x)) continue;
-    const poste = (x - x0) % 12 === 0 || x === x1 || !livre(x - 1) || !livre(x + 1);
-    if (poste) for (let yy = y - H; yy <= y; yy++) { ferro.set(x, yy, yy === y - H ? '#E2E6EA' : '#8A929A'); ferro.set(x + 1, yy, yy === y - H ? '#C8CED4' : '#4A5058'); }
-    ferro.set(x, y - H + 1, '#B6BEC6');
-    ferro.set(x, y - 1, '#7E868E');
+    ferro.set(x, y - H + 1, '#C8CED4'); ferro.set(x, y - H + 2, '#7E868E');
+    ferro.set(x, y - 2, '#6E767E');
+    if (((x - x0) % PASSO_POSTE === 0 && livre(x + 2)) || x === x1 - 2 || (livre(x) && !livre(x + 3) && livre(x + 2))) postes.push(x);
+  }
+  for (const px of postes) {
+    for (let yy = y - H - 1; yy <= y - 3; yy++) { ferro.set(px, yy, '#B6BEC6'); ferro.set(px + 1, yy, '#8A929A'); ferro.set(px + 2, yy, '#4A5058'); }
+    ogRet(ferro, px - 1, y - H - 3, px + 3, y - H - 2, (x, yy) => yy === y - H - 3 ? '#E2E6EA' : '#9AA2AA');
+    ogRet(ferro, px - 1, y - 3, px + 3, y, (x, yy) => yy === y - 3 ? '#B8B6AE' : '#8A8880');
   }
   cam.colar(ferro.contornar('#1A1C20'));
+  // placas de perigo na tela, de vez em quando, e câmeras de vigilância no alto de alguns postes
+  const extra = new Camada(cam.W, cam.H);
+  postes.forEach((px, k) => {
+    const prox = postes[k + 1];
+    if (prox && prox - px > 10 && k % 5 === 2) extra.carimbo(PLACA_PERIGO, Math.round((px + prox) / 2) - 5, y - 32, { Y: OG.amarelo, k: OG.escuro });
+    if (prox && prox - px > 10 && k % 5 === 4) extra.carimbo(PLACA_PROIBIDO, Math.round((px + prox) / 2) - 4, y - 31, { R: OG.vermelho, W: OG.branco });
+    if (k % 4 === 1) extra.carimbo(['.kkkkk', 'kWWWWWk', 'kWWWWKr', '.kkkkk.', '...k...'], px - 2, y - H - 9, { W: '#E2E6EA', K: OG.brancoD, k: OG.metalD, r: OG.vermelho });
+  });
+  cam.colar(extra.contornar('#1A1C20'));
+  // pilares do portão
+  const pilares = new Camada(cam.W, cam.H);
+  for (const [a, b] of aberturas) { pilarPortao(pilares, a - LARG_PILAR, y); pilarPortao(pilares, b + 1, y); }
+  cam.colar(pilares.contornar('#1A1C20'));
   // rolos de arame farpado em cima, encavalados (primeiro as metades de trás, depois as da frente)
   const rolos = new Camada(cam.W, cam.H), centros = [];
-  for (let x = x0 + 2; x <= x1 - 2; x += 5) if (livre(x - 4) && livre(x + 4)) centros.push(x);
-  for (const parte of [0, 1]) for (const cx of centros) roloDeArame(rolos, cx + 0.5, y - H - 3, 3.6, 3.4, parte);
-  for (const cx of centros) farpas(rolos, cx + 0.5, y - H - 3, 3.6, 3.4, cx);
+  for (let x = x0 + 3; x <= x1 - 3; x += 7) if (livre(x - 6) && livre(x + 6)) centros.push(x);
+  for (const parte of [0, 1]) for (const cx of centros) roloDeArame(rolos, cx + 0.5, y - H - 7, 5.6, 5.2, parte);
+  for (const cx of centros) farpas(rolos, cx + 0.5, y - H - 7, 5.6, 5.2, cx);
   cam.colar(rolos);
 }
-// cerca do lado, de y0 (lá em cima) até y1 (o canto com a da frente), vista de lado
-function cercaLadoMapa(cam, x, y0, y1) {
+// cerca do lado, de y0 até y1 (pés), vista de lado: uma faixa da altura da cerca acima de cada pé.
+// A parte de trás (atrás da sede) é pintada antes do prédio; a da frente, depois.
+function cercaLadoMapa(cam, x, y0, y1, sombra = true) {
   const H = ALTURA_CERCA, c = new Camada(cam.W, cam.H);
   // sombra no chão do lado de fora (a luz vem da esquerda)
-  for (let y = y0; y <= y1; y++) for (const dx of [2, 3]) { const cor = cam.get(x + dx, y); if (cor) cam.set(x + dx, y, escurecer(cor, 0.82)); }
-  // a tela vista de lado vira uma faixa de 3 px, com os postes subindo e o boné claro no alto deles
+  if (sombra) for (let y = y0; y <= y1; y++) for (const dx of [2, 3, 4]) { const cor = cam.get(x + dx, y); if (cor) cam.set(x + dx, y, escurecer(cor, 0.82)); }
+  // a tela vista de lado vira uma faixa de 4 px, com os postes e o boné claro no alto deles
   for (let y = y0 - H; y <= y1; y++) {
-    c.set(x - 1, y, '#9AA2AA'); c.set(x, y, (y % 3 === 0) ? '#B6BEC6' : '#6E767E'); c.set(x + 1, y, '#4A5058');
+    c.set(x - 1, y, '#9AA2AA'); c.set(x, y, (y % 3 === 0) ? '#B6BEC6' : '#6E767E'); c.set(x + 1, y, (y % 3 === 1) ? '#8A929A' : '#5A626A'); c.set(x + 2, y, '#4A5058');
   }
-  for (let y = y1; y >= y0; y -= 12) {
-    for (let k = 0; k < 2; k++) for (let dx = -2; dx <= 2; dx++) c.set(x + dx, y - H + k, k === 0 ? '#E2E6EA' : '#8A929A');
-    for (let dx = -2; dx <= 2; dx++) c.set(x + dx, y, '#4A5058');
+  for (let y = y1; y >= y0; y -= PASSO_POSTE) {
+    for (let k = 0; k < 2; k++) for (let dx = -2; dx <= 3; dx++) c.set(x + dx, y - H + k, k === 0 ? '#E2E6EA' : '#8A929A');
+    for (let k = 0; k < 3; k++) for (let dx = -2; dx <= 3; dx++) c.set(x + dx, y - k, k === 2 ? '#B8B6AE' : '#8A8880');
   }
   cam.colar(c.contornar('#1A1C20'));
   // rolos de arame em cima, um atrás do outro ao longo da cerca
   const rolos = new Camada(cam.W, cam.H);
-  for (const parte of [0, 1]) for (let y = y0; y <= y1 - 2; y += 4) roloDeArame(rolos, x + 0.5, y - H - 1.5, 4.2, 2.8, parte);
-  for (let y = y0; y <= y1 - 2; y += 4) farpas(rolos, x + 0.5, y - H - 1.5, 4.2, 2.8, y);
+  for (const parte of [0, 1]) for (let y = y0; y <= y1 - 2; y += 5) roloDeArame(rolos, x + 1, y - H - 3, 5.6, 3.6, parte);
+  for (let y = y0; y <= y1 - 2; y += 5) farpas(rolos, x + 1, y - H - 3, 5.6, 3.6, y);
   cam.colar(rolos);
 }
 const MEIO_PORTAO = (CERCA.portao[1] - CERCA.portao[0]) / 2;
+// uma folha do portão: grade de aço com quadro grosso, barras com ponta de lança, travessas e um X
+// de reforço embaixo. Fechada, de frente; aberta, girada para dentro do pátio (vista quase de lado)
+function folhaPortao(c, a, b, y, aberta, dir) {
+  const H = ALTURA_PORTAO, L = b - a;
+  // aberta: cada coluna da folha sobe e anda para dentro conforme se afasta da dobradiça
+  const col = i => aberta ? [Math.round((dir > 0 ? a : b) + dir * i * 0.35), -Math.round(i * 0.62)] : [a + i, 0];
+  const travessa = [H - 1, H, Math.round(H * 0.55), Math.round(H * 0.55) - 1, 1, 2];
+  for (let i = 0; i <= L; i++) {
+    const [x, dy] = col(i), borda = i <= 1 || i >= L - 1;
+    for (let k = 0; k <= H; k++) {
+      const yy = y - k + dy, alto = H - k;
+      if (borda || travessa.includes(k)) c.set(x, yy, k >= H - 1 ? '#8A929A' : '#3A3F48');
+      else if (i % 4 === 2) c.set(x, yy, alto < 2 ? '#B6BEC6' : '#6E767E');
+      // X de reforço na metade de baixo
+      else if (k < H * 0.55 && (Math.abs(k - i * H * 0.55 / L) < 0.8 || Math.abs(k - (L - i) * H * 0.55 / L) < 0.8)) c.set(x, yy, '#4A5058');
+    }
+    // ponta de lança em cima das barras
+    if (i % 4 === 2) { c.set(x, y - H - 1 + dy, '#B6BEC6'); c.set(x, y - H - 2 + dy, '#E2E6EA'); }
+  }
+}
 function portaoMapa(cam, aberto, xm, y) {
-  const a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  const a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO), m = Math.round((a + b) / 2);
   const c = new Camada(cam.W, cam.H);
   if (!aberto) {
-    for (let x = a; x <= b; x++) for (let yy = y - ALTURA_PORTAO; yy <= y; yy++) {
-      const quadro = x === a || x === b || x === Math.round((a + b) / 2) || yy === y - ALTURA_PORTAO || yy === y;
-      if (quadro) c.set(x, yy, '#4A5058'); else if ((x + yy) % 3 === 0) c.set(x, yy, '#8A929A');
-    }
+    folhaPortao(c, a, m, y, false, 1);
+    folhaPortao(c, m + 1, b, y, false, -1);
     cam.colar(c.contornar('#1A1C20'));
-    // corrente e cadeado, e a placa de perigo
-    const m = Math.round((a + b) / 2);
-    for (let yy = y - 7; yy <= y - 4; yy++) { cam.set(m - 1, yy, '#C8CED4'); cam.set(m + 1, yy, '#C8CED4'); }
-    cam.carimbo(['.ooo.', 'o...o', 'YYYYY', 'YYkYY', 'YYYYY'], m - 2, y - 8, { o: '#9AA2AA', Y: '#F2C230', k: '#1A1C20' });
-    cam.carimbo(['RRRRRRR', 'RWWWWWR', 'RWRRRWR', 'RWWWWWR', 'RRRRRRR'], a + 3, y - 10, { R: '#C8261B', W: '#FFFFFF' });
+    // corrente grossa e cadeado no meio, placa de proibido numa folha e de alta tensão na outra
+    for (let k = -6; k <= 6; k++) cam.set(m + k, y - 26 + Math.round(Math.abs(k) * 0.3), (k + 6) % 2 ? '#C8CED4' : '#8A929A');
+    cam.carimbo(['.ooooo.', 'oo...oo', 'o.....o', 'YYYYYYY', 'YYYkYYY', 'YYkkkYY', 'YYYkYYY', 'YYYYYYY'], m - 3, y - 27, { o: '#B6BEC6', Y: OG.amarelo, k: OG.escuro });
+    cam.carimbo(PLACA_PROIBIDO, a + 9, y - 40, { R: OG.vermelho, W: OG.branco });
+    cam.carimbo(PLACA_PERIGO, b - 19, y - 41, { Y: OG.amarelo, k: OG.escuro });
   } else {
-    // as duas folhas abertas para dentro do pátio
-    for (const [x, dir] of [[a, 1], [b, -1]]) for (let k = 0; k < 9; k++) for (let yy = y - ALTURA_PORTAO - k; yy <= y - k; yy++) {
-      const xx = x + dir * Math.round(k * 0.4), quadro = k === 0 || k === 8 || yy === y - ALTURA_PORTAO - k || yy === y - k;
-      if (quadro) c.set(xx, yy, '#4A5058'); else if ((k + yy) % 3 === 0) c.set(xx, yy, '#8A929A');
-    }
-    cam.colar(c);
+    // as duas folhas abertas para dentro do pátio, encostadas na cerca
+    folhaPortao(c, a, m, y, true, 1);
+    folhaPortao(c, m + 1, b, y, true, -1);
+    cam.colar(c.contornar('#1A1C20'));
   }
 }
 
-/* ---------- prédio da Máquina (fundo) ---------- */
-function predioMapa(cam) {
-  const P = PREDIO, p = new Camada(MAPA_W, MAPA_H);
-  // sombra do prédio no pátio, para a direita e para baixo
-  sombraChao(cam, (P.x0 + P.x1) / 2 + 14, P.base + 3, (P.x1 - P.x0) / 2 + 8, 8);
-  // telhado (a face de cima): laje clara com máquinas de ar
-  for (let y = P.teto; y < P.frente; y++) for (let x = P.x0; x <= P.x1; x++) {
-    const borda = y === P.teto || x === P.x0 || x === P.x1 || y === P.frente - 1;
-    p.set(x, y, borda ? '#E2E6EA' : (x + y) % 16 === 0 ? '#B6BCC2' : '#C8CED4');
+/* ---------- a sede da OGIREP (fundo) ---------- */
+// o que pisca e gira na sede (o olho, a luz da antena, as ventoinhas e as luzinhas): mapaQuadro desenha
+let PREDIO_ANIM = null;
+// uma ventoinha de refrigeração no telhado: caixa clara com a hélice num buraco redondo
+function ventoinhaOg(c, x, y, anim) {
+  ogRet(c, x, y, x + 15, y + 8, (xx, yy) => yy === y ? OG.branco : xx === x || yy === y + 8 ? OG.brancoM : OG.brancoS);
+  ogRet(c, x, y + 9, x + 15, y + 11, (xx, yy) => yy === y + 11 ? OG.metal : (xx - x) % 3 === 0 ? OG.metalL : OG.brancoD);
+  elipse(c, x + 8, y + 4.5, 5.6, 3.8, OG.metalD);
+  elipse(c, x + 8, y + 4.5, 4.4, 2.8, OG.escuro);
+  anim.ventoinhas.push({ x: x + 8, y: y + 4.5, fase: hash(x * 0.7 + y * 1.3) });
+}
+// antena parabólica no telhado
+function parabolicaOg(c, x, y) {
+  for (let k = 0; k < 9; k++) c.set(x, y - k, OG.metal);
+  elipse(c, x - 1, y - 13, 8, 6, OG.brancoS, -0.5);
+  elipse(c, x, y - 13.5, 5.5, 4, OG.brancoM, -0.5);
+  c.traco([pt(x - 1, y - 13), pt(x + 5, y - 19)], 1, OG.metal);
+  c.set(x + 5, y - 20, OG.vermelho);
+}
+// as alas de data center: telhado com ventoinhas, parabólica e chaminés; fachada de placas brancas
+// com faixas de grelhas de ventilação e luzinhas azuis e verdes; embaixo, docas e portas
+function alaMapa(p, A, anim) {
+  const T = PREDIO.torre;
+  // telhado: manta clara com juntas, mureta em volta
+  ogRet(p, A.x0, A.teto, A.x1, A.frente - 1, (x, y) => {
+    if (y === A.teto || x === A.x0 || x === A.x1) return OG.brancoS;
+    if (y >= A.frente - 2) return y === A.frente - 1 ? OG.brancoM : OG.branco;
+    return (x - A.x0) % 22 === 0 || (y - A.teto) % 14 === 0 ? OG.tetoJ : hash(x * 0.31 + y * 1.7) > 0.96 ? OG.tetoL : OG.teto;
+  });
+  // um cano grosso correndo pelo fundo do telhado
+  for (const [xa, xb] of [[A.x0 + 6, T.x0 - 4], [T.x1 + 4, A.x1 - 6]]) ogRet(p, xa, A.teto + 4, xb, A.teto + 6, (x, y) => y === A.teto + 4 ? OG.brancoS : y === A.teto + 6 ? OG.brancoD : OG.brancoM);
+  // ventoinhas em duas fileiras; parabólica na ponta da esquerda; chaminés na ponta da direita
+  for (const yv of [A.teto + 11, A.teto + 25]) {
+    for (let x = A.x0 + 26; x + 15 < T.x0 - 6; x += 19) ventoinhaOg(p, x, yv, anim);
+    for (let x = T.x1 + 8; x + 15 < PREDIO.chamines[1][0] - 9; x += 19) ventoinhaOg(p, x, yv, anim);
   }
-  for (const [x, y] of [[P.x0 + 16, P.teto + 12], [P.x0 + 50, P.teto + 14], [P.x0 + 84, P.teto + 10], [P.x1 - 60, P.teto + 34]]) {
-    for (let j = 0; j < 12; j++) for (let i = 0; i < 20; i++) p.set(x + i, y + j, j < 7 ? (i % 3 === 0 ? '#7E868E' : '#9AA2AA') : '#6E767E');
+  parabolicaOg(p, A.x0 + 12, A.teto + 30);
+  // fachada
+  const F = A.frente, B = A.base;
+  ogRet(p, A.x0, F, A.x1, B, (x, y) => {
+    const dy = y - F;
+    // mureta, a faixa vermelha da empresa e o friso
+    if (dy < 3) return dy === 0 ? OG.branco : OG.brancoS;
+    if (dy === 3) return OG.vermelho;
+    if (dy === 4) return OG.vermelhoD;
+    if (dy < 7) return OG.brancoM;
+    // pilastras a cada 40 px
+    const px = (x - A.x0 + 18) % 40;
+    if (px < 4) return px === 0 ? OG.branco : px === 3 ? OG.brancoD : OG.brancoS;
+    // embaixo, o rodapé de concreto
+    if (y > B - 30) return y === B - 29 ? OG.brancoD : (x + y) % 9 === 0 ? OG.concretoD : OG.concreto;
+    // faixas: 10 px de grelha (aletas escuras) e 6 px de placa branca
+    const f = (dy - 7) % 16;
+    if (f < 10) return f === 0 ? OG.escuro : f % 2 ? OG.metalD : (x % 2 ? OG.metal : OG.metalL);
+    return f === 10 ? OG.branco : (x - A.x0) % 24 === 0 ? OG.brancoM : OG.brancoS;
+  });
+  // luzinhas na segunda aleta de cada faixa de grelha
+  for (let y = F + 9; y < B - 30; y += 16) for (let x = A.x0 + 3; x <= A.x1 - 3; x += 5) {
+    if ((x - A.x0 + 18) % 40 < 5 || (x >= T.x0 - 2 && x <= T.x1 + 2)) continue;
+    const cor = hash(x * 1.9 + y * 0.7) > 0.5 ? OG.azul : OG.verde;
+    p.set(x, y, cor);
+    anim.leds.push({ x, y, cor, fase: hash(x * 3.1 + y * 0.37) });
   }
-  // fachada: concreto com faixas de janelas espelhadas
-  for (let y = P.frente; y <= P.base; y++) for (let x = P.x0; x <= P.x1; x++) {
-    const linha = (y - P.frente - 6) % 20, col = (x - P.x0 - 6) % 14;
-    const janela = y > P.frente + 4 && y < P.base - 30 && linha >= 0 && linha < 11 && col >= 0 && col < 10;
-    let c = x === P.x0 ? '#A0A8B0' : x === P.x1 ? '#5E666E' : y === P.frente ? '#B6BEC6' : '#7E868E';
-    if (janela) c = (linha + col) % 9 < 3 ? '#9CD0F0' : linha < 3 ? '#4A82B4' : '#36689A';
-    p.set(x, y, c);
-  }
-  // porta de vidro escuro, letreiro com o chip e degrau
-  for (let y = P.base - 26; y <= P.base; y++) for (let x = P.porta[0]; x <= P.porta[1]; x++) {
-    const meio = x === Math.round((P.porta[0] + P.porta[1]) / 2);
-    p.set(x, y, x === P.porta[0] || x === P.porta[1] || y === P.base - 26 || meio ? '#2A2E34' : (x + y) % 7 < 2 ? '#4A6A8A' : '#1E2A38');
-  }
-  for (let y = P.base - 40; y < P.base - 29; y++) for (let x = P.porta[0] - 14; x <= P.porta[1] + 14; x++) p.set(x, y, y === P.base - 40 || y === P.base - 30 ? '#1A1C20' : '#2E3440');
-  // o nome da empresa no letreiro, em letras vermelhas acesas com sombra vinho (a fonte do menu, GLIFOS)
+  // ala da esquerda: porta de emergência com a plaquinha verde, grelha grande e a casa de força
   {
-    const nome = 'OGIREP', larg = [...nome].reduce((s, ch) => s + GLIFOS[ch][0].length + 1, -1);
-    let x = Math.round((P.porta[0] + P.porta[1]) / 2 - larg / 2);
-    for (const ch of nome) {
-      const g = GLIFOS[ch];
-      g.forEach((linha, j) => [...linha].forEach((q, i) => {
-        if (q !== '#') return;
-        p.set(x + i + 1, P.base - 38 + j + 1, '#6A1410');
-        p.set(x + i, P.base - 38 + j, '#FF3A2E');
-      }));
-      x += g[0].length + 1;
-    }
+    const pe = A.x0 + 60;
+    ogRet(p, pe, B - 22, pe + 13, B, (x, y) => x === pe || x === pe + 13 || y === B - 22 ? OG.metalD : x === pe + 11 && y > B - 13 && y < B - 9 ? OG.brancoS : OG.metal);
+    ogRet(p, pe + 3, B - 27, pe + 10, B - 25, OG.verde);
+    p.set(pe + 5, B - 26, OG.branco); p.set(pe + 7, B - 26, OG.branco);
+    ogRet(p, A.x0 + 84, B - 24, A.x0 + 108, B - 6, (x, y) => x === A.x0 + 84 || x === A.x0 + 108 || y === B - 24 || y === B - 6 ? OG.metalD : y % 2 ? OG.metalD : OG.metal);
+    ogRet(p, A.x0 + 8, B - 24, A.x0 + 30, B, (x, y) => x === A.x0 + 8 || x === A.x0 + 30 || y === B - 24 ? OG.metalD : (x + y) % 5 === 0 ? OG.metal : OG.metalL);
+    p.carimbo(PLACA_PERIGO, A.x0 + 14, B - 20, { Y: OG.amarelo, k: OG.escuro });
   }
-  // chaminé e antena no telhado
-  for (let y = P.teto - 30; y < P.teto + 18; y++) for (let x = P.x1 - 24; x < P.x1 - 10; x++) p.set(x, y, Math.floor((y - P.teto + 30) / 7) % 2 ? '#C8261B' : '#E6EAED');
-  for (let x = P.x1 - 24; x < P.x1 - 10; x++) p.set(x, P.teto - 30, '#2A2E34');
-  for (let y = P.teto - 40; y < P.teto + 8; y++) p.set(P.x0 + 20, y, '#4A5058');
-  p.contornar('#121418');
-  colarObjeto(cam, p, 0, 0);
+  // ala da direita: duas docas de carga com porta de enrolar e a faixa zebrada
+  for (const xd of [T.x1 + 18, T.x1 + 62]) {
+    ogRet(p, xd, B - 26, xd + 28, B - 24, (x, y) => ((x + y) >> 1) % 2 ? OG.amarelo : OG.escuro);
+    ogRet(p, xd, B - 23, xd + 28, B, (x, y) => x === xd || x === xd + 28 ? OG.metalD : (y - B) % 3 === 0 ? OG.metal : OG.metalL);
+    ogRet(p, xd - 3, B - 6, xd - 1, B, OG.escuro); ogRet(p, xd + 29, B - 6, xd + 31, B, OG.escuro);
+  }
+  // chaminés no fim da ala da direita: cilindros listrados de vermelho e branco, com anéis e escada
+  for (const [cx, w, topo, pe] of PREDIO.chamines) {
+    const x0 = cx - Math.floor(w / 2), x1 = x0 + w - 1;
+    ogRet(p, x0 - 2, pe - 2, x1 + 2, pe + 3, (x, y) => y === pe - 2 ? OG.brancoS : OG.brancoD);
+    ogRet(p, x0, topo + 3, x1, pe - 3, (x, y) => {
+      const faixa = Math.floor((y - topo) / 9) % 2, sombra = x >= x1 - 2, luz = x <= x0 + 1;
+      if (faixa) return sombra ? OG.vermelhoD : luz ? OG.vermelhoL : OG.vermelho;
+      return sombra ? OG.brancoD : luz ? OG.branco : OG.brancoS;
+    });
+    ogRet(p, x0 - 1, topo, x1 + 1, topo + 2, (x, y) => y === topo ? OG.metalD : OG.metal);
+    elipse(p, cx, topo + 0.5, w / 2 - 1, 1.2, OG.escuro);
+    for (let y = topo + 6; y < pe - 4; y += 3) p.set(x0 - 1, y, OG.metal);
+  }
+}
+// a torre: telhado com heliponto, casa de máquinas e antena; fachada com pilastras brancas, a coroa com
+// o olho vermelho da IA, a parede de vidro, o letreiro OGIREP, a marquise e o saguão com a porta
+function torreMapa(p, T, anim) {
+  const m = Math.round((T.x0 + T.x1) / 2);
+  // telhado
+  ogRet(p, T.x0, T.teto, T.x1, T.frente - 1, (x, y) => {
+    if (y === T.teto || x === T.x0 || x === T.x1) return OG.branco;
+    if (y >= T.frente - 2) return y === T.frente - 1 ? OG.brancoM : OG.branco;
+    return (x - T.x0) % 16 === 0 || (y - T.teto) % 10 === 0 ? OG.tetoJ : OG.teto;
+  });
+  // heliponto: círculo escuro com o anel e o H brancos
+  elipse(p, T.x0 + 34, T.teto + 16, 17, 11, OG.metalD);
+  elipse(p, T.x0 + 34, T.teto + 16, 14, 8.6, OG.brancoS);
+  elipse(p, T.x0 + 34, T.teto + 16, 12.4, 7.2, OG.metalD);
+  p.carimbo(['W...W', 'W...W', 'WWWWW', 'W...W', 'W...W'], T.x0 + 32, T.teto + 14, { W: OG.amarelo });
+  // casa de máquinas do elevador, com porta
+  ogRet(p, T.x1 - 40, T.teto + 4, T.x1 - 12, T.teto + 13, (x, y) => y === T.teto + 4 ? OG.branco : OG.brancoS);
+  ogRet(p, T.x1 - 40, T.teto + 14, T.x1 - 12, T.teto + 22, (x, y) => x >= T.x1 - 22 && x <= T.x1 - 17 && y > T.teto + 15 ? OG.metal : y === T.teto + 22 ? OG.brancoD : OG.brancoM);
+  // antena de treliça no canto de trás, com a luz vermelha no alto (pisca em mapaQuadro)
+  const ax = T.x1 - 7, ab = T.teto + 8, at = T.teto - 44;
+  for (let y = at; y <= ab; y++) {
+    p.set(ax - 1, y, OG.metal); p.set(ax + 1, y, OG.metalD);
+    if ((y - at) % 4 === 0) p.set(ax, y, OG.metalL); else if ((y - at) % 4 === 2) { p.set(ax, y, OG.metal); }
+  }
+  for (const y of [at + 10, at + 22]) { for (let k = -3; k <= 3; k++) p.set(ax + k, y, OG.metal); p.set(ax - 4, y + 1, OG.brancoS); p.set(ax + 4, y + 1, OG.brancoS); }
+  p.set(ax, at - 1, OG.vermelhoD); p.set(ax, at - 2, OG.vermelhoD);
+  anim.antena = pt(ax, at - 2);
+
+  // fachada
+  const F = T.frente, B = T.base, v0 = T.x0 + 12, v1 = T.x1 - 12;
+  const coroa = F + 44, letreiro = B - 70, marquise = B - 52;
+  // pilastras brancas dos lados, com a quina clara e um filete vermelho aceso por dentro
+  for (const [x0, lado] of [[T.x0, -1], [v1 + 1, 1]]) ogRet(p, x0, F, x0 + 11, B, (x, y) => {
+    const i = x - x0, dentro = lado < 0 ? i === 11 : i === 0;
+    if (dentro) return y > F + 4 && y < B - 16 ? OG.vermelho : OG.brancoM;
+    if (y > B - 16) return y === B - 15 ? OG.brancoD : i === (lado < 0 ? 0 : 10) ? OG.concretoL : OG.concreto;
+    if ((y - F) % 25 === 0) return OG.brancoM;
+    return lado < 0 ? (i === 0 ? OG.branco : i > 8 ? OG.brancoM : OG.brancoS) : (i === 10 ? OG.branco : i < 3 ? OG.brancoM : OG.brancoS);
+  });
+  // coroa: faixa branca com frestas escuras dos dois lados do olho e o friso vermelho embaixo
+  ogRet(p, v0, F, v1, coroa, (x, y) => {
+    if (y === F) return OG.branco;
+    if (y >= coroa - 1) return y === coroa ? OG.vermelhoD : OG.vermelho;
+    const fresta = (y - F - 8) % 7, longe = Math.abs(x - m) > 28;
+    if (longe && fresta >= 0 && fresta < 2 && y < coroa - 6 && x > v0 + 3 && x < v1 - 3) return fresta ? OG.metal : OG.escuro;
+    return (y - F) % 16 === 0 ? OG.brancoM : OG.brancoS;
+  });
+  // o olho da IA: brilho vermelho em volta, carcaça branca, anel escuro, lente vermelha e a pupila
+  const O = PREDIO.olho;
+  for (let y = F + 2; y < coroa - 2; y++) for (let x = v0 + 2; x <= v1 - 2; x++) {
+    const d = Math.hypot(x + 0.5 - O.x, y + 0.5 - O.y);
+    if (d > 20 && d < 30 && pontilha(x, y, (1 - (d - 20) / 10) * 0.7)) p.set(x, y, OG.brilhoV);
+  }
+  p.disco(O.x, O.y, 20, OG.brancoM); p.disco(O.x - 0.6, O.y - 0.8, 19, OG.brancoS); p.disco(O.x - 1.4, O.y - 1.8, 16.5, OG.branco);
+  p.disco(O.x, O.y, 15, OG.metalD); p.disco(O.x, O.y, 13.5, OG.escuro);
+  p.disco(O.x, O.y, 11, OG.vermelhoD); p.disco(O.x, O.y, 9.5, OG.vermelho);
+  // parede de vidro: montantes, lajes e reflexos em diagonal; umas salas acesas
+  ogRet(p, v0, coroa + 1, v1, letreiro - 1, (x, y) => {
+    const i = x - v0, j = y - coroa - 1;
+    if (i % 8 === 0) return OG.metal;
+    if (j % 10 === 0) return OG.brancoM;
+    if (j % 10 === 1) return OG.vidroD;
+    const s = ((i + j * 0.75) % 52 + 52) % 52;
+    if (s < 3) return OG.vidroL;
+    if (s < 7 || (s > 20 && s < 22)) return OG.vidroM;
+    const sala = hash(Math.floor(i / 8) * 7.3 + Math.floor(j / 10) * 3.7) > 0.86;
+    return sala ? (j % 10 > 6 ? '#3A6488' : '#2E5272') : j % 10 < 4 ? OG.vidroD : OG.vidro;
+  });
+  // letreiro: faixa escura com o nome em vermelho aceso
+  ogRet(p, v0, letreiro, v1, marquise - 2, (x, y) => y === letreiro || y === marquise - 2 ? OG.metalL : OG.escuro);
+  letreiroOg(p, 'OGIREP', m, letreiro + 3, 2, OG.vermelho, OG.vermelhoD);
+  // marquise: laje fina saindo da fachada, com luz embaixo
+  ogRet(p, v0 - 4, marquise - 1, v1 + 4, marquise + 4, (x, y) => y <= marquise ? OG.brancoS : y === marquise + 4 ? OG.metalD : OG.branco);
+  // saguão de vidro (mais claro: dá para ver a luz lá dentro) com montantes largos
+  ogRet(p, v0, marquise + 5, v1, B, (x, y) => {
+    const i = x - v0, j = y - marquise - 5;
+    if (y >= B - 1) return OG.concretoD;
+    if (i % 13 === 0) return OG.metal;
+    if (j < 2) return pontilha(x, y, 0.6) ? OG.luzSala : OG.vidroL;
+    const s = ((i + j * 0.75) % 40 + 40) % 40;
+    return s < 3 ? OG.vidroB : s < 6 ? OG.vidroL : j > 30 ? OG.vidro : OG.vidroM;
+  });
+  // a porta: duas folhas de vidro escuro com puxadores, e a escadinha na frente
+  const [pa, pb] = PREDIO.porta, pt0 = B - 40, pm = Math.round((pa + pb) / 2);
+  ogRet(p, pa - 2, pt0 - 2, pb + 2, B - 2, (x, y) => {
+    if (x < pa || x > pb || y < pt0) return OG.metalD;
+    if (x === pm || x === pm + 1) return OG.metalD;
+    const s = ((x - pa) + (y - pt0) * 0.6) % 24;
+    return s < 2 ? OG.vidroL : OG.vidroD;
+  });
+  ogRet(p, pm - 3, B - 24, pm - 2, B - 16, OG.brancoS); ogRet(p, pm + 3, B - 24, pm + 4, B - 16, OG.brancoS);
+  ogRet(p, pa - 6, B - 2, pb + 6, B, (x, y) => y === B - 2 ? OG.concretoL : y === B ? OG.concretoD : OG.concreto);
+}
+// caixa d'água redonda em pé, sobre quatro pernas
+function caixaDaguaOg(c, x, y) {
+  for (const dx of [-6, -2, 2, 6]) for (let k = 0; k < 8; k++) c.set(x + dx, y - k, dx < 0 ? OG.metalL : OG.metal);
+  ogRet(c, x - 8, y - 24, x + 8, y - 8, (xx, yy) => xx < x - 5 ? OG.branco : xx > x + 5 ? OG.brancoD : (yy - y) % 5 === 0 ? OG.brancoM : OG.brancoS);
+  elipse(c, x, y - 24, 8.4, 2.6, OG.brancoM);
+  elipse(c, x, y - 24.5, 6.6, 1.6, OG.tetoD);
+  ogRet(c, x - 3, y - 18, x + 3, y - 14, OG.vermelho);
+}
+// unidade de resfriamento grande: caixa com quatro ventoinhas grandes em cima
+function resfriadorOg(c, x0, y0, anim) {
+  ogRet(c, x0, y0, x0 + 59, y0 + 17, (x, y) => y === y0 ? OG.branco : x === x0 || x === x0 + 59 ? OG.brancoM : OG.brancoS);
+  ogRet(c, x0, y0 + 18, x0 + 59, y0 + 25, (x, y) => y === y0 + 25 ? OG.metalD : (x - x0) % 4 === 0 ? OG.metal : OG.metalL);
+  for (let k = 0; k < 4; k++) {
+    const cx = x0 + 8 + k * 14.5;
+    elipse(c, cx, y0 + 9, 6.4, 4.6, OG.metalD); elipse(c, cx, y0 + 9, 5, 3.5, OG.escuro);
+    anim.ventoinhas.push({ x: Math.round(cx), y: y0 + 9, fase: hash(k * 2.9 + x0) });
+  }
+}
+// o salão dos servidores, atrás das alas: telhado grande com ventoinhas, resfriadores e a caixa d'água;
+// da fachada só aparece o alto, por cima do telhado das alas, com aletas brancas e a luz dos servidores
+function salaoMapa(p, S, anim) {
+  ogRet(p, S.x0, S.teto, S.x1, S.frente - 1, (x, y) => {
+    if (y === S.teto || x === S.x0 || x === S.x1) return OG.brancoS;
+    if (y >= S.frente - 2) return y === S.frente - 1 ? OG.brancoM : OG.branco;
+    return (x - S.x0) % 26 === 0 || (y - S.teto) % 16 === 0 ? OG.tetoJ : hash(x * 0.43 + y * 1.3) > 0.96 ? OG.tetoL : OG.teto;
+  });
+  const m = Math.round((S.x0 + S.x1) / 2);
+  resfriadorOg(p, m - 70, S.teto + 18, anim);
+  resfriadorOg(p, m + 10, S.teto + 18, anim);
+  for (const yv of [S.teto + 8, S.teto + 26, S.teto + 44]) {
+    for (let x = S.x0 + 34; x + 15 < m - 76; x += 19) ventoinhaOg(p, x, yv, anim);
+    for (let x = m + 76; x + 15 < S.x1 - 8; x += 19) ventoinhaOg(p, x, yv, anim);
+  }
+  caixaDaguaOg(p, S.x0 + 16, S.teto + 40);
+  // cano que corre na beira do telhado e desce para as alas
+  ogRet(p, S.x0 + 4, S.frente - 8, S.x1 - 4, S.frente - 6, (x, y) => y === S.frente - 8 ? OG.brancoS : y === S.frente - 6 ? OG.brancoD : OG.brancoM);
+  // fachada: mureta, faixa vermelha e aletas brancas com vidro escuro e as luzinhas dos servidores
+  ogRet(p, S.x0, S.frente, S.x1, S.base, (x, y) => {
+    const dy = y - S.frente, i = (x - S.x0) % 7;
+    if (dy < 3) return dy === 0 ? OG.branco : OG.brancoS;
+    if (dy === 3) return OG.vermelho;
+    if (dy === 4) return OG.vermelhoD;
+    if (i < 2) return i === 0 ? OG.branco : OG.brancoM;
+    return (dy - 5) % 12 === 0 ? OG.vidroM : OG.vidroD;
+  });
+  for (let y = S.frente + 8; y < S.base; y += 4) for (let x = S.x0 + 3; x < S.x1; x += 7) {
+    if (hash(x * 1.3 + y * 2.1) < 0.45) continue;
+    const cor = hash(x * 0.7 + y * 3.3) > 0.35 ? OG.azul : OG.verde, dx = Math.floor(hash(x + y * 0.3) * 4);
+    p.set(x + dx, y, cor);
+    anim.leds.push({ x: x + dx, y, cor, fase: hash(x * 3.1 + y * 0.37) });
+  }
+}
+function predioMapa(cam) {
+  const anim = { ventoinhas: [], leds: [], antena: null }, tudo = new Camada(MAPA_W, MAPA_H);
+  // cada bloco numa camada, com contorno, colado por cima do de trás
+  for (const [desenha, B] of [[salaoMapa, PREDIO.salao], [alaMapa, PREDIO.ala], [torreMapa, PREDIO.torre]]) {
+    const p = new Camada(MAPA_W, MAPA_H);
+    desenha(p, B, anim);
+    tudo.colar(p.contornar(OG.contorno));
+  }
+  // as luzinhas tapadas pelo bloco da frente não piscam
+  anim.leds = anim.leds.filter(l => tudo.get(l.x, l.y) === l.cor);
+  colarObjeto(cam, tudo, 0, 0);
+  PREDIO_ANIM = anim;
+}
+// o chão do pátio na frente da sede: o caminho de granito do portão até a porta, com as bordas
+// vermelhas e o olho da empresa no meio, e floreiras de concreto com arbustos podados (a única
+// planta que sobrou ali)
+function patioOgirepMapa(cam) {
+  const T = PREDIO.torre, [pa, pb] = PREDIO.porta, xa = pa - 2, xb = pb + 2;
+  for (let y = T.base + 1; y <= CERCA.y; y++) for (let x = xa; x <= xb; x++) {
+    let cor = x === xa || x === xb ? OG.vermelho : x === xa + 1 || x === xb - 1 ? OG.vermelhoD : (y - T.base) % 9 === 0 || (x - xa) % 19 === 0 ? '#3A3E46' : hash(x * 1.3 + y * 2.9) > 0.9 ? '#5E646C' : '#4A4F57';
+    cam.set(x, y, cor);
+  }
+  const om = pt(Math.round((xa + xb) / 2), Math.round((T.base + CERCA.y) / 2) + 2);
+  elipse(cam, om.x, om.y, 8, 5, OG.branco); elipse(cam, om.x, om.y, 5.6, 3.4, OG.escuro); elipse(cam, om.x, om.y, 3.4, 2, OG.vermelho);
+  cam.set(om.x - 1, om.y - 1, OG.vermelhoL);
+  // floreiras dos dois lados do caminho
+  for (const fx of [xa - 26, xb + 10]) {
+    const f = new Camada(MAPA_W, MAPA_H), fy = T.base + 18;
+    ogRet(f, fx, fy - 4, fx + 15, fy, (x, y) => y === fy - 4 ? OG.concretoL : x === fx ? OG.concreto : OG.concretoD);
+    for (const [dx, r] of [[4, 4.2], [11, 4.2], [7.5, 4.6]]) {
+      f.disco(fx + dx, fy - 8, r, '#3E8A38'); f.disco(fx + dx - 1, fy - 9, r * 0.6, '#5AAE4A');
+    }
+    f.contornar(CONTORNO_MAPA);
+    colarObjeto(cam, f, 0, 0);
+  }
+}
+// torre de holofotes nos cantos do pátio: treliça alta (104 px) com seis refletores virados para baixo
+const ALTURA_TORRE_LUZ = 104;
+function torreDeLuzMapa(cam, x, y) {
+  const p = new Camada(cam.W, cam.H), H = ALTURA_TORRE_LUZ;
+  ogRet(p, x - 4, y - 3, x + 4, y, (xx, yy) => yy === y - 3 ? OG.concretoL : OG.concretoD);
+  for (let k = 3; k <= H; k++) {
+    const yy = y - k, w = k < H * 0.5 ? 3 : 2;
+    p.set(x - w, yy, OG.metalL); p.set(x + w, yy, OG.metalD);
+    // X da treliça a cada 8 px
+    const f = k % 8, d = Math.round((f < 4 ? f : 8 - f) * w / 2) - w;
+    p.set(x + d, yy, OG.metal); p.set(x - d, yy, OG.metal);
+  }
+  // escada de serviço e a plataforma com os refletores
+  ogRet(p, x - 9, y - H - 2, x + 9, y - H, (xx, yy) => yy === y - H - 2 ? OG.metalL : OG.metalD);
+  ogRet(p, x - 9, y - H - 13, x + 9, y - H - 3, OG.metal);
+  for (const [dx, dy] of [[-8, -12], [-2, -12], [4, -12], [-8, -7], [-2, -7], [4, -7]]) ogRet(p, x + dx, y - H + dy, x + dx + 4, y - H + dy + 3, (xx, yy) => yy === y - H + dy ? '#FFFFFF' : '#F4F0C8');
+  p.contornar('#1A1C20');
+  cam.colar(p);
 }
 function tratorMapa(cam, x, y) {
   const p = new Camada(MAPA_W, MAPA_H);
@@ -1086,89 +1436,109 @@ function vitoriaRegia(cam, x, y, r) {
   p.contornar('#1E4A1E');
   cam.colar(p);
 }
-// a placa do portão com os três seres que a Máquina prendeu: fogo (Mula), caldeirão (Cuca) e boto
+// a placa do portão com os três seres que a Máquina prendeu: fogo (Mula), caldeirão (Cuca) e boto.
+// Fica no alto, presa em dois mastros que saem dos pilares do portão, com os símbolos em dobro
+// (cada pixel vira 2×2) para ler de longe
 const SELOS = [{ icone: 'fogo', fase: 'fase1' }, { icone: 'caldeirao', fase: 'fase2' }, { icone: 'boto', fase: 'fase3' }];
-const TOPO_SELOS = 44;   // altura da placa acima do pé do portão (acima dos rolos de arame da cerca)
+const TOPO_SELOS = 98, ALTURA_PLACA = 26, PASSO_SELO = 26;   // topo da placa acima do pé do portão; distância entre os símbolos
 function placaSelosMapa(cam, xm, y) {
-  const p = new Camada(cam.W, cam.H), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO), topo = y - TOPO_SELOS;
-  // dois postes de metal nas beiras do portão segurando a placa
-  for (const x of [a, b]) for (let yy = topo + 2; yy <= y; yy++) { p.set(x, yy, '#6E767E'); p.set(x + 1, yy, '#4A5058'); }
-  for (let yy = topo; yy < topo + 13; yy++) for (let xx = xm - 18; xx <= xm + 18; xx++) {
-    const beira = yy === topo || yy === topo + 12 || xx === xm - 18 || xx === xm + 18;
-    p.set(xx, yy, beira ? '#2A2E34' : yy === topo + 1 ? '#5A6068' : '#3A3F46');
-  }
-  for (const xx of [xm - 16, xm + 16]) { p.set(xx, topo + 2, '#9AA2AA'); p.set(xx, topo + 10, '#9AA2AA'); }   // parafusos
+  const p = new Camada(cam.W, cam.H), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  const topo = y - TOPO_SELOS, fundo = topo + ALTURA_PLACA, xa = a - LARG_PILAR - 2, xb = b + LARG_PILAR + 2;
+  // mastros: dos capitéis dos pilares até a placa
+  for (const x of [a - LARG_PILAR, b + LARG_PILAR - 2]) for (let yy = fundo; yy < y - ALTURA_PILAR; yy++) { p.set(x, yy, '#B6BEC6'); p.set(x + 1, yy, '#7E868E'); p.set(x + 2, yy, '#4A5058'); }
+  // painel escuro com moldura de aço (clara em cima e à esquerda), uma casa para cada símbolo e parafusos
+  ogRet(p, xa, topo, xb, fundo, (x, yy) => {
+    if (yy === topo || x === xa) return '#B6BEC6';
+    if (yy === fundo || x === xb) return '#4A5058';
+    if (yy === topo + 1 || x === xa + 1 || yy === fundo - 1 || x === xb - 1) return '#7E868E';
+    return yy === topo + 2 ? '#3A3F46' : '#2A2E34';
+  });
+  SELOS.forEach((s, k) => {
+    const sx = xm + (k - 1) * PASSO_SELO;
+    ogRet(p, sx - 9, topo + 4, sx + 9, topo + 22, (x, yy) => x === sx - 9 || yy === topo + 4 ? '#1A1C20' : x === sx + 9 || yy === topo + 22 ? '#4A5058' : '#202328');
+  });
+  for (const xx of [xa + 3, xb - 3]) for (const yy of [topo + 3, fundo - 3]) p.set(xx, yy, '#C8CED4');
   cam.colar(p.contornar(CONTORNO_MAPA));
 }
-// um símbolo da placa: aceso (colorido, com um brilho) ou apagado (cinza, com o risco verde de livre)
+// um símbolo da placa: aceso (colorido, com um brilho em volta) ou apagado (cinza, com o risco verde de livre)
 function seloMapa(cam, x, y, icone, aceso) {
-  const I = ICONES_PLACA[icone], topo = y - TOPO_SELOS, x0 = x - 3, y0 = topo + 3;
+  const I = ICONES_PLACA[icone], topo = y - TOPO_SELOS, x0 = x - 7, y0 = topo + 13 - I.px.length;
   if (aceso) {
-    cam.carimbo(I.px, x0, y0, I.cores);
+    const brilho = Object.values(I.cores)[0];
+    for (let yy = topo + 5; yy <= topo + 21; yy++) for (let xx = x - 8; xx <= x + 8; xx++) {
+      const d = Math.hypot(xx + 0.5 - x, (yy + 0.5 - topo - 13) * 1.1);
+      if (d > 6 && pontilha(xx, yy, (1 - (d - 6) / 6) * 0.5)) cam.set(xx, yy, escurecer(brilho, 0.55));
+    }
+    carimbo2(cam, I.px, x0, y0, I.cores);
   } else {
     const cinza = Object.fromEntries(Object.keys(I.cores).map(k => [k, '#5E646C']));
-    cam.carimbo(I.px, x0, y0, cinza);
-    for (const [dx, dy] of [[1, 5], [2, 6], [3, 5], [4, 4], [5, 3]]) cam.set(x0 + dx, y0 + dy, '#7AE07A');
+    carimbo2(cam, I.px, x0, y0, cinza);
+    carimbo2(cam, ['.....V', '....V.', 'V..V..', '.VV...', '..V...'], x0 + 1, y0 + 3, { V: '#7AE07A' });
   }
 }
 // magia verde da Cuca: uma fumaça verde grossa tapando o portão, rolando e subindo em tufos, com
 // cipó de espinho nas grades e faíscas verdes
 const FUMACA_CUCA = { luz: '#B8F0B0', base: '#6CC88A', sombra: '#3E8A5E' };
-// cipós com espinhos nas grades do portão (objeto à parte, atrás do fogo da Mula)
+// cipós com espinhos subindo pelas grades do portão (objeto à parte, atrás do fogo da Mula)
 function cipoPortaoMapa(cam, xm, y) {
   const a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
   const cipo = new Camada(cam.W, cam.H);
-  for (const [x0, s] of [[a + 2, 1], [a + 9, 2], [b - 9, 3], [b - 2, 4]]) for (let k = 0; k <= ALTURA_PORTAO + 1; k++) {
-    const xx = x0 + Math.round(Math.sin(k * 0.7 + s * 2) * 1.5);
-    cipo.set(xx, y - k, k % 3 === 0 ? '#4AA05A' : '#2E6A3A');
-    if (k % 4 === 2) cipo.set(xx + (s % 2 ? 1 : -1), y - k, '#A8D88A');
+  for (const [x0, s] of [[a + 3, 1], [a + 13, 2], [a + 24, 3], [b - 23, 4], [b - 12, 5], [b - 3, 6]]) {
+    const alto = ALTURA_PORTAO - 4 - Math.round(hash(s * 3.7) * 12);
+    for (let k = 0; k <= alto; k++) {
+      const xx = x0 + Math.round(Math.sin(k * 0.32 + s * 2) * 2.5);
+      cipo.set(xx, y - k, k % 3 === 0 ? '#4AA05A' : '#2E6A3A'); cipo.set(xx + 1, y - k, '#1E4A28');
+      // espinhos e folhinhas
+      if (k % 5 === 2) cipo.set(xx + (s % 2 ? 2 : -1), y - k, '#D8E8B0');
+      if (k % 9 === 6) cipo.carimbo(['.ll', 'lLl', 'll.'], xx + (k % 2 ? 1 : -3), y - k - 1, { l: '#2E7A3A', L: '#6CC86A' });
+    }
   }
-  cam.colar(cipo);
+  cam.colar(cipo.contornar('#0E2A14'));
 }
-const FRENTE_FUMACA = 22;   // quanto a frente do arco de fumaça da Cuca passa da cerca (px)
+const FRENTE_FUMACA = 20;   // quanto a frente do arco de fumaça da Cuca passa da cerca (px; atrás da calçada, em y ≈ 354)
 function magiaPortaoMapa(cam, xm, yFrente, t) {
-  const v = voltaM(t), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
+  const v = voltaM(t), E = 1.35;   // E: tamanho dos tufos (o portão cresceu)
   // a fumaça faz um arco deitado no chão em volta do portão e do fogo da Mula (sem subir, senão
   // parece a fumaça do fogo): sai da cerca de um lado, passa na frente das chamas e volta para a
   // cerca do outro. O objeto fica na frente do arco (y + FRENTE_FUMACA), para tapar o pé do fogo.
-  const cerca = yFrente - FRENTE_FUMACA, RX = 46, RY = FRENTE_FUMACA - 1;
+  const cerca = yFrente - FRENTE_FUMACA, RX = 62, RY = FRENTE_FUMACA - 1;
   const noArco = (th, dr = 0) => [xm + (RX + dr) * Math.cos(th), cerca + (RY + dr * 0.45) * Math.sin(th)];
   // o corpo do arco: uma parede de névoa em duas camadas (embaixo, tufos grandes colados; em
   // cima, menores, deixando o alto irregular), respirando e balançando no lugar; de trás para a frente
   const tufos = [];
-  for (let k = 0; k < 33; k++) {
-    const th = -0.1 + (Math.PI + 0.2) * k / 32, fase = v * TAU + k * 0.9;
-    const [x, yy] = noArco(th, Math.sin(fase) * 1.3);
-    tufos.push([yy, x, 5.6 + Math.sin(fase * 2) * 0.6, 0.6, k]);
-    if (k % 2 === 0) tufos.push([yy - 0.1, x + Math.sin(fase) * 1.5, 4.2 + hash(k * 1.9) * 1.4 + Math.cos(fase * 2) * 0.5, 2.1 + hash(k * 2.7) * 0.5, k + 50]);
+  for (let k = 0; k < 43; k++) {
+    const th = -0.1 + (Math.PI + 0.2) * k / 42, fase = v * TAU + k * 0.9;
+    const [x, yy] = noArco(th, Math.sin(fase) * 1.6);
+    tufos.push([yy, x, (5.6 + Math.sin(fase * 2) * 0.6) * E, 0.6, k]);
+    if (k % 2 === 0) tufos.push([yy - 0.1, x + Math.sin(fase) * 2, (4.2 + hash(k * 1.9) * 1.4 + Math.cos(fase * 2) * 0.5) * E, 2.1 + hash(k * 2.7) * 0.5, k + 50]);
   }
   tufos.sort((p, q) => p[0] - q[0]);
   for (const [yy, x, r, alto, k] of tufos) tufoPx(cam, x + Math.cos(v * TAU + k) * 0.8, yy - r * alto, r, FUMACA_CUCA, k, true);
   // fiapos correndo pelo arco, de uma ponta à outra, nascendo e sumindo
-  for (let k = 0; k < 6; k++) {
-    const u = (v + k / 6) % 1, th = k % 2 ? Math.PI * u : Math.PI * (1 - u);
-    const [x, yy] = noArco(th, 3 * Math.sin(u * TAU + k)), r = Math.sin(u * Math.PI) * 2.8;
-    if (r > 0.8) tufoPx(cam, x, yy - 14, r, FUMACA_CUCA, k + 30, true);
+  for (let k = 0; k < 8; k++) {
+    const u = (v + k / 8) % 1, th = k % 2 ? Math.PI * u : Math.PI * (1 - u);
+    const [x, yy] = noArco(th, 3 * Math.sin(u * TAU + k)), r = Math.sin(u * Math.PI) * 2.8 * E;
+    if (r > 0.8) tufoPx(cam, x, yy - 14 * E, r, FUMACA_CUCA, k + 30, true);
   }
   // faíscas verdes pulando baixinho em cima do arco
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     const u = (v * 2 + hash(i * 3.1)) % 1, [xx, yy] = noArco(Math.PI * hash(i * 5.3), 0);
-    if (u < 0.8) cam.set(Math.round(xx + Math.sin(u * TAU + i) * 1.5), Math.round(yy - 12 - u * 10), u < 0.35 ? '#E8FFE0' : '#5AF07A');
+    if (u < 0.8) cam.set(Math.round(xx + Math.sin(u * TAU + i) * 1.5), Math.round(yy - 12 * E - u * 13), u < 0.35 ? '#E8FFE0' : '#5AF07A');
   }
 }
 // fogo da Mula: uma fileira de chamas na frente do portão, com brasas pulando
 function fogoPortaoMapa(cam, xm, y, t) {
   const v = voltaM(t), a = Math.round(xm - MEIO_PORTAO), b = Math.round(xm + MEIO_PORTAO);
-  for (let k = 0; k < 6; k++) {
-    const x = mix(a - 2, b + 2, k / 5), alt = 7 + (k % 2) * 3 + hash(k * 2.3) * 2;
-    noMapa(cam, x, y, (l, X, Y) => chamaPx(l, X, Y, 270, 7, alt, v * TAU * 2 + k * 1.7, { n: 3, vel: 1, semente: k * 5 }));
+  for (let k = 0; k < 8; k++) {
+    const x = mix(a - 4, b + 4, k / 7), alt = 11 + (k % 2) * 5 + hash(k * 2.3) * 3;
+    noMapa(cam, x, y, (l, X, Y) => chamaPx(l, X, Y, 270, 9, alt, v * TAU * 2 + k * 1.7, { n: 3, vel: 1, semente: k * 5 }));
   }
-  for (let i = 0; i < 10; i++) {
-    const u = (v * 2 + hash(i * 1.7)) % 1, x = a - 2 + hash(i * 4.3) * (b - a + 4) + Math.sin(u * TAU + i) * 3, yy = y - 4 - u * 18;
+  for (let i = 0; i < 16; i++) {
+    const u = (v * 2 + hash(i * 1.7)) % 1, x = a - 4 + hash(i * 4.3) * (b - a + 8) + Math.sin(u * TAU + i) * 3, yy = y - 6 - u * 28;
     if (u < 0.8) cam.set(x, yy, u < 0.35 ? '#FFD07A' : '#E0602A');
   }
   // chão em brasa embaixo das chamas
-  for (let x = a - 4; x <= b + 4; x++) for (let yy = y - 1; yy <= y + 1; yy++) if (pontilha(x, yy, 0.55)) cam.set(x, yy, Math.sin(v * TAU * 2 + x * 0.7) > 0 ? '#C8401A' : '#7A2A12');
+  for (let x = a - 7; x <= b + 7; x++) for (let yy = y - 1; yy <= y + 2; yy++) if (pontilha(x, yy, 0.55)) cam.set(x, yy, Math.sin(v * TAU * 2 + x * 0.7) > 0 ? '#C8401A' : '#7A2A12');
 }
 function ponteMapa(cam) {
   // tábuas atravessadas na direção da trilha, com corrimão nas beiras
@@ -1354,12 +1724,20 @@ function troncoNaTrilha(cam, x, y) {
   sombraChao(cam, x + 2, y + 4, L * 0.55, 4);
   colarObjeto(cam, p, 0, 0);
 }
-// poste de luz da calçada da fábrica: haste escura e a luminária branca
+// poste de luz da calçada da OGIREP: alto (58 px), de aço claro com a faixa vermelha da empresa,
+// pé de concreto e um braço em T com uma luminária de cada lado
+const ALTURA_POSTE = 58;
 function posteMapa(cam, x, y) {
-  for (let k = 0; k < 26; k++) { cam.set(x, y - k, '#3A3E44'); cam.set(x + 1, y - k, k < 2 ? '#3A3E44' : '#5A6068'); }
-  for (let k = 0; k < 5; k++) cam.set(x + 1 + k, y - 26, '#3A3E44');
-  cam.carimbo(['ooooo', 'oLLLo', '.oLo.'], x + 3, y - 27, { o: '#2A2E34', L: '#F4F0D0' });
-  cam.set(x - 1, y, '#2A2E34'); cam.set(x + 2, y, '#2A2E34');
+  const p = new Camada(cam.W, cam.H), H = ALTURA_POSTE;
+  ogRet(p, x - 2, y - 3, x + 3, y, (xx, yy) => yy === y - 3 ? OG.concretoL : xx === x - 2 ? OG.concreto : OG.concretoD);
+  for (let k = 4; k <= H; k++) {
+    const faixa = k >= 24 && k <= 27;
+    p.set(x, y - k, faixa ? OG.vermelhoL : '#C8CED4'); p.set(x + 1, y - k, faixa ? OG.vermelho : '#7E868E');
+  }
+  // braço em T e as duas luminárias acesas viradas para baixo
+  for (let k = -8; k <= 9; k++) { p.set(x + k, y - H - 1, '#B6BEC6'); p.set(x + k, y - H, '#5A626A'); }
+  for (const lx of [x - 10, x + 6]) p.carimbo(['oooooo', 'oWWWWo', '.LLLL.'], lx, y - H - 2, { o: '#4A5058', W: '#C8CED4', L: '#FFF6C8' });
+  cam.colar(p.contornar('#1A1C20'));
 }
 // quantos desenhos diferentes de cada tipo de árvore (as árvores repetem o desenho)
 const VARIANTES_ARV = 10;
@@ -1456,32 +1834,40 @@ function montarMapa() {
   objeto('samauma', SAMAUMA.x, SAMAUMA.y, (c, x, y) => samaumaMapa(c, x, y), { pe: [30, 9], sombra: [56, 12], transparente: true, caixa: [440, 270, 220, 238] });   // as peças desenham em camadas de 480×270: a caixa não passa disso (a copa sobe ~234 px, as tábuas da frente descem ~30)
   for (const pl of PLACAS) objeto('placa_' + pl.id, pl.pos.x, pl.pos.y, (c, x, y) => placaDirecaoMapa(c, x, y, pl.dir, pl.icone), { pe: [2, 1], caixa: [60, 40, 30, 32] });
 
-  // Máquina: prédio, cerca, portão, trator e tocos da mata derrubada
+  // OGIREP: a sede, a cerca, o portão, o trator e os tocos da mata derrubada.
+  // A cerca dos lados vai do alto do mapa até a cerca da frente e a sede encosta nela dos dois lados:
+  // o pedaço atrás da sede é pintado antes dela e o da frente, depois.
+  for (const x of [CERCA.x0, CERCA.x1]) cercaLadoMapa(cam, x, 24, PREDIO.ala.base);
   predioMapa(cam);
-  for (const [x, y0, y1] of [[CERCA.x0, 24, CERCA.y], [CERCA.x1, 24, CERCA.y]]) {
-    cercaLadoMapa(cam, x, y0, y1);
+  patioOgirepMapa(cam);
+  for (const x of [CERCA.x0, CERCA.x1]) {
+    cercaLadoMapa(cam, x, PREDIO.ala.base + 1, CERCA.y);
     // a cerca do lado fecha o pátio do alto do mapa até a cerca da frente (sem fresta nas pontas)
-    for (let y = 0; y <= y1; y++) for (let k = -1; k <= 1; k++) BLOQ[y * MAPA_W + x + k] = 1;
+    for (let y = 0; y <= CERCA.y; y++) for (let k = -1; k <= 1; k++) BLOQ[y * MAPA_W + x + k] = 1;
   }
+  // o pátio atrás da linha da sede não é lugar de andar (as frestas entre a sede e a cerca)
+  for (let y = 0; y <= PREDIO.ala.base; y++) for (let x = CERCA.x0; x <= CERCA.x1; x++) BLOQ[y * MAPA_W + x] = 1;
+  // torres de holofote nos cantos do pátio
+  for (const x of [CERCA.x0 + 18, CERCA.x1 - 18]) objeto('torre_luz', x, CERCA.y - 12, (c, X, Y) => torreDeLuzMapa(c, X, Y), { pe: [4, 2], caixa: [28, ALTURA_TORRE_LUZ + 22, 14, ALTURA_TORRE_LUZ + 18] });
   const meioCerca = Math.round((CERCA.x1 - CERCA.x0) / 2);
   objeto('cerca', CERCA.x0 + meioCerca, CERCA.y, (c, x, y) => cercaMapa(c, x - meioCerca, x + meioCerca, y,
-    [[x - meioCerca + CERCA.portao[0] - CERCA.x0, x - meioCerca + CERCA.portao[1] - CERCA.x0]]), { pe: [0, 0], caixa: [meioCerca * 2 + 12, ALTURA_CERCA + 14, meioCerca + 6, ALTURA_CERCA + 10] });
+    [[x - meioCerca + CERCA.portao[0] - CERCA.x0, x - meioCerca + CERCA.portao[1] - CERCA.x0]]), { pe: [0, 0], caixa: [meioCerca * 2 + 16, ALTURA_PILAR + 14, meioCerca + 8, ALTURA_PILAR + 10] });
   for (let x = CERCA.x0; x <= CERCA.x1; x++) if (x < CERCA.portao[0] || x > CERCA.portao[1]) for (let y = CERCA.y - 2; y <= CERCA.y; y++) BLOQ[y * MAPA_W + x] = 1;
   const mPortao = Math.round((CERCA.portao[0] + CERCA.portao[1]) / 2);
-  objeto('portao_fechado', mPortao, CERCA.y, (c, x, y) => portaoMapa(c, false, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [56, ALTURA_PORTAO + 14, 28, ALTURA_PORTAO + 10] });
-  objeto('portao_aberto', mPortao, CERCA.y - 1, (c, x, y) => portaoMapa(c, true, x, y + 1), { mostrar: 'aberto', pe: [0, 0], caixa: [56, ALTURA_PORTAO + 22, 28, ALTURA_PORTAO + 17] });
+  objeto('portao_fechado', mPortao, CERCA.y, (c, x, y) => portaoMapa(c, false, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [MEIO_PORTAO * 2 + 10, ALTURA_PORTAO + 10, MEIO_PORTAO + 5, ALTURA_PORTAO + 6] });
+  objeto('portao_aberto', mPortao, CERCA.y - 1, (c, x, y) => portaoMapa(c, true, x, y + 1), { mostrar: 'aberto', pe: [0, 0], caixa: [MEIO_PORTAO * 2 + 16, ALTURA_PORTAO + 32, MEIO_PORTAO + 8, ALTURA_PORTAO + 27] });
   // as três barreiras do portão, uma de cada ser ainda preso pela Máquina: a placa em cima do portão
   // com o símbolo de cada um (aceso enquanto falta libertar, apagado depois), o fogo da Mula na
   // frente do portão e a fumaça verde da Cuca num arco em volta dos dois. A do Boto é a ponte alagada.
-  objeto('placa_selos', mPortao, CERCA.y - 1, (c, x, y) => placaSelosMapa(c, x, y), { mostrar: 'trancado', pe: [0, 0], caixa: [60, 50, 30, 46] });
+  objeto('placa_selos', mPortao, CERCA.y - 1, (c, x, y) => placaSelosMapa(c, x, y + 1), { mostrar: 'trancado', pe: [0, 0], caixa: [MEIO_PORTAO * 2 + 32, TOPO_SELOS + 6, MEIO_PORTAO + 16, TOPO_SELOS + 3] });
   SELOS.forEach((s, k) => {
     for (const aceso of [true, false])
-      objeto('selo_' + s.icone + (aceso ? '' : '_apagado'), mPortao + (k - 1) * 11, CERCA.y, (c, x, y) => seloMapa(c, x, y, s.icone, aceso),
-        { mostrar: (aceso ? 'barreira:' : 'livre:') + s.fase, pe: [0, 0], caixa: [14, 50, 7, 46] });
+      objeto('selo_' + s.icone + (aceso ? '' : '_apagado'), mPortao + (k - 1) * PASSO_SELO, CERCA.y, (c, x, y) => seloMapa(c, x, y, s.icone, aceso),
+        { mostrar: (aceso ? 'barreira:' : 'livre:') + s.fase, pe: [0, 0], caixa: [22, TOPO_SELOS + 4, 11, TOPO_SELOS + 2] });
   });
-  objeto('cipo_portao', mPortao, CERCA.y + 1, (c, x, y) => cipoPortaoMapa(c, x, y), { mostrar: 'barreira:fase2', pe: [0, 0], caixa: [50, 26, 25, 23] });
-  objeto('magia_portao', mPortao, CERCA.y + FRENTE_FUMACA, (c, x, y, t) => magiaPortaoMapa(c, x, y, t), { animado: true, quadros: 8, mostrar: 'barreira:fase2', pe: [0, 0], caixa: [116, 80, 58, 70] });
-  objeto('fogo_portao', mPortao, CERCA.y + 5, (c, x, y, t) => fogoPortaoMapa(c, x, y, t), { animado: true, mostrar: 'barreira:fase1', pe: [0, 0], caixa: [70, 44, 35, 38] });
+  objeto('cipo_portao', mPortao, CERCA.y + 1, (c, x, y) => cipoPortaoMapa(c, x, y), { mostrar: 'barreira:fase2', pe: [0, 0], caixa: [MEIO_PORTAO * 2 + 16, ALTURA_PORTAO + 12, MEIO_PORTAO + 8, ALTURA_PORTAO + 8] });
+  objeto('magia_portao', mPortao, CERCA.y + FRENTE_FUMACA, (c, x, y, t) => magiaPortaoMapa(c, x, y, t), { animado: true, quadros: 8, mostrar: 'barreira:fase2', pe: [0, 0], caixa: [160, 100, 80, 88] });
+  objeto('fogo_portao', mPortao, CERCA.y + 5, (c, x, y, t) => fogoPortaoMapa(c, x, y, t), { animado: true, mostrar: 'barreira:fase1', pe: [0, 0], caixa: [100, 64, 50, 56] });
   tratorMapa(cam, 978, 168);
   for (let k = 0; k < 70; k++) {
     const x = 915 + hash(k * 3.7) * 510, y = 30 + hash(k * 5.1) * 390;
@@ -1524,13 +1910,14 @@ function montarMapa() {
   {
     const L = COMPR_TRILHA.maquina[COMPR_TRILHA.maquina.length - 1];
     let lado = 1;
-    for (let s = U_PONTE_FIM * L + 14; s < L; s += 34) {
+    for (let s = U_PONTE_FIM * L + 14; s < L; s += 40) {
       const { p, dir } = pontoDaTrilha('maquina', s / L), q = pt(Math.round(p.x - dir.y * 12 * lado), Math.round(p.y + dir.x * 12 * lado));
       lado = -lado;
       const tq = ter(q.x, q.y);
-      // nenhum poste na frente do portão (atrapalha ver as barreiras)
-      if ((tq !== TRN.GRAMA && tq !== TRN.DEVASTADO) || Math.hypot(q.x - PORTAO.aviso.x, q.y - CERCA.y) < 30) continue;
-      objeto('poste', q.x, q.y, (c, X, Y) => posteMapa(c, X, Y), { pe: [1, 1], caixa: [24, 40, 12, 37] });
+      // nenhum poste na frente do portão (atrapalha ver as barreiras) nem colado na cerca (tapa a cerca)
+      if ((tq !== TRN.GRAMA && tq !== TRN.DEVASTADO) || Math.hypot(q.x - PORTAO.aviso.x, q.y - CERCA.y) < 64) continue;
+      if (q.y < CERCA.y + 18 && q.x > CERCA.x0 - 24 && q.x < CERCA.x1 + 24) continue;
+      objeto('poste', q.x, q.y, (c, X, Y) => posteMapa(c, X, Y), { pe: [2, 1], caixa: [32, ALTURA_POSTE + 8, 16, ALTURA_POSTE + 5] });
     }
   }
 
@@ -1810,17 +2197,17 @@ function camadasDoProgresso() {
       }
     }, { animado: true, quadros: 8, z: -8, mostrar: 'barreira:fase3' });
   }
-  // Máquina: fumaça da chaminé, por cima de tudo
-  {
-    const cx = PREDIO.x1 - 17, cy = PREDIO.teto - 34;
-    sobreposicao('fumaca_chamine', cx - 20, cy - 60, cx + 40, cy + 12, (c, t, ox, oy) => {
+  // OGIREP: fumaça das chaminés, por cima de tudo
+  PREDIO.chamines.forEach(([cx, w, topo], n) => {
+    const cy = topo - 2, e = w / 14;
+    sobreposicao('fumaca_chamine', cx - 24, cy - 76, cx + 56, cy + 14, (c, t, ox, oy) => {
       const v = voltaM(t);
       for (let i = 0; i < 4; i++) {
-        const u = (v + i / 4) % 1;
-        noMapa(c, cx + u * 20 - ox, cy - u * 38 - oy, (l, x, y) => fumacaPx(l, x, y, 4 + u * 7, { claro: '#B8B4B0', medio: '#9A9690', contorno: '#6E6A66' }));
+        const u = (v + i / 4 + n * 0.37) % 1;
+        noMapa(c, cx + u * 26 - ox, cy - u * 50 - oy, (l, x, y) => fumacaPx(l, x, y, (4 + u * 9) * e, { claro: '#B8B4B0', medio: '#9A9690', contorno: '#6E6A66' }));
       }
     }, { animado: true, z: 9 });
-  }
+  });
 }
 
 /* um quadro do fundo: a água correndo, a linha das duas águas ondulando e a luz da antena */
@@ -1849,8 +2236,22 @@ function mapaQuadro(t) {
     const beira = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !ehAgua(x + dx, y + dy));
     if (beira && Math.sin(v * TAU * 2 + x * 0.21 + y * 0.13) > 0.1) cam.set(x, y, cor ? PAL_CHAO.solimoesEspuma : PAL_CHAO.negroEspuma);
   }
-  // Máquina: luz da antena piscando
-  if (Math.floor(t * 2) % 2) for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) cam.set(PREDIO.x0 + 20 + k, PREDIO.teto - 41 + j, '#FF2A1A');
+  // OGIREP: a luz da antena piscando, o olho da IA pulsando, as ventoinhas girando e as luzinhas
+  const A = PREDIO_ANIM;
+  if (Math.floor(t * 2) % 2) ogRet(cam, A.antena.x - 1, A.antena.y - 1, A.antena.x, A.antena.y, '#FF2A1A');
+  const O = PREDIO.olho, pulso = 0.5 + 0.5 * Math.sin(v * TAU * 2);
+  cam.disco(O.x, O.y, 4.5 + pulso * 2.5, OG.vermelhoL);
+  cam.disco(O.x, O.y, 2.2, '#FFE6D8');
+  ogRet(cam, O.x - 6, O.y - 6, O.x - 5, O.y - 5, '#FFFFFF');
+  for (const f of A.ventoinhas) {
+    const g = v * TAU * 4 / 3 + f.fase * TAU;   // 480° por volta do laço: as 3 pás voltam ao lugar
+    for (let b = 0; b < 3; b++) {
+      const a = g + b * TAU / 3;
+      cam.traco([pt(f.x, f.y), pt(f.x + Math.cos(a) * 4.2, f.y + Math.sin(a) * 2.6)], 1.2, OG.metalL);
+    }
+    cam.set(f.x, f.y, OG.brancoS);
+  }
+  for (const l of A.leds) if ((v * 4 + l.fase) % 1 > 0.7) cam.set(l.x, l.y, OG.metalD);
   return { cam };
 }
 
