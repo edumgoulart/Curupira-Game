@@ -795,6 +795,25 @@ def cuca_nota_aguda_c():
     return _nota_caixinha(nota("E6"))
 
 
+# Canção de ninar: "Nana neném, que a Cuca vem pegar" (sol mi fá sol | sol sol lá sol fá mi ré).
+# Uma nota por som, com o nome da nota (cuca_nota_d5 ... cuca_nota_a5). O ataque da Cuca escolhe
+# o som pela nota da melodia (melodia_ninar no cuca_data.gd).
+NOTAS_NINAR = ["D5", "E5", "F5", "G5", "A5"]
+
+
+def _nota_ninar_a(n):  # a mesma caixinha velha das notas antigas, desafinada igual em todas
+    return _nota_caixinha(nota(n), -0.012)
+
+
+def _nota_ninar_b(n):  # caixinha afinada
+    return _nota_caixinha(nota(n))
+
+
+def _nota_ninar_c(n):  # caixinha com um grave por baixo, uma oitava abaixo
+    f = nota(n) / 2
+    return misturar(_nota_caixinha(nota(n)), ganho(_env(tom("seno", f, f, 0.6), soltar=0.3), 0.3))
+
+
 # ============================================================================== BOTO
 
 def boto_aviso_jato_a():
@@ -1237,6 +1256,14 @@ LOTES = {
             ("cuca_troncos", "Os troncos rasgando a terra", [cuca_troncos_a, cuca_troncos_b, cuca_troncos_c]),
             ("tronco_acerto", "Tiro batendo no tronco", [tronco_acerto_a, tronco_acerto_b, tronco_acerto_c]),
             ("tronco_quebra", "Tronco quebrando", [tronco_quebra_a, tronco_quebra_b, tronco_quebra_c]),
+        ],
+    },
+    "8": {
+        "titulo": "Cuca: notas da canção de ninar",
+        "sons": [
+            ("cuca_nota_" + n.lower(), f"Nota {n} da canção de ninar",
+             [lambda n=n: _nota_ninar_a(n), lambda n=n: _nota_ninar_b(n), lambda n=n: _nota_ninar_c(n)])
+            for n in NOTAS_NINAR
         ],
     },
 }

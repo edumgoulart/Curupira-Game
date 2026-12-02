@@ -5,7 +5,7 @@ extends SceneTree
 ##   - a barra sem entalhe; ao zerar a primeira vida, a falsa derrota (para o ataque, limpa a
 ##     tela, os tiros batem sem tirar vida, toca a "transicao", fica estragada, o alarme entra,
 ##     ela desliga, o olho acende, a barra nova enche e ela fala) e a segunda barra cheia;
-##   - na segunda vida: anda no trilho, as placas saem das duas paredes em 3 ondas e os drones
+##   - na segunda vida: anda no trilho, o piso salta em 3 ondas (uma parede por vez) e os drones
 ##     saem e explodem;
 ##   - a carta de derrota conta só a primeira vida antes e as duas depois, com o retrato e as
 ##     frases da Máquina quebrada na segunda;
@@ -29,6 +29,7 @@ var _vistos: Dictionary = {}
 var _lado_inicial: float = 0.0
 var _trocas_de_lado: int = 0
 var _placas_vistas: Dictionary = {}
+var _placas_fechadas: bool = false  # o primeiro ataque de pistões já acabou
 var _max_drones: int = 0
 var _drones_explodiram: bool = false
 
@@ -140,7 +141,7 @@ func _physics_process(_delta: float) -> bool:
 				_marca = _quadro
 				_etapa = 2
 		2:
-			# Segunda vida: espera ver drones, placas dos dois lados e ela trocando de lado.
+			# Segunda vida: espera ver drones, as 3 ondas do piso e ela trocando de lado.
 			if _chefe.ataque_atual != &"" and not _vistos.has(_chefe.ataque_atual):
 				_vistos[_chefe.ataque_atual] = true
 				print("  fase 2: ", _chefe.ataque_atual, " (x = ", _chefe.global_position.x, ")")
@@ -149,7 +150,9 @@ func _physics_process(_delta: float) -> bool:
 				_lado_inicial = signf(_chefe.global_position.x)
 				print("  trocou de lado: x = ", _chefe.global_position.x, ", olhando para a direita: ", _chefe.olhando_para_direita())
 			# Placas de um ataque de pistões só (para no fim do primeiro).
-			if _vistos.has(&"pistoes") and (_chefe.ataque_atual == &"pistoes" or _placas_vistas.is_empty()):
+			if not _placas_vistas.is_empty() and _chefe.ataque_atual != &"pistoes":
+				_placas_fechadas = true
+			if _chefe.ataque_atual == &"pistoes" and not _placas_fechadas:
 				for no in get_nodes_in_group("ataques_chefe"):
 					if no.get_script() and no.get_script().resource_path.ends_with("placa_maquina.gd"):
 						_placas_vistas[no.get_instance_id()] = true
@@ -160,8 +163,8 @@ func _physics_process(_delta: float) -> bool:
 			if _vistos.has(&"drones") and _vistos.has(&"pistoes") and _drones_explodiram and _trocas_de_lado >= 2 and _chefe.ataque_atual == &"":
 				_ok(_max_drones == 3, "três drones: %d" % _max_drones)
 				_ok(_drones_explodiram, "os drones explodiram")
-				# 30 placas de parede a parede, 2 sentidos, 3 ondas = 180 (na primeira vida, 60).
-				_ok(_placas_vistas.size() >= 170, "placas das duas paredes em 3 ondas: %d" % _placas_vistas.size())
+				# 30 placas de parede a parede, uma parede por onda, 3 ondas = 90 (na primeira vida, 60).
+				_ok(_placas_vistas.size() >= 85 and _placas_vistas.size() <= 95, "placas em 3 ondas, uma parede por vez: %d" % _placas_vistas.size())
 				_ok(_trocas_de_lado >= 2, "andou no trilho: %d vezes" % _trocas_de_lado)
 				_chefe.vida.perder(600)
 				_ok(is_equal_approx(_chefe.progresso_derrota(), 0.7), "carta, 2ª vida: %.2f" % _chefe.progresso_derrota())

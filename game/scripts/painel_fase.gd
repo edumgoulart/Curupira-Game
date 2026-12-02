@@ -29,6 +29,8 @@ var _basicos: Array[AtaqueData] = []
 var _especiais: Array[EspecialData] = []
 var _i_basico: int = 0
 var _i_especial: int = 0
+## O analógico troca um por empurrão (o direcional e o teclado vão por _setas).
+var _analogico := AnalogicoMenu.new()
 
 @onready var titulo: Label = %Titulo
 @onready var situacao: Label = %Situacao
@@ -48,7 +50,8 @@ var _i_especial: int = 0
 
 func _ready() -> void:
 	visible = false
-	# A (ou clique) troca para o próximo; ◀ / ▶ no direcional troca para os lados.
+	# A (ou clique) troca para o próximo; ◀ / ▶ no direcional ou no teclado troca para os lados.
+	# O analógico vai pelo _input.
 	basico.pressed.connect(_trocar_basico.bind(1))
 	especial.pressed.connect(_trocar_especial.bind(1))
 	basico.gui_input.connect(_setas.bind(_trocar_basico))
@@ -72,6 +75,7 @@ func abrir(id_area: String, chefe: ChefeData) -> void:
 	# As fotos começam do zero a cada vez que o painel abre (sem tiro parado no ar da última vez).
 	vitrine_basico.reiniciar()
 	vitrine_especial.reiniciar()
+	_analogico.reiniciar()
 	get_tree().paused = true
 	visible = true
 	# Foco no "Lutar!": dá para entrar direto na luta apertando A de novo.
@@ -82,6 +86,27 @@ func fechar() -> void:
 	visible = false
 	get_tree().paused = false
 	fechou.emit()
+
+
+## O analógico esquerdo, de lado, troca o ataque e a dificuldade um por empurrão (AnalogicoMenu).
+## Fica no _input, antes dos botões, para acompanhar o analógico mesmo com o foco em outro botão.
+func _input(event: InputEvent) -> void:
+	if not visible or not AnalogicoMenu.e_horizontal(event):
+		return
+	var passo: int = _analogico.passo(event)
+	var foco: Control = get_viewport().gui_get_focus_owner()
+	var trocar: Callable
+	if foco == basico:
+		trocar = _trocar_basico
+	elif foco == especial:
+		trocar = _trocar_especial
+	elif foco == dificuldade:
+		trocar = _trocar_dificuldade
+	else:
+		return  # "Lutar!" e "Voltar ao mapa": o próprio Godot leva o foco de um para o outro
+	if passo != 0:
+		trocar.call(passo)
+	get_viewport().set_input_as_handled()  # e o foco não pula para o lado
 
 
 func _unhandled_input(event: InputEvent) -> void:

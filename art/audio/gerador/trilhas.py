@@ -191,15 +191,14 @@ def luta_cuca():
         m.tocar(t, 3, pad, _baixo_grave(b), 0.9, "pad")
         for v in vozes:
             m.tocar(t, 3, pad, v, 0.45, "pad")
-        m.tocar(t, 2.5, baixo, _baixo_grave(b), 0.45, "baixo")
+        # O baixo dedilhado (soava como piano no fundo) saiu a pedido do Eduardo.
         for k in range(3):
             m.tocar(t + k, 0, aro, None, 0.18 if k else 0.26, "relogio")
     oitava_acima = [[(None if n is None else _oitava(n, 1), d) for n, d in f] for f in MELODIA_CUCA]
     melodia(m, 0, oitava_acima, caixinha_torta, "caixinha", 0.55)
     melodia(m, 16, oitava_acima, caixinha_torta, "caixinha", 0.5)
     melodia(m, 16, MELODIA_CUCA, flauta, "flauta", 0.16, transpor_oitava=-1)
-    return m.renderizar({"pad": 1.0, "baixo": 1.0, "relogio": 0.8, "caixinha": 1.0, "flauta": 1.0},
-                        reverb=0.4)
+    return m.renderizar({"pad": 1.0, "relogio": 0.8, "caixinha": 1.0, "flauta": 1.0}, reverb=0.4)
 
 
 # ---------------------------------------------------------------------- Boto

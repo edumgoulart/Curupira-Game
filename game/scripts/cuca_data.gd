@@ -90,8 +90,11 @@ extends ChefeData
 ## abaixa-se). Antes eram duas fileiras com uma brecha menor que o Curupira em pé.
 ## Aviso antes da primeira nota (s). v1.0: 0,9.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_ninar: float = 0.9
-## Quantas notas por canção. v1.0: 6.
-@export var quantidade_notas: int = 6
+## A melodia, uma nota por sílaba de "Na-na ne-ném, que a Cu-ca vem pe-gar" (pedido do
+## Eduardo): sol mi fá sol | sol sol lá sol fá mi ré, 11 notas. Antes eram 6 notas sorteadas.
+## Cada nota toca o som com o nome dela (cuca_nota_g5 ...); nota nova precisa do som no
+## gerador de áudio (lote 8 do efeitos.py).
+@export var melodia_ninar: PackedStringArray = ["G5", "E5", "F5", "G5", "G5", "G5", "A5", "G5", "F5", "E5", "D5"]
 ## Tempo entre uma nota e a próxima (s). v1.0: 0,7 (dá para pular uma e abaixar para a
 ## seguinte: o pulo dura ~0,79 s).
 @export_range(0.1, 2.0, 0.05, "suffix:s") var intervalo_notas: float = 0.7
@@ -102,8 +105,9 @@ extends ChefeData
 ## Aguda: 128 (de 114 a 142 px; passa por cima do Curupira agachado, que tem 86). v1.0.
 @export var altura_nota_grave: float = 36.0
 @export var altura_nota_aguda: float = 128.0
-## Chance de cada nota ser aguda (o resto é grave). v1.0: 0,5.
-@export_range(0.0, 1.0, 0.05) var chance_nota_aguda: float = 0.5
+## Desta nota para cima, a nota vem aguda (abaixa-se); abaixo dela, grave (pula-se). Com "G5",
+## sol e lá são agudas e ré, mi e fá graves: 6 agudas e 5 graves na canção.
+@export var nota_aguda_desde: String = "G5"
 ## Golpes por nota. v1.0: 1.
 @export var golpes_nota: int = 1
 @export var cena_nota: PackedScene

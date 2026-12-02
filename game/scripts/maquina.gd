@@ -7,9 +7,10 @@ extends Chefe
 ##   laser      — a lente abre e uma linha fina segue o Curupira; trava e dispara;
 ##   bombas     — recolhe para o alto, os alçapões do teto abrem e caem N bombas
 ##                (uma no Curupira, as outras ao lado). Depois fica parada (janela);
-##   pistoes    — a lente olha o chão (aviso) e as placas do piso saltam em ondas da parede da
-##                direita até a da esquerda, sempre a arena inteira (pedido do Arthur: antes a onda
-##                saía de baixo dela para o lado do Curupira e ficava curta com ele à direita);
+##   pistoes    — a lente olha o chão (aviso) e as placas do piso saltam em ondas de uma parede
+##                até a outra, sempre a arena inteira (pedido do Arthur: antes a onda saía de baixo
+##                dela para o lado do Curupira e ficava curta com ele à direita). Cada onda sai de
+##                uma parede sorteada, uma onda por vez (pedido do Eduardo);
 ##                cada placa pisca antes de saltar;
 ##   varredura  — desce até a altura do Curupira: laser reto na altura da cabeça (abaixar),
 ##                depois mira o chão e o ponto de impacto corre até a parede (pular). A linha fina
@@ -18,7 +19,7 @@ extends Chefe
 ##                alçapão entre ela e o meio da arena; cada um pisca, sai na direção do Curupira e
 ##                segue ele de leve; explode no chão, na parede ou no Curupira (DroneMaquina).
 ## Na segunda vida ela também anda no trilho (entre um ataque e outro, às vezes atravessa para o
-## outro lado e para no espelho de onde estava) e as placas saltam das duas paredes ao mesmo tempo.
+## outro lado e para no espelho de onde estava) e o piso salta em mais ondas.
 ## Encadeado (primeiro de um combo): bombas, pistões e drones não esperam as bombas/placas terminarem
 ## nem a parada do fim.
 ## A hurtbox e o contato ficam no "Nucleo", que acompanha a lente do desenho (ponto "lente")
@@ -386,29 +387,27 @@ func _pistoes(encadeado: bool) -> void:
 	avisar(false)
 	tocar(&"pistoes")
 	# Sempre de uma parede até a outra, cobrindo o chão todo, esteja o Curupira onde estiver: não
-	# há canto seguro, só pular cada placa quando ela passa. Na primeira vida, da direita para a
-	# esquerda; na segunda, das duas paredes ao mesmo tempo (as ondas se cruzam no meio) e com
-	# mais ondas.
-	var sentidos: Array[float] = [-1.0]
-	if segunda_vida:
-		sentidos = [-1.0, 1.0]
+	# há canto seguro, só pular cada placa quando ela passa. Cada onda sai de uma parede sorteada
+	# (uma onda por vez, nunca as duas paredes juntas; pedido do Eduardo). Na segunda vida, mais
+	# ondas.
 	var ondas: int = _d.ondas_pistoes_segunda_vida if segunda_vida else _d.ondas_pistoes
 	var velocidade: float = _d.velocidade_onda_pistoes
 	var duracao_total: float = 0.0
 	for onda in ondas:
-		for lado in sentidos:
-			# Placas lado a lado, da parede de onde a onda sai até a do outro lado.
-			var inicio: float = -lado * (ARENA_MEIA_LARGURA - _d.largura_placa / 2.0)
-			var fim: float = lado * ARENA_MEIA_LARGURA
-			var x: float = inicio
-			while (fim - x) * lado > 0.0:
-				var placa: PlacaMaquina = _d.cena_placa.instantiate()
-				var atraso: float = absf(x - inicio) / velocidade
-				placa.configurar(atraso, _d.aviso_placa, _d.golpes_placa)
-				placa.global_position = Vector2(x, _chao())
-				lancar_na_cena(placa)
-				duracao_total = maxf(duracao_total, atraso)
-				x += lado * _d.largura_placa
+		# lado: para onde a onda corre (-1 = sai da parede da direita e vai para a esquerda).
+		var lado: float = -1.0 if _sorteio.randf() < 0.5 else 1.0
+		# Placas lado a lado, da parede de onde a onda sai até a do outro lado.
+		var inicio: float = -lado * (ARENA_MEIA_LARGURA - _d.largura_placa / 2.0)
+		var fim: float = lado * ARENA_MEIA_LARGURA
+		var x: float = inicio
+		while (fim - x) * lado > 0.0:
+			var placa: PlacaMaquina = _d.cena_placa.instantiate()
+			var atraso: float = absf(x - inicio) / velocidade
+			placa.configurar(atraso, _d.aviso_placa, _d.golpes_placa)
+			placa.global_position = Vector2(x, _chao())
+			lancar_na_cena(placa)
+			duracao_total = maxf(duracao_total, atraso)
+			x += lado * _d.largura_placa
 		if not await esperar(_d.intervalo_ondas_pistoes):
 			return
 		velocidade *= _d.aceleracao_onda_pistoes

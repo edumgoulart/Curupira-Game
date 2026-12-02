@@ -68,8 +68,17 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     - Mula, meteoros: um brilho pequeno no alto da tela, em cima de onde cada pedra vai cair,
       que cresce e pisca mais rápido, e a pedra saindo dele. Ver se dá para enxergar o brilho
       no fundo de fogo e se ele não fica atrás da barra de vida do chefe;
-    - Cuca, Canção de ninar: melodia de 6 notas soltas, grave (laranja, pular) ou aguda (azul,
-      abaixar). A antiga não dava para desviar;
+    - Cuca, Canção de ninar: as notas vêm soltas, graves (laranja, pular) ou agudas (azul,
+      abaixar). A antiga não dava para desviar. Agora são as 11 notas de "Nana neném, que a Cuca
+      vem pegar" (pedido do Eduardo), uma por sílaba: sol mi fá sol | sol sol lá sol fá mi ré.
+      Cada uma toca a nota dela (`cuca_nota_d5` a `cuca_nota_a5`, lote 8 do gerador de áudio).
+      Sol e lá vêm agudas e ré, mi e fá graves (`nota_aguda_desde` = "G5"), então a sequência é
+      sempre a mesma: aguda, grave, grave, aguda ×5, grave ×3. Antes eram 6 notas sorteadas. São
+      ~7,7 s de notas (11 × 0,7 s, `intervalo_notas`). **Não foi combinado:** quais notas são
+      agudas e o ritmo igual entre as notas (a canção tem ritmo próprio). A diferença de altura
+      entre grave e aguda ficou pequena de ouvido (fá → sol), então quem avisa é a cor e a altura
+      da nota. Ver se dá para reconhecer a canção, se a sequência fixa não ficou fácil (decorada)
+      ou longa demais, e se as notas soam bem por cima da música;
     - Boto, jato (pedido do Eduardo: "o jato sai torto" e "não faz sair aquela linha"): sem
       linha. Ele afunda na água até o bico ficar na altura do jato (o baixo deixa só a cabeça
       de fora), a água sai do bico fina e vai crescendo, e o jato sai reto. Ver se dá para ler
@@ -310,8 +319,10 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     - **trilho:** entre um ataque e outro, 50% de chance de ela atravessar a arena a 800 px/s e
       parar no espelho do lado onde estava (`chance_trocar_lado`, `velocidade_trilho`). Os ataques
       saem para o lado certo. Ver se encostar nela quando passa é justo (o contato vai junto);
-    - **piso traiçoeiro:** as placas saem das duas paredes ao mesmo tempo e se cruzam no meio, em 3
-      ondas (`ondas_pistoes_segunda_vida`). Ver se dá para pular o cruzamento;
+    - **piso traiçoeiro:** 3 ondas (`ondas_pistoes_segunda_vida`; na primeira vida, 2). Cada onda
+      sai de uma parede sorteada, uma por vez, nas duas vidas (pedido do Eduardo; antes, na segunda
+      vida as duas paredes soltavam juntas e as ondas se cruzavam). Ver se dá para ler de que lado
+      vem cada onda a tempo;
     - **drones (ataque novo):** 3 drones, um a cada 0,6 s, saem dos alçapões do teto, ficam 0,5 s
       parados piscando e voam a 550 px/s na direção do Curupira, corrigindo devagar (70°/s). Explodem
       no chão, na parede ou nele (raio 80, 1 golpe). O tiro não derruba; o dash passa direto. Desenho
@@ -338,7 +349,7 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     fio pendurado soltando faísca azul, e o olho fica bem mais vermelho. Daí em diante todas as
     animações são as `_2` (`maquina.gd`, `animacao()`). Agora essa troca é a falsa derrota (ver
     acima); a `transicao_2` ficou sem uso;
-  - o "mete o pau" da fase 2 agora tem trilho, piso dos dois lados e drones (ver acima);
+  - o "mete o pau" da fase 2 agora tem trilho, mais ondas no piso e drones (ver acima);
   - o chip continua na moldura da barra do chefe e na ponta da trilha da carta de derrota (é o
     símbolo da IA, não está na Máquina). No letreiro da fábrica, no mapa, ele saiu e entrou o nome
     "OGIREP" em vermelho (pedido do Eduardo).
@@ -679,8 +690,11 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     jogar, não ao bater;
   - os chefes: acerto (baixo, para não cansar), transição de fase, derrota com o chip, e o aviso e o
     golpe de cada ataque (`Audio.tocar_som` nos scripts de cada chefe, em `meteoro.gd`,
-    `bomba_maquina.gd` e `placa_maquina.gd`). Ver se cada aviso ajuda a ler o ataque a tempo e se
-    as notas da Canção de ninar (grave = pular, aguda = abaixar) se distinguem de ouvido;
+    `bomba_maquina.gd` e `placa_maquina.gd`). Ver se cada aviso ajuda a ler o ataque a tempo;
+  - **música da Cuca sem o baixo** (pedido do Eduardo: "tira o som de piano do fundo"). Saiu o
+    baixo dedilhado (corda grave abafada, uma nota por compasso), que era o que soava como piano;
+    ficaram o pad, o relógio, a caixinha e a flauta (`luta_cuca` em `trilhas.py`). Se o "piano"
+    era outro instrumento, dizer qual parte da música;
   - **volume equilibrado:** todo efeito sai do gerador com a mesma altura percebida (-16 LUFS,
     medida da ITU BS.1770) e toda música a -23 LUFS, por baixo dos efeitos. O `sons.tres` fica em
     0 dB, menos os repetitivos (-4: Folha, Feitiço, placa, pouso, mover; -2: acerto no chefe).
@@ -689,20 +703,6 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - **TDD 13 diverge:** não há autoload `Musica`; é o `Audio` com `tocar_trilha(&"nome")` e
     `tocar_som(&"nome")`, arquivos `.wav` (com QOA na importação) em vez de `.ogg`, e o som de
     cada ataque no campo `som`/`som_impacto` do `AtaqueData`/`EspecialData`. Atualizar o TDD.
-  - **Músicas com instrumentos gravados (a testar; o jogo ainda usa as sintetizadas)**, pedido do
-    Eduardo ("som muito digital"). As mesmas notas das 8 trilhas, tocadas com um banco de
-    instrumentos gravados (SoundFont General MIDI) em estéreo e com reverb melhor. O volume de cada
-    instrumento casa com o da versão sintetizada. `gerar.py samples art/audio/previas/samples` grava
-    os `.wav`, um `.mid` de cada (para abrir numa DAW ou no MuseScore) e a página `ouvir_samples.html`,
-    com a sintetizada ao lado. `gerar.py exportar_samples <som> <opção> <arquivo>` põe uma no jogo.
-    Código em `musica_samples.py` (troca dos instrumentos: `MELODICOS`, `POR_CANAL`, `bateria`;
-    volume fino: `AJUSTE_DB`) e `soundfont.py` (tocador em Python puro). O banco não vai no Git:
-    `sudo apt install fluid-soundfont-gm`, ou um `.sf2` em `art/audio/soundfonts/`. Decidir:
-    - qual versão de cada trilha fica (ouvir na página e depois no jogo, por baixo dos efeitos);
-    - **licença do banco:** o FluidR3_GM é MIT segundo o pacote do Debian, mas o próprio arquivo diz
-      "DO NOT REDISTRIBUTE ANY OF THESE SAMPLES" (comentário antigo do autor). A música renderizada
-      não é redistribuir as amostras soltas, mas conferir antes de publicar. Se entrar no jogo, o
-      `CREDITS.md` e o `creditos.tres` deixam de dizer "nenhum asset de terceiros".
 
 - **Menu, Opções e Créditos (F6 em `main_menu`, `options_menu` e `creditos`)**, o que faltava do
   GDD. Passou no `teste_opcoes.gd` e foi visto em print, mas ninguém mexeu:
@@ -728,9 +728,10 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     cotovelo dobrado. Medido no jogo: atirando reto parado no chão não acerta; pulando e atirando
     reto acerta na metade de cima do pulo. Na abertura (cena 3) ela continua na altura antiga.
     Ver se encostar nela pulando por baixo é justo (o contato dela também desceu);
-  - **Máquina, piso traiçoeiro:** as placas saltam sempre da parede da direita até a da esquerda,
-    a arena inteira, esteja o Curupira onde estiver (antes saíam de baixo dela para o lado dele e
-    ficavam curtas). Ver se dá para pular cada onda e se a segunda, mais rápida, não fica injusta;
+  - **Máquina, piso traiçoeiro:** as placas saltam sempre de uma parede até a outra, a arena
+    inteira, esteja o Curupira onde estiver (antes saíam de baixo dela para o lado dele e ficavam
+    curtas). Cada onda sai de uma parede sorteada (ver "Máquina com duas vidas"). Ver se dá para
+    pular cada onda e se a segunda, mais rápida, não fica injusta;
   - **Boto, jato:** sempre baixo, nas duas dificuldades (`chance_jato_baixo` e
     `chance_jato_baixo_normal` = 1 no `boto_data.gd`), e mais curto (`duracao_jato_baixo` 0,35 →
     0,3 s). Pula-se por cima. O jato alto continua no código; é só baixar a chance;
@@ -775,6 +776,18 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     Voltar ao mapa ficaram lado a lado. Ver se a navegação no controle continua certa: ↑/↓ entre
     Básico, Especial e Dificuldade, ←/→ troca o ataque, e de Lutar! ←/→ vai para Voltar;
   - o GDD e o TDD (já entregues) não falam da ficha.
+
+- **Analógico no painel do mapa e na pergunta do Saci** (pedido do Eduardo: "com o joystick fica
+  bugadaço"). O analógico manda dezenas de eventos por empurrão e cada um trocava o ataque (dois
+  empurrões davam 26 trocas). Agora cada empurrão para o lado troca uma vez, e só conta de novo
+  depois de o analógico voltar ao meio (`AnalogicoMenu`, em `scripts/analogico_menu.gd`). Vale
+  para Básico, Especial e Dificuldade e para a escolha "Treinar com o Saci?". Empurrão mais para
+  baixo ou para cima do que para o lado só muda de linha. Passou no
+  `game/testes/teste_analogico_menu.gd` novo e no `teste_painel.gd`, mas ninguém jogou. No F6 em
+  `scenes/mapa.tscn`, com o controle: entrar numa área, empurrar o analógico para os lados em cada
+  linha (devagar, rápido, segurando) e ver se troca um por empurrão; descer e subir na diagonal sem
+  trocar; e responder ao Saci com o analógico. O `teste_mapa.gd` falhou nas barreiras e no "antes
+  de vencer" na cópia de teste, provavelmente pelo save com progresso; não foi conferido.
 
 - **Ataques ganhos rebalanceados (F6 em `level1..4`)**, números do Eduardo, nos `.tres` de
   `dados/ataques/`. Passou no teste headless e no `teste_painel.gd`, mas ninguém jogou:

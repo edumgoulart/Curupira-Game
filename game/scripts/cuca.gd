@@ -13,8 +13,9 @@ extends Chefe
 ##            do Curupira e levanta. Fica lá: não volta de costas para o lugar (isso prendia o
 ##            Curupira). Os ataques seguintes saem de onde ela está, espelhados. Quebra os troncos
 ##            por onde passa (pedido do Eduardo), para ela não ficar dentro de um;
-##   ninar  — canta uma melodia: as notas vêm uma de cada vez, graves (rente ao chão; pula-se) ou
-##            agudas (na altura do peito; abaixa-se), cada tipo de uma cor.
+##   ninar  — canta "Nana neném, que a Cuca vem pegar": uma nota por sílaba, uma de cada vez,
+##            e cada uma toca a nota dela. As mais altas vêm agudas (na altura do peito;
+##            abaixa-se) e as mais baixas graves (rente ao chão; pula-se), cada tipo de uma cor.
 ##            Antes eram duas fileiras com uma brecha menor que o Curupira: não dava para passar;
 ##   troncos — agacha e enfia as garras na terra (aviso); a terra racha brilhando verde dos dois
 ##            lados do Curupira e, quando ela arranca as garras para cima, sobem dois troncos com
@@ -189,16 +190,16 @@ func _ninar() -> void:
 		return
 	avisar(false)
 	tocar(&"ninar")
-	for i in _d.quantidade_notas:
-		var aguda: bool = _sorteio.randf() < _d.chance_nota_aguda
-		_soltar_nota(aguda, lado)
+	var limite: int = _altura_nota(_d.nota_aguda_desde)
+	for nota in _d.melodia_ninar:
+		_soltar_nota(nota, _altura_nota(nota) >= limite, lado)
 		if not await esperar(_d.intervalo_notas):
 			return
 	await tocar_e_esperar(&"fim_ninar")
 
 
 ## Grave: rente ao chão (pula-se). Aguda: na altura do peito (abaixa-se).
-func _soltar_nota(aguda: bool, lado: float) -> void:
+func _soltar_nota(nota_musical: String, aguda: bool, lado: float) -> void:
 	var nota: ProjetilChefe = _d.cena_nota.instantiate()
 	nota.dano = _d.golpes_nota
 	nota.modulate = COR_NOTA_AGUDA if aguda else COR_NOTA_GRAVE
@@ -206,8 +207,20 @@ func _soltar_nota(aguda: bool, lado: float) -> void:
 	nota.global_position = Vector2(ponto("boca").x, global_position.y - altura)
 	nota.lancar(Vector2(lado * _d.velocidade_notas, 0.0))
 	lancar_na_cena(nota)
-	# O som também avisa: grave = pular, aguda = abaixar.
-	Audio.tocar_som(&"cuca_nota_aguda" if aguda else &"cuca_nota_grave")
+	# Cada nota toca a dela; quem avisa pular ou abaixar é a altura e a cor da nota.
+	Audio.tocar_som(StringName("cuca_nota_" + nota_musical.strip_edges().to_lower()))
+
+
+## Altura de uma nota escrita como "G5" ou "C#4", em semitons, para comparar qual é mais aguda.
+static func _altura_nota(nota_musical: String) -> int:
+	var semitons: Dictionary = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+	var texto: String = nota_musical.strip_edges().to_upper()
+	var altura: int = semitons.get(texto.left(1), 0)
+	var resto: String = texto.substr(1)
+	if resto.begins_with("#"):
+		altura += 1
+		resto = resto.substr(1)
+	return altura + 12 * resto.to_int()
 
 
 func _troncos(encadeado: bool) -> void:

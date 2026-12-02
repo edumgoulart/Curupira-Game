@@ -30,6 +30,8 @@ var _conversa: ConversaData
 ## true enquanto as respostas da pergunta estão na tela.
 var _perguntando: bool = false
 var _opcao: int = 0
+## O analógico escolhe a resposta um por empurrão (o direcional e as teclas, um por toque).
+var _analogico := AnalogicoMenu.new()
 var _linha_opcoes: HBoxContainer
 
 @onready var quem: Label = %Quem
@@ -106,6 +108,7 @@ func _tem_pergunta() -> bool:
 func _perguntar() -> void:
 	_perguntando = true
 	_opcao = 0
+	_analogico.reiniciar()
 	quem.text = ""
 	texto.text = _conversa.pergunta
 	texto.visible_ratio = 1.0
@@ -125,6 +128,13 @@ func _perguntar() -> void:
 
 func _escolher(event: InputEvent) -> void:
 	var n: int = _conversa.opcoes.size()
+	if AnalogicoMenu.e_horizontal(event):
+		var lado: int = _analogico.passo(event)
+		if lado != 0:
+			_opcao = (_opcao + lado + n) % n
+			_pintar_opcoes()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_left") or event.is_action_pressed("move_left"):
 		_opcao = (_opcao - 1 + n) % n
 		_pintar_opcoes()

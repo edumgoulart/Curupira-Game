@@ -46,7 +46,7 @@ extends ChefeData
 @export var velocidade_trilho: float = 800.0
 
 @export_group("Piso traiçoeiro (segunda vida)")
-## Na segunda vida as placas saem das duas paredes ao mesmo tempo e se cruzam no meio.
+## Na segunda vida, mais ondas. Cada onda sai de uma parede sorteada, uma por vez.
 ## Combinado: 3 ondas (na primeira vida, "ondas_pistoes").
 @export var ondas_pistoes_segunda_vida: int = 3
 
