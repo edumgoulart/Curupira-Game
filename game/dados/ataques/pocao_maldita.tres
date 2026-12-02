@@ -6,11 +6,14 @@
 [resource]
 script = ExtResource("1_esp")
 nome = "Poção Maldita"
+descricao = "Frasco jogado em arco curto, sempre para a frente. Envenena o chefe; acertar de novo só renova o veneno."
 dano = 40
 velocidade_projetil = 1000.0
 carga_necessaria = 100
 veneno_por_segundo = 20
 duracao_veneno = 8.0
+alcance_arremesso = 480.0
+angulo_arremesso = 45.0
 cena_projetil = ExtResource("2_proj")
 animacao = "pocao"
 fase_que_libera = "fase2"

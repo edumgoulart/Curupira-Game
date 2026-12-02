@@ -6,8 +6,9 @@
 [resource]
 script = ExtResource("1_atq")
 nome = "Bolha d'Água"
-dano = 26
-tiros_por_segundo = 0.8
+descricao = "Bolha lenta e pesada. A mais forte, mas é preciso prever onde o chefe vai estar."
+dano = 30
+tiros_por_segundo = 1.0
 carga_por_acerto = 6
 velocidade_projetil = 600.0
 cena_projetil = ExtResource("2_proj")

@@ -1699,9 +1699,10 @@ function pilhaDeTorasMapa(cam, x, y, sem) {
   colarObjeto(cam, p, 0, 0);
 }
 // um tronco grande derrubado no meio da trilha da fábrica: casca, galhos quebrados com folha murcha e
-// o corte de motosserra na ponta
-function troncoNaTrilha(cam, x, y) {
-  const p = new Camada(MAPA_W, MAPA_H), L = 40;
+// o corte de motosserra na ponta. Devolve a camada (com contorno), do tamanho de cam. É objeto, e não
+// chão, porque some: quando o Curupira devolve o gorro, o Saci manda um redemoinho levar o tronco
+function troncoNaTrilhaPx(cam, x, y) {
+  const p = new Camada(cam.W, cam.H), L = TRONCO_TRILHA_L;
   for (let i = 0; i <= L; i++) {
     const yy = y - Math.round((i - L / 2) * 0.18);
     for (let j = -4; j <= 3; j++) p.set(x + i - L / 2, yy + j, j < -2 ? TRONCO_M.luz : j > 1 ? TRONCO_M.sombra : (i * 3 + j * 5) % 11 === 0 ? TRONCO_M.risco : TRONCO_M.base);
@@ -1720,9 +1721,100 @@ function troncoNaTrilha(cam, x, y) {
   p.set(ponta.x, ponta.y, '#A87848');
   // a ponta da esquerda lascada (onde quebrou)
   for (const [dx, dy] of [[-1, -3], [-2, -1], [-1, 1], [-2, 2]]) p.set(x - L / 2 + dx, y + Math.round(L / 2 * 0.18) + dy, TRONCO_M.luz);
-  p.contornar(CONTORNO_MAPA);
-  sombraChao(cam, x + 2, y + 4, L * 0.55, 4);
-  colarObjeto(cam, p, 0, 0);
+  return p.contornar(CONTORNO_MAPA);
+}
+// o que fica no chão onde o tronco estava (e continua lá depois que o redemoinho leva ele): lascas
+// de casca e a serragem do corte de motosserra, na ponta da direita
+function rastroDoTronco(cam, x, y) {
+  const L = TRONCO_TRILHA_L;
+  for (let k = 0; k < 14; k++) {
+    const i = hash(k * 5.1 + 900) * L, lado = hash(k * 2.3 + 900) < 0.5 ? -1 : 1;
+    const px = Math.round(x + i - L / 2), py = Math.round(y - (i - L / 2) * 0.18 + lado * (6 + hash(k + 901) * 3));
+    cam.set(px, py, k % 3 ? TRONCO_M.sombra : TRONCO_M.base);
+  }
+  const ponta = pt(x + L / 2, y - Math.round(L / 2 * 0.18));
+  for (let k = 0; k < 16; k++) {
+    const a = hash(k * 3.7 + 950) * TAU, r = 3 + hash(k * 1.9 + 950) * 6;
+    cam.set(Math.round(ponta.x + 2 + Math.cos(a) * r), Math.round(ponta.y + 2 + Math.sin(a) * r * 0.5), k % 2 ? '#D6A86E' : '#C49058');
+  }
+}
+// sombra no chão de um objeto: a cor do chão (MAPA_BASE) embaixo dele, escurecida. (mx, my) é o ponto
+// do mapa que fica em (X, Y) na camada do objeto
+function sombraDoObjeto(c, X, Y, mx, my, cx, cy, rx, ry) {
+  if (rx <= 0.5 || ry <= 0.5) return;
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
+    const d = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry);
+    if (d > 1 || (d > 0.8 && !pontilha(x, y, (1 - d) / 0.2))) continue;
+    const chao = MAPA_BASE.get(x - X + mx, y - Y + my);
+    if (chao) c.set(x, y, escurecer(chao));
+  }
+}
+// o tronco deitado na trilha, com a sombra (objeto 'tronco_trilha')
+function troncoNaTrilhaObjeto(c, X, Y) {
+  sombraDoObjeto(c, X, Y, TRONCO_TRILHA.x, TRONCO_TRILHA.y, X + 2, Y + 4, TRONCO_TRILHA_L * 0.55, 4);
+  c.colar(troncoNaTrilhaPx(c, X, Y));
+}
+// redemoinho de poeira e folhas do tamanho do mapa, largo para caber o tronco (o do Saci, no
+// saci_px.js, é estreito). forca 0..1 é a altura e a largura; parte 'tras' ou 'frente'
+function redemoinhoTroncoPx(cam, X, Y, t, forca, parte) {
+  if (forca <= 0) return;
+  const H = Math.round(62 * forca);
+  for (let k = 0; k < H; k++) {
+    const y = Y - k, r = (13 + k * 0.3) * mix(0.45, 1, forca), giro = t * 13 + k * 0.21;
+    const n = Math.max(8, Math.round(r * 1.5));
+    for (let i = 0; i < n; i++) {
+      const a = giro + i / n * TAU, frente = Math.sin(a) > 0;
+      if ((parte === 'frente') !== frente) continue;
+      if (hash(i * 7.3 + k * 1.7 + Math.floor(t * 12)) > 0.72 - k / H * 0.25) continue;
+      const x = X + Math.cos(a) * r, yy = y + Math.sin(a) * r * 0.24;
+      const cor = hash(i + k * 3.1) > 0.94 ? PSA.folha : frente ? (k % 5 === 0 ? PSA.poeiraL : PSA.poeira) : PSA.poeiraS;
+      cam.set(x, yy, cor);
+    }
+  }
+  // três faixas de poeira em espiral, subindo e girando (é o que se lê como redemoinho)
+  for (let f = 0; f < 3; f++) for (let k = 0; k < H; k++) {
+    const r = (13 + k * 0.3) * mix(0.45, 1, forca), a = t * 13 + f * TAU / 3 + k * 0.13;
+    if ((parte === 'frente') !== (Math.sin(a) > 0)) continue;
+    const x = X + Math.cos(a) * r, yy = Y - k + Math.sin(a) * r * 0.24;
+    cam.set(x, yy, parte === 'frente' ? PSA.poeiraL : PSA.poeiraS);
+    cam.set(x, yy + 1, parte === 'frente' ? PSA.poeira : PSA.poeiraS);
+  }
+  if (parte !== 'frente') return;
+  // folhas (verdes e as secas do tronco) voando em volta
+  for (let i = 0; i < 9; i++) {
+    const a = t * 8 + i * 0.7, k = (i * 13 + t * 46) % H, r = 15 + k * 0.3;
+    cam.carimbo(['fF', 'Ff'], Math.round(X + Math.cos(a) * r), Math.round(Y - k + Math.sin(a) * r * 0.24), i % 3 ? { f: PSA.folha, F: PSA.folhaS } : { f: '#A08A44', F: '#6A5A2A' });
+  }
+  // poeira levantando no chão
+  for (let i = -16; i <= 16; i++) if (hash(i * 3.3 + Math.floor(t * 10)) < 0.55 * forca) cam.set(X + i * (1 + forca), Y + 1 - (Math.abs(i) < 6 ? 1 : 0), PSA.poeiraS);
+}
+// o redemoinho do Saci levando o tronco (objeto 'tronco_some', toca uma vez quando o gorro é
+// devolvido; u de 0 a 1). O funil desce em volta do tronco, o tronco treme, sobe girando e some lá
+// dentro, e o funil sobe e se desfaz. Em u = 0 é igual ao tronco parado
+const QUADROS_TRONCO_SOME = 20, FPS_TRONCO_SOME = 12;
+function troncoSomeObjeto(c, X, Y, u, t) {
+  const forca = u < 0.3 ? suave(u / 0.3) : u < 0.72 ? 1 : 1 - suave((u - 0.72) / 0.28);
+  const sobeFunil = u > 0.72 ? Math.round((u - 0.72) / 0.28 * 34) : 0;
+  const sobe = Math.round(suave(clamp((u - 0.22) / 0.4, 0, 1)) * 38);
+  // a sombra encolhe enquanto ele sobe
+  const s = 1 - sobe / 38;
+  sombraDoObjeto(c, X, Y, TRONCO_TRILHA.x, TRONCO_TRILHA.y, X + 2, Y + 4, TRONCO_TRILHA_L * 0.55 * s, 4 * s);
+  redemoinhoTroncoPx(c, X, Y - sobeFunil, t, forca, 'tras');
+  if (u < 0.64) {
+    const l = troncoNaTrilhaPx(c, X, Y);
+    // treme antes de sair do chão; depois gira em volta do eixo de pé (encurta e vira do avesso) e
+    // fica menor, como se fosse para longe dentro do funil
+    const treme = u > 0.08 && u < 0.24 ? (Math.floor(u * 60) % 2 ? 1 : -1) : 0;
+    const giro = Math.max(0, u - 0.2) * 30, gx = Math.cos(giro), esc = 1 - 0.45 * clamp((u - 0.36) / 0.28, 0, 1);
+    const ex = Math.sign(gx || 1) * Math.max(Math.abs(gx), 0.14) * esc, ey = esc;
+    const cy = Y - 3;
+    for (let y = l.y0 - 50; y <= l.y1 + 4; y++) for (let x = l.x0 - 4; x <= l.x1 + 4; x++) {
+      const sx = Math.round(X + (x - X - treme) / ex), sy = Math.round(cy + (y - cy + sobe) / ey);
+      const cor = l.get(sx, sy);
+      if (cor) c.set(x, y, cor);
+    }
+  }
+  redemoinhoTroncoPx(c, X, Y - sobeFunil, t, forca, 'frente');
 }
 // poste de luz da calçada da OGIREP: alto (58 px), de aço claro com a faixa vermelha da empresa,
 // pé de concreto e um braço em T com uma luminária de cada lado
@@ -1817,8 +1909,11 @@ const ESPACO_ARV = 25, ESPACO_ARV_CUCA = 21, ESPACO_ARV_QUEIM = 19;
 // até onde, abaixo do mapa, ainda se plantam árvores (px): as mais de baixo só mostram a copa, que
 // é a última coisa que se vê na beira (como se a mata continuasse para baixo)
 const ALEM_DE_BAIXO = 78;
-// o tronco caído atravessado na trilha da Máquina, antes da ponte (dá para dar a volta por ele)
-const TRONCO_TRILHA = pt(855, 470);
+// o tronco caído atravessado na trilha da Máquina, antes da ponte (dá para dar a volta por ele). Some
+// quando o Curupira devolve o gorro ao Saci. O jogo bloqueia o pé do Curupira no polígono enquanto o
+// tronco está lá (a máscara andavel.png não conta com ele)
+const TRONCO_TRILHA = pt(855, 470), TRONCO_TRILHA_L = 40;
+const TRONCO_TRILHA_POLI = [[-22, -1], [22, -9], [22, 1], [-22, 9]].map(([dx, dy]) => [TRONCO_TRILHA.x + dx, TRONCO_TRILHA.y + dy]);
 
 function montarMapa() {
   if (MAPA_BASE) return;
@@ -1905,7 +2000,13 @@ function montarMapa() {
       pilhaDeTorasMapa(cam, x, y, k);
     });
   }
-  troncoNaTrilha(cam, TRONCO_TRILHA.x, TRONCO_TRILHA.y);
+  // o tronco em si é objeto (some com o gorro devolvido); no chão ficam só as lascas e a serragem
+  rastroDoTronco(cam, TRONCO_TRILHA.x, TRONCO_TRILHA.y);
+  objeto('tronco_trilha', TRONCO_TRILHA.x, TRONCO_TRILHA.y, (c, X, Y) => troncoNaTrilhaObjeto(c, X, Y), { mostrar: 'tronco_na_trilha', pe: [0, 0], caixa: [64, 40, 32, 26] });
+  objeto('tronco_some', TRONCO_TRILHA.x, TRONCO_TRILHA.y, (c, X, Y, t) => {
+    const k = Math.round(t * QUADROS_TRONCO_SOME / LACO_MAPA);
+    troncoSomeObjeto(c, X, Y, k / (QUADROS_TRONCO_SOME - 1), k / FPS_TRONCO_SOME);
+  }, { animado: true, quadros: QUADROS_TRONCO_SOME, mostrar: 'redemoinho_tronco', pe: [0, 0], caixa: [100, 124, 50, 108] });
   // a calçada da fábrica tem postes de luz, um de cada lado, alternando
   {
     const L = COMPR_TRILHA.maquina[COMPR_TRILHA.maquina.length - 1];

@@ -104,6 +104,15 @@
   "nota": "a terra rachando durante o aviso (o código ajusta o fps ao aviso)",
   "quadros": 12
  },
+ "tronco_brilho": {
+  "nome": "tronco_brilho",
+  "fps": 12,
+  "loop": false,
+  "tamanho": [28, 54],
+  "centro": [14, 52],
+  "nota": "aviso: luz verde subindo do chão onde o tronco vai nascer (o código ajusta o fps ao aviso; mistura aditiva)",
+  "quadros": 12
+ },
  "tronco_terra": {
   "nome": "tronco_terra",
   "fps": 20,

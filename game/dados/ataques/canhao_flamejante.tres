@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_esp")
 nome = "Canhão Flamejante"
+descricao = "Feixe de fogo contínuo que atravessa a arena. O Curupira fica parado enquanto dispara."
 dano = 200
 velocidade_projetil = 0.0
 duracao_disparo = 1.5

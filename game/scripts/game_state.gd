@@ -27,8 +27,8 @@ var especial_equipado: String = ""
 ## de novo ele começa no pé da samaúma.
 var entrada_mapa: String = ""
 ## Segredo do mapa: o gorro do Saci, perdido na mata. achou = o Curupira pegou do chão;
-## devolveu = entregou ao Saci, que daí aparece com o gorro (no mapa e no treino).
-## O que mais o gorro faz ainda não foi decidido (PENDENCIAS.md).
+## devolveu = entregou ao Saci, que daí aparece com o gorro (no mapa e no treino) e tira o
+## tronco caído na trilha da fábrica.
 var achou_gorro: bool = false
 var devolveu_gorro: bool = false
 

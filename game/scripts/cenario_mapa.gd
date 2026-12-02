@@ -19,6 +19,10 @@ extends Node2D
 ## um, aceso enquanto falta libertar. Com o portão aberto (os três libertados, ou o modo de
 ## teste), nenhuma barreira aparece nem bloqueia.
 ##
+## O tronco caído na trilha da fábrica ("tronco_trilha" no dados.json) fecha o caminho até o
+## Curupira devolver o gorro ao Saci; aí o redemoinho do Saci leva ele embora (tirar_tronco). Dá
+## para contornar pelas pontas, então o gorro (que é segredo) não é obrigatório.
+##
 ## Por que assim:
 ##   - Profundidade: este node tem y-sort, e cada objeto tem a origem na base do tronco. O
 ##     Curupira (filho deste node, origem nos pés) passa atrás da árvore quando está acima da
@@ -79,6 +83,13 @@ var _barreiras: Dictionary = {}
 ## Objetos que mudam no meio do mapa, sem sair dele (o gorro do Saci): [Sprite2D, regra].
 ## Os outros só mudam depois de uma luta, quando o mapa é montado de novo.
 var _do_gorro: Array = []
+## O tronco caído na trilha ainda está lá (bloqueia o polígono "tronco_trilha" do dados.json).
+var tronco_na_trilha: bool = false
+var _poligono_tronco: PackedVector2Array = PackedVector2Array()
+var _tronco_parado: Sprite2D
+## O redemoinho levando o tronco: toca uma vez, fora do relógio do mapa (não fica em _animados).
+var _tronco_some: Sprite2D
+var _quadros_tronco_some: Array[Texture2D] = []
 
 
 func _ready() -> void:
@@ -98,6 +109,10 @@ func _ready() -> void:
 	for fase: String in barreiras:
 		var rb: Array = barreiras[fase].retangulo
 		_barreiras[fase] = Rect2(rb[0], rb[1], rb[2] - rb[0], rb[3] - rb[1])
+	if dados.has("tronco_trilha"):
+		tronco_na_trilha = not GameState.devolveu_gorro
+		for v: Array in dados.tronco_trilha.poligono:
+			_poligono_tronco.append(Vector2(v[0], v[1]))
 
 	for i in int(dados.get("quadros", 16)):
 		_quadros_fundo.append(ArteFresca.textura("%s/fundo_%d.png" % [PASTA, i + 1]))
@@ -130,10 +145,13 @@ func ponto_de_partida(entrada: String) -> Vector2:
 
 
 ## Se dá para pisar nesse ponto (posição na tela). Fora do mapa, na água, na mata fechada e
-## nos troncos, não. O portão trancado e as barreiras ainda de pé (a ponte alagada) também não.
+## nos troncos, não. O portão trancado, as barreiras ainda de pé (a ponte alagada) e o tronco
+## caído na trilha (até o gorro voltar para o Saci) também não.
 func pode_andar(p: Vector2) -> bool:
 	var a: Vector2 = p / ESCALA
 	if _portao_trancado and _retangulo_portao.has_point(a):
+		return false
+	if tronco_na_trilha and Geometry2D.is_point_in_polygon(a, _poligono_tronco):
 		return false
 	for fase: String in _barreiras:
 		if barreira_ativa(fase) and (_barreiras[fase] as Rect2).has_point(a):
@@ -179,6 +197,31 @@ func perto_do_gorro(p: Vector2) -> bool:
 func atualizar_gorro() -> void:
 	for item: Array in _do_gorro:
 		(item[0] as Sprite2D).visible = _deve_aparecer(item[1])
+
+
+## Onde está o tronco caído na trilha (na tela), para a câmera mostrar o redemoinho.
+func centro_tronco() -> Vector2:
+	return _tela(dados.tronco_trilha.centro) if dados.has("tronco_trilha") else Vector2.ZERO
+
+
+## O redemoinho do Saci leva embora o tronco caído na trilha da fábrica (depois que o gorro volta
+## para ele). O tronco para de bloquear na hora; o redemoinho toca uma vez e some. Dá para esperar
+## o fim com await.
+func tirar_tronco() -> void:
+	if not tronco_na_trilha:
+		return
+	tronco_na_trilha = false
+	if _tronco_parado:
+		_tronco_parado.visible = false
+	if _tronco_some == null:
+		return
+	_tronco_some.visible = true
+	Audio.tocar_som(&"dash")
+	var espera: float = 1.0 / float(dados.tronco_trilha.get("fps", 12))
+	for quadro: Texture2D in _quadros_tronco_some:
+		_tronco_some.texture = quadro
+		await get_tree().create_timer(espera).timeout
+	_tronco_some.visible = false
 
 
 func _perto(p: Vector2, lugar: Dictionary) -> bool:
@@ -258,7 +301,9 @@ func _criar_objetos() -> void:
 		var regra: String = o.get("mostrar", "")
 		# os do gorro nascem sempre (escondidos se for o caso): mudam sem sair do mapa
 		var do_gorro: bool = regra.contains("gorro")
-		if not do_gorro and not _deve_aparecer(regra):
+		# o tronco da trilha e o redemoinho que leva ele também (some quando o gorro volta)
+		var do_tronco: bool = regra == "tronco_na_trilha" or regra == "redemoinho_tronco"
+		if not do_gorro and not do_tronco and not _deve_aparecer(regra):
 			continue
 		var quadros: Array[Texture2D] = []
 		for q: Array in o.quadros:
@@ -280,7 +325,14 @@ func _criar_objetos() -> void:
 		if do_gorro:
 			s.visible = _deve_aparecer(regra)
 			_do_gorro.append([s, regra])
-		if quadros.size() > 1:
+		if regra == "tronco_na_trilha":
+			s.visible = tronco_na_trilha
+			_tronco_parado = s
+		elif regra == "redemoinho_tronco":
+			s.visible = false
+			_tronco_some = s
+			_quadros_tronco_some = quadros
+		elif quadros.size() > 1:
 			_animados.append([s, quadros])
 		if o.get("transparente", false):
 			var canto: Vector2 = s.position + s.offset * ESCALA
@@ -294,7 +346,9 @@ func _criar_objetos() -> void:
 ## "barreira:fase1": a barreira da Mula no caminho da Máquina (e o símbolo aceso na placa);
 ## "livre:fase1": o símbolo apagado, com o portão ainda trancado pelos outros;
 ## "gorro_no_chao": o gorro do Saci, até o Curupira pegar; "saci_sem_gorro" / "saci_com_gorro":
-## o Saci antes e depois de receber o gorro de volta.
+## o Saci antes e depois de receber o gorro de volta; "tronco_na_trilha": o tronco caído na trilha
+## da fábrica, até o gorro voltar; "redemoinho_tronco": o redemoinho que leva o tronco (só aparece
+## pelo tirar_tronco).
 func _deve_aparecer(regra: String) -> bool:
 	if regra == "":
 		return true
@@ -308,6 +362,10 @@ func _deve_aparecer(regra: String) -> bool:
 		return not GameState.devolveu_gorro
 	if regra == "saci_com_gorro":
 		return GameState.devolveu_gorro
+	if regra == "tronco_na_trilha":
+		return tronco_na_trilha
+	if regra == "redemoinho_tronco":
+		return false
 	if regra.begins_with("barreira:"):
 		return barreira_ativa(regra.trim_prefix("barreira:"))
 	if regra.begins_with("livre:"):

@@ -6,9 +6,10 @@
 [resource]
 script = ExtResource("1_atq")
 nome = "Bola de Fogo"
-dano = 12
+descricao = "Bola de fogo de velocidade média que explode ao bater. Atira devagar, mas cada bola pesa."
+dano = 20
 tiros_por_segundo = 1.5
-carga_por_acerto = 3
+carga_por_acerto = 4
 velocidade_projetil = 1000.0
 cena_projetil = ExtResource("2_proj")
 fase_que_libera = "fase1"

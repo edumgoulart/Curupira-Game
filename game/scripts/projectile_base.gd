@@ -1,7 +1,8 @@
 class_name Projetil
 extends Area2D
 ## Projétil do Curupira (hitbox): usado pelo básico e pelo especial.
-## Vai em linha reta, ou persegue o chefe se "curva" > 0 (Feitiço Perseguidor).
+## Vai em linha reta, persegue o chefe se "curva" > 0 (Feitiço Perseguidor) ou sobe e cai em
+## arco se "gravidade" > 0 (Poção Maldita).
 ## Pode envenenar o chefe ao acertar (Poção Maldita). Quem dispara chama configurar()
 ## e preenche curva / veneno antes de pôr na cena.
 ##
@@ -31,6 +32,8 @@ var angulo_mira: float = 0.0
 var curva: float = 0.0
 ## Tempo máximo no ar (s). 0 = até sair da tela.
 var duracao_maxima: float = 0.0
+## Puxa para baixo (px/s²): o arremesso em arco da Poção Maldita sobe e cai. 0 = reto.
+var gravidade: float = 0.0
 ## Veneno aplicado na hurtbox atingida (dano por segundo e duração). 0 = sem veneno.
 var veneno_por_segundo: int = 0
 var duracao_veneno: float = 0.0
@@ -80,6 +83,12 @@ func _physics_process(delta: float) -> void:
 		return
 	if curva > 0.0:
 		_perseguir(delta)
+	if gravidade > 0.0:
+		# Conta exata do movimento com aceleração (e não só somar a velocidade), para o arco
+		# cair no alcance do .tres com qualquer fps.
+		position += _velocidade * delta + Vector2(0.0, 0.5 * gravidade * delta * delta)
+		_velocidade.y += gravidade * delta
+		return
 	position += _velocidade * delta
 
 

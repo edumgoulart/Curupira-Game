@@ -57,10 +57,12 @@ func _preencher() -> void:
 	var dados: ChefeData = chefe.dados if chefe != null else null
 	if dados == null:
 		return
-	retrato.texture = dados.retrato_derrota
-	if not dados.frases_derrota.is_empty():
+	# A Máquina muda retrato e frases na segunda vida (quebrada, e zombando mais).
+	retrato.texture = chefe.retrato_derrota_atual() if chefe.has_method("retrato_derrota_atual") else dados.retrato_derrota
+	var frases: Array[String] = chefe.frases_derrota_atuais() if chefe.has_method("frases_derrota_atuais") else dados.frases_derrota
+	if not frases.is_empty():
 		# todas cabem em até 3 linhas no mesmo tamanho (pixel 4×, como o resto da carta)
-		frase.text = "\"%s\"" % dados.frases_derrota.pick_random()
+		frase.text = "\"%s\"" % frases.pick_random()
 
 
 ## Fração da vida do chefe que o jogador tirou, contando todas as fases.

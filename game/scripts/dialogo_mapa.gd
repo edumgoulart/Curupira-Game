@@ -109,7 +109,10 @@ func _perguntar() -> void:
 	quem.text = ""
 	texto.text = _conversa.pergunta
 	texto.visible_ratio = 1.0
+	# tira da linha na hora: o queue_free só apaga no fim do quadro, e as respostas da pergunta
+	# anterior ainda contariam como filhas em _pintar_opcoes (4 rótulos para 2 respostas)
 	for filho in _linha_opcoes.get_children():
+		_linha_opcoes.remove_child(filho)
 		filho.queue_free()
 	for resposta in _conversa.opcoes:
 		var rotulo := Label.new()

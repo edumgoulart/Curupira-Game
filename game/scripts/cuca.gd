@@ -4,11 +4,12 @@ extends Chefe
 ##
 ## Cada ataque, na ordem em que acontece (o aviso é a animação aviso_*):
 ##   ceu    — ergue a garra verde para o céu com a bola crescendo (aviso) e aponta para o Curupira:
-##            caem bolas verdes do alto atrás dele, uma de cada vez (bola_ceu_cuca.gd). Andando a
-##            bola alcança; só o dash escapa. Pedido do Eduardo, no lugar do leque de três feitiços;
+##            saem bolas verdes do alto, na diagonal dele, uma de cada vez, e vêm na direção
+##            dele (bola_ceu_cuca.gd). De lado são mais lentas que ele: andando dá para fugir, e
+##            três tiros estouram. Pedido do Eduardo, no lugar do leque de três feitiços;
 ##   pocao  — tira a poção do cinto e chacoalha (aviso) e joga em arco até onde o Curupira está;
 ##            vira poça de veneno ou de lentidão. Depois fica parada;
-##   bote   — agacha com a boca aberta (aviso), desliza de barriga abocanhando até a parede do lado
+##   bote   — agacha com a boca aberta (aviso), mergulha e desliza de barriga abocanhando até a parede do lado
 ##            do Curupira e levanta. Fica lá: não volta de costas para o lugar (isso prendia o
 ##            Curupira). Os ataques seguintes saem de onde ela está, espelhados. Quebra os troncos
 ##            por onde passa (pedido do Eduardo), para ela não ficar dentro de um;
@@ -28,7 +29,7 @@ extends Chefe
 ##
 ## Animações usadas (cuca_frames.tres):
 ##   idle, aviso_ceu, ceu, fim_ceu, aviso_pocao, pocao, fim_pocao, aviso_bote,
-##   bote, levantar, aviso_ninar, ninar, fim_ninar, aviso_troncos, troncos, fim_troncos, derrota,
+##   mergulho, bote, levantar, aviso_ninar, ninar, fim_ninar, aviso_troncos, troncos, fim_troncos, derrota,
 ##   dano e transicao (usadas pela base Chefe)
 
 ## Brilho de aviso da Cuca: verde de magia (o da Mula é laranja). Só visual.
@@ -36,6 +37,8 @@ const COR_AVISO_CUCA: Color = Color(0.85, 1.6, 0.85)
 ## No bote, ela quebra o tronco que estiver a menos disto do meio dela (px): metade do corpo
 ## deitado mais metade do tronco.
 const ALCANCE_BOTE: float = 110.0
+## A bola do céu não nasce mais perto da parede que isto (px): metade dela e um pouco de folga.
+const MARGEM_BOLA_CEU: float = 60.0
 ## Cor das notas: grave (pula-se) quente, aguda (abaixa-se) fria. Só visual.
 const COR_NOTA_GRAVE: Color = Color(1.0, 0.75, 0.35)
 const COR_NOTA_AGUDA: Color = Color(0.55, 0.9, 1.0)
@@ -70,22 +73,31 @@ func _ceu() -> void:
 	reiniciar(&"ceu")
 	Audio.tocar_som(&"cuca_feitico")
 	for i in _d.quantidade_bolas_ceu:
-		_soltar_bola_ceu()
+		_soltar_bola_ceu(i)
 		if i < _d.quantidade_bolas_ceu - 1 and not await esperar(_d.intervalo_bolas_ceu):
 			return
 	await tocar_e_esperar(&"fim_ceu")
 
 
-## A bola aparece no alto, em cima de onde o Curupira está agora, e depois cai atrás dele.
-func _soltar_bola_ceu() -> void:
+## A bola aparece no alto, na diagonal do Curupira (distancia_lado_bola_ceu para o lado), e
+## depois vai na direção dele. A primeira sai do lado da Cuca e a próxima do outro; se o lado
+## cair fora da arena, sai do outro (nunca em cima da cabeça dele).
+func _soltar_bola_ceu(indice: int) -> void:
+	var x_alvo: float = x_do_alvo()
+	var lado_cuca: float = 1.0 if global_position.x >= x_alvo else -1.0
+	var lado: float = lado_cuca if indice % 2 == 0 else -lado_cuca
+	if absf(x_alvo + lado * _d.distancia_lado_bola_ceu) > ARENA_MEIA_LARGURA - MARGEM_BOLA_CEU:
+		lado = -lado
+	var fator: float = _d.fator_ceu_para(GameState.dificuldade)
 	var bola: BolaCeuCuca = _d.cena_bola_ceu.instantiate()
 	bola.dano = _d.golpes_feitico
 	bola.brilho = _d.brilho_bola_ceu
-	bola.velocidade_queda = _d.velocidade_queda_ceu
-	bola.velocidade_lado = _d.velocidade_lado_ceu
-	bola.distancia_perder = _d.distancia_perder_ceu
+	bola.velocidade_queda = _d.velocidade_queda_ceu * fator
+	bola.velocidade_lado = _d.velocidade_lado_ceu * fator
+	bola.fracao_queda_minima = _d.fracao_queda_minima_ceu
+	bola.vida = _d.vida_bola_ceu
 	bola.alvo = alvo
-	bola.global_position = Vector2(x_do_alvo(), global_position.y - _d.altura_bola_ceu)
+	bola.global_position = Vector2(x_alvo + lado * _d.distancia_lado_bola_ceu, global_position.y - _d.altura_bola_ceu)
 	lancar_na_cena(bola)
 
 
@@ -129,13 +141,19 @@ func _bote(encadeado: bool) -> void:
 		return
 	avisar(false)
 	contato.dano = _d.golpes_bote
-	tocar(&"bote")
+	# O mergulho (sai do chão e cai de barriga) já vai andando; depois dele, desliza.
+	tocar(&"mergulho")
+	var mergulho: float = FolhaSprites.duracao(sprite, &"mergulho")
+	var tempo: float = 0.0
 	Audio.tocar_som(&"cuca_bote")
 	# Desliza como o andar_ate, quebrando os troncos por onde passa.
 	while not is_equal_approx(global_position.x, destino):
 		var dt: float = await passo()
 		if derrotado:
 			return
+		tempo += dt
+		if tempo >= mergulho and sprite.animation != &"bote":
+			tocar(&"bote")
 		global_position.x = move_toward(global_position.x, destino, _d.velocidade_bote * dt)
 		_quebrar_troncos_no_caminho()
 	contato.dano = dados.golpes_contato

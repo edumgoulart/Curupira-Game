@@ -361,10 +361,15 @@ func _usar_formas(agachado: bool) -> void:
 
 
 ## Aperto do especial: trava a mira (cima e diagonal para cima saem na mira; agachado sai rente ao
-## chão; o resto vai para a frente) e começa o preparo. O golpe sai quando a animação do preparo acaba.
+## chão; o resto vai para a frente; a poção, que é arremesso, sai sempre em arco para a frente)
+## e começa o preparo. O golpe sai quando a animação do preparo acaba.
 func _comecar_especial() -> void:
 	if estado == Estado.AGACHADO:
 		_mira_especial = "agachado"
+	elif atirador.especial.e_arremesso():
+		# Poção: sai sempre em arco para a frente, então de pé o gesto é sempre o da diagonal
+		# (o braço joga para cima e para a frente), não importa a mira.
+		_mira_especial = "diag_cima"
 	elif mira == MIRA_CIMA:
 		_mira_especial = "cima"
 	elif mira == MIRA_DIAG_CIMA:

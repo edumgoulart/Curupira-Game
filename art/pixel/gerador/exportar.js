@@ -251,6 +251,7 @@ function exportarCuca() {
     ['pocao', 'pocao', 0.75, 0.9, 12, false, { ajuste: aj, nota: 'arremesso; o frasco sai da garra' }],
     ['fim_pocao', 'pocao', 1.5, 2.0, 12, false, { ajuste: aj }],
     ['aviso_bote', 'bote', 0, 0.6, 12, false, { ajuste: aj, nota: 'agacha com a bocarra aberta' }],
+    ['mergulho', 'bote', 0.6, 0.9, 16, false, { ajuste: aj, nota: 'sai do chão com os braços para a frente e cai de barriga; o código já move' }],
     ['bote', 'bote', 0, 0.7, 12, true, { ajuste: aj, sFixo: 1.0, nota: 'deslizando de barriga; o código move' }],
     ['levantar', 'bote', 1.6, 1.95, 12, false, { ajuste: aj }],
     ['andar', 'bote', 2.2, 2.2 + TAU / 5, 12, true, { ajuste: aj, nota: 'voltando ao lugar; o código espelha' }],
@@ -279,6 +280,7 @@ function exportarCuca() {
   // troncos com espinhos: um quadro por estado de dano (inteiro, trincado, quase quebrando)
   efeito('cuca', 'tronco', [0, 1, 2].map(d => em((c, x) => troncoCucaPx(c, x, TRONCO_ALT, d, 0))), 1, false, [C0.x, CHAO_PX], 'quadro = estado de dano (0, 1, 2); base na linha do chão; o código faz subir e afundar');
   efeito('cuca', 'tronco_racha', seq(12, (c, x, y, u) => rachaduraPx(c, x, u, u * 1.2)), 12, false, [C0.x, CHAO_PX], 'a terra rachando durante o aviso (o código ajusta o fps ao aviso)');
+  efeito('cuca', 'tronco_brilho', seq(12, (c, x, y, u) => brilhoTroncoPx(c, x, u, u * 1.2)), 12, false, [C0.x, CHAO_PX], 'aviso: luz verde subindo do chão onde o tronco vai nascer (o código ajusta o fps ao aviso; mistura aditiva)');
   efeito('cuca', 'tronco_terra', seq(7, (c, x, y, u) => terraTroncoPx(c, x, u)), 20, false, [C0.x, CHAO_PX], 'terra espirrando quando o tronco sobe');
   efeito('cuca', 'tronco_quebra', seq(10, (c, x, y, u) => quebraTroncoPx(c, x, u)), 20, false, [C0.x, CHAO_PX], 'lascas voando quando o tronco quebra');
 }
@@ -382,6 +384,11 @@ function exportarMaquina() {
   efeito('maquina', 'laser_meio', [0, 1, 2, 3].map(k => em((c, x, y) => laserPx(c, pt(x - 8, y), pt(x + 7, y), 2.4, k / 30))), 20, true, [C0.x, C0.y], 'emendar lado a lado (16 px)');
   efeito('maquina', 'laser_impacto', seq(4, (c, x, y, u) => { explosaoPx(c, x, y, u * 0.5, 7, [PMQ.laser, PMQ.laserL, PM.branco], PMQ.laserD); faiscasPx(c, x, y, u, 6, 3); }), 16, true, [C0.x, C0.y]);
   efeito('maquina', 'bomba', [0, 0.1, 0.2, 0.3].map(t => em((c, x, y) => bombaPx(c, x, y, t, true))), 8, true, [C0.x, C0.y], 'em fps 8 pisca devagar; no fim do aviso subir para 16');
+  // drone-míssil (segunda vida): voando e no aviso, recortados juntos (mesmo centro)
+  efeitosJuntos('maquina', [
+    ['drone', [0, 1, 2, 3].map(k => em((c, x, y) => dronePx(c, x, y, k, false))), 16, true, 'hélice girando; o jogo inclina pela velocidade'],
+    ['drone_aviso', [0, 1, 2, 3].map(k => em((c, x, y) => dronePx(c, x, y, k, true))), 16, true, 'lente piscando rápido antes de sair']
+  ]);
   efeito('maquina', 'explosao', seq(8, (c, x, y, u) => explosaoPx(c, x, y, u, 16, [PM.fogo3, PM.fogo6, PM.branco])), 24, false, [C0.x, C0.y]);
   efeito('maquina', 'alcapao', seq(4, (c, x, y, u) => alcapaoPx(c, x, (u + 0.25))), 12, false, [C0.x, MAQ_TETO], 'abrindo; o centro fica na linha do teto');
   efeito('maquina', 'placa', seq(6, (c, x, y, u) => placaPx(c, x, 15 * Math.sin((u + 1 / 12) * Math.PI))), 20, false, [C0.x, CHAO_PX], 'sobe e desce; centro na linha do chão');
@@ -485,6 +492,8 @@ function exportarMapa() {
       gorro: { centro: v(GORRO_MAPA), raio: GORRO_RAIO },
       // perto da cerca da OGIREP a câmera sobe para mostrar a sede (ver CAMERA_OGIREP no mapa_px.js)
       camera: { retangulo: CAMERA_OGIREP.retangulo, desvio: CAMERA_OGIREP.desvio, borda: CAMERA_OGIREP.borda },
+      // o tronco caído na trilha da fábrica: bloqueia até o gorro ser devolvido, e o redemoinho que leva ele
+      tronco_trilha: { centro: v(TRONCO_TRILHA), poligono: TRONCO_TRILHA_POLI, fps: FPS_TRONCO_SOME },
       objetos: lista
     }
   };

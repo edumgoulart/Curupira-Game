@@ -6,7 +6,8 @@
 [resource]
 script = ExtResource("1_esp")
 nome = "Bolha Abissal"
-dano = 60
+descricao = "Bolha densa que deixa o chefe mais lento, nos movimentos e nos ataques."
+dano = 100
 velocidade_projetil = 700.0
 carga_necessaria = 100
 lentidao = 0.4

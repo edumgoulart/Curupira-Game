@@ -301,12 +301,14 @@ func _gravar(chefe_id: String, primeiro: StringName, segundo: StringName, atraso
 			var p: Array = caminho[mini(q, caminho.size() - 1)]
 			boneco.global_position = Vector2(p[0], CHAO - ORIGEM_ACIMA_DO_CHAO - p[1])
 		await physics_frame
-		var perigos: int = 0
-		grade.append(_mascaras(nivel, chefe, func() -> void: perigos += 1))
+		# Num Array: o lambda copia um int (somar nele não mudava o daqui, e a gravação parava 10
+		# quadros depois do fim do ataque, sem ver os projéteis que chegam depois).
+		var perigos: Array[int] = [0]
+		grade.append(_mascaras(nivel, chefe, func() -> void: perigos[0] += 1))
 		if estado["fim"]:
 			depois += 1
 			# Acabou o ataque: grava mais um pouco, até os projéteis sumirem (máx. 4 s).
-			if (perigos == 0 and depois > 10) or depois > 240:
+			if (perigos[0] == 0 and depois > 10) or depois > 240:
 				break
 	nivel.queue_free()
 	current_scene = null

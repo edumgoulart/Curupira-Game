@@ -12,8 +12,9 @@ extends Node2D
 ## Depois de libertada, cada criatura fica na sua área, e perto dela A / Espaço abre a conversa
 ## (falas em dados/mapa/conversa_<id>.tres).
 ## No pé da samaúma fica o Saci: a conversa termina chamando para o treino (o tutorial, uma fase
-## que rola para o lado). Perdido na mata há o gorro dele; pegando e devolvendo, ele aparece com o
-## gorro (segredo do mapa; o que mais o gorro faz ainda não foi decidido).
+## que rola para o lado). Perdido na mata há o gorro dele (segredo do mapa); pegando e devolvendo,
+## ele aparece com o gorro e, para agradecer, manda um redemoinho levar o tronco caído na trilha da
+## fábrica (_saci_tira_o_tronco).
 ##
 ## Quem faz o quê: o cenário (Mundo) monta o desenho e diz onde dá para pisar; o Curupira só
 ## anda; este script liga os dois à câmera, ao aviso e ao painel.
@@ -56,6 +57,10 @@ var _conversa_perto: String = ""
 var _extra_perto: String = ""
 ## true enquanto a conversa aberta é a do Saci (a resposta da pergunta leva ao treino).
 var _falando_com_saci: bool = false
+## A conversa aberta é a da entrega do gorro: no fim, o Saci tira o tronco da trilha.
+var _tirar_tronco_no_fim: bool = false
+## true enquanto o redemoinho leva o tronco: o Curupira fica parado e a câmera mostra o tronco.
+var _tirando_tronco: bool = false
 
 @onready var cenario: CenarioMapa = $Mundo
 @onready var curupira: CurupiraMapa = $Mundo/Curupira
@@ -94,12 +99,16 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# perto da OGIREP a câmera sobe um pouco, para a sede caber na tela
 	camera.position = curupira.position + cenario.desvio_camera(curupira.position)
+	if _tirando_tronco:
+		# no meio do caminho entre o Curupira e o tronco (um pouco acima, onde ele sobe girando),
+		# para mostrar os dois; com a suavização da câmera, ela vai e volta deslizando
+		camera.position = (curupira.position + cenario.centro_tronco() + Vector2(0.0, -30.0 * CenarioMapa.ESCALA)) / 2.0
 	cenario.ponto_curupira = curupira.position
 	_atualizar_aviso()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dialogo.aberto:
+	if dialogo.aberto or _tirando_tronco:
 		return
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -126,10 +135,25 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _ao_terminar_conversa() -> void:
 	_falando_com_saci = false
+	if _tirar_tronco_no_fim:
+		_tirar_tronco_no_fim = false
+		await _saci_tira_o_tronco()
 	curupira.travar(false)
 
 
-## Com o gorro na mão, a conversa é a da entrega, e o Saci já aparece com ele.
+## Depois de receber o gorro, o Saci agradece tirando o tronco que fechava a trilha da fábrica: a
+## câmera vai até o tronco, o redemoinho leva ele embora e a câmera volta para o Curupira.
+func _saci_tira_o_tronco() -> void:
+	_tirando_tronco = true
+	curupira.travar(true)
+	await get_tree().create_timer(0.4).timeout
+	await cenario.tirar_tronco()
+	await get_tree().create_timer(0.4).timeout
+	_tirando_tronco = false
+
+
+## Com o gorro na mão, a conversa é a da entrega, e o Saci já aparece com ele. No fim dela, ele tira
+## o tronco da trilha (_ao_terminar_conversa).
 func _falar_com_saci() -> void:
 	_falando_com_saci = true
 	var conversa: ConversaData = CONVERSA_SACI
@@ -137,6 +161,7 @@ func _falar_com_saci() -> void:
 		conversa = CONVERSA_SACI_GORRO
 	elif GameState.achou_gorro:
 		conversa = CONVERSA_SACI_ENTREGA
+		_tirar_tronco_no_fim = true
 		GameState.devolver_gorro()
 		cenario.atualizar_gorro()
 	dialogo.abrir(conversa)
@@ -166,7 +191,7 @@ func _atualizar_aviso() -> void:
 			_extra_perto = "saci"
 		elif cenario.perto_do_gorro(curupira.position):
 			_extra_perto = "gorro"
-	if dialogo.aberto:
+	if dialogo.aberto or _tirando_tronco:
 		aviso.modelo = ""
 	elif _area_perto != "":
 		aviso.modelo = "%s\n{confirmar} entrar" % CHEFES[_area_perto].nome

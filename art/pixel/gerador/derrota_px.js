@@ -43,7 +43,9 @@ const DEBOCHE = {
   mula: { fundo: ['#F0A850', '#E08A3A', '#C86A2A'], desenhar: frenteMulaPx },
   cuca: { fundo: ['#9CCB7A', '#7AB062', '#5E944E'], desenhar: frenteCucaPx },
   boto: { fundo: ['#8CC8E8', '#6AAED6', '#4E90BE'], desenhar: frenteBotoPx },
-  maquina: { fundo: ['#F08A78', '#D86A5A', '#B84E44'], desenhar: frenteMaquinaPx }
+  maquina: { fundo: ['#F08A78', '#D86A5A', '#B84E44'], desenhar: frenteMaquinaPx },
+  // a Máquina da segunda vida: quebrada, com o olho de raiva (carta de quem perdeu já na fase 2)
+  maquina_2: { fundo: ['#C8402E', '#A02A22', '#78181A'], desenhar: frenteMaquina2Px }
 };
 const FOGO_VERMELHO = ['#3A0610', '#7A0E14', '#B8141A', '#E0241B', '#FF4A3A', '#FF9A84'];
 const parteR = () => new Camada(DERROTA_PX.retrato, DERROTA_PX.retrato);
@@ -163,6 +165,47 @@ function frenteMaquinaPx(cam) {
   for (let x = 31; x <= 53; x += 2) { const u = (x - 42) / 11; cam.set(x, Math.round(64 - 3.5 * u * u), PMQ.verde); }
   // luzinhas do lado
   for (const [x, y, c] of [[22, 44, PMQ.azul], [22, 48, PMQ.verde], [62, 44, PMQ.amarelo], [62, 48, PMQ.azul]]) cam.set(x, y, c);
+}
+// a Máquina quebrada da segunda vida: o painel de baixo, à direita, caiu (circuitos e um fio
+// pendurado soltando faísca), a casca rachada, o olho muito mais vermelho e apertado de raiva e,
+// na tela de LED, um sorriso de dentes vermelhos
+function frenteMaquina2Px(cam) {
+  const a = parteR();
+  a.traco([pt(42, -2), pt(42, 22)], 5, PMQ.metalL); a.disco(42, 16, 4, PMQ.metal); a.disco(42, 16, 1.5, PMQ.metalL);
+  cam.colar(a.contornar(PMQ.contorno));
+  const b = parteR();
+  elipse(b, 42, 48, 28, 25, PMQ.branco);
+  dentro(b, (x, y) => y > 60 || x > 64, PMQ.brancoS); dentro(b, (x, y) => (y > 68 && x > 50) || x > 68, PMQ.brancoD);
+  dentro(b, (x, y) => y === 30 && x > 30 && x < 54, PMQ.brancoS);
+  // o buraco do painel que caiu: circuitos no fundo escuro
+  const buraco = (x, y) => x >= 50 && y >= 54 && x + y >= 109;
+  dentro(b, buraco, PMQ.metalD);
+  for (const [x, y, c] of [[58, 60, PMQ.verde], [62, 58, PMQ.amarelo], [60, 64, PMQ.verde], [56, 66, PMQ.azul], [64, 62, PMQ.verde]]) if (b.get(x, y)) b.set(x, y, c);
+  for (let x = 56; x <= 64; x++) if (b.get(x, 62) === PMQ.metalD) b.set(x, 62, PMQ.metal);
+  // rachaduras na casca, saindo do buraco
+  for (const [x, y] of [[52, 54], [51, 53], [50, 53], [49, 52], [48, 51], [47, 51], [52, 52], [53, 50], [53, 49]]) b.set(x, y, PMQ.brancoD);
+  cam.colar(b.contornar(PMQ.contorno));
+  // borda do buraco
+  for (const [x, y] of b.pixels()) if (buraco(x, y) && b.get(x, y) && (!buraco(x - 1, y) || !buraco(x, y - 1))) cam.set(x, y, PMQ.contorno);
+  // fio pendurado com faísca na ponta
+  const f = parteR();
+  f.traco([pt(60, 68), pt(61, 74), pt(64, 78)], 1.4, PMQ.metal);
+  cam.colar(f);
+  for (const [x, y, c] of [[65, 79, PMQ.laserL], [66, 78, PMQ.azul], [64, 80, PMQ.azul], [67, 80, PMQ.laserL], [65, 81, PM.branco]]) cam.set(x, y, c);
+  // lente bem mais vermelha e maior, com o brilho forte
+  brilhoPx(cam, pt(42, 45), 20, '#FF4A3A', 0.45);
+  const l = parteR();
+  l.disco(42, 45, 12, PMQ.metal); l.disco(42, 45, 10, PMQ.metalD); l.disco(42, 45, 8.5, PMQ.lenteD);
+  l.disco(42, 45, 7, PMQ.laser); l.disco(42, 45, 3, PMQ.laserL); l.disco(42, 45, 1.5, PM.branco);
+  // pálpebra de metal descida até o meio, reta e um pouco inclinada (olho apertado de raiva)
+  const palpebra = (x, y) => y < 42 + (x - 42) * 0.12;
+  for (const [x, y] of l.pixels()) if (l.get(x, y) && palpebra(x, y)) l.set(x, y, (x + y) % 5 === 0 ? PMQ.metal : PMQ.metalL);
+  cam.colar(l.contornar(PMQ.contorno));
+  for (let x = 32; x <= 52; x++) cam.set(x, Math.floor(42 + (x - 42) * 0.12), PMQ.contorno);
+  // sorriso de dentes vermelhos na tela de LED
+  for (let x = 31; x <= 53; x++) { const u = (x - 42) / 11, y = Math.round(63 - 3 * u * u); cam.set(x, y, PMQ.laser); if (x % 3 === 0) cam.set(x, y + 1, PMQ.laser); }
+  // luzinhas do lado, todas vermelhas
+  for (const [x, y] of [[22, 44], [22, 48], [62, 44], [62, 48]]) cam.set(x, y, PMQ.laser);
 }
 function retratoDerrotaPx(id) {
   const D = DEBOCHE[id], N = DERROTA_PX.retrato, c = N / 2, raio = c - 4;

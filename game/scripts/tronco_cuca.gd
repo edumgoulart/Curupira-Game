@@ -1,7 +1,8 @@
 class_name TroncoCuca
 extends Node2D
 ## Tronco com espinhos (ataque "troncos" da Cuca, pedido do Arthur). A origem fica no chão.
-##   1. aviso: a terra racha brilhando verde onde ele vai sair (Racha);
+##   1. aviso: a terra racha onde ele vai sair (Racha) e sobe do chão uma coluna de luz verde,
+##      cada vez maior e piscando mais rápido (Brilho, montado por código, mistura aditiva);
 ##   2. sobe: rasga a terra (Terra) e vai aparecendo de baixo para cima. Machuca desde aí;
 ##   3. de pé: mais alto que o pulo do Curupira. Os espinhos machucam (Area) e o tiro não passa
 ##      (Hurtbox): cada tiro tira vida e o desenho vai trincando (3 quadros de dano);
@@ -15,7 +16,7 @@ extends Node2D
 ## Acertar o tronco não carrega o especial (só acerto no chefe carrega, como o coração do Boto).
 ##
 ## Desenhos (gerador, troncoCucaPx em chefes_px.js): tronco_1..3 (estados de dano),
-## tronco_racha_*, tronco_terra_* e tronco_quebra_* em assets/pixel/cuca/efeitos/.
+## tronco_racha_*, tronco_brilho_*, tronco_terra_* e tronco_quebra_* em assets/pixel/cuca/efeitos/.
 ## As caixas de dano (Area e Hurtbox) são retângulos na cena: o Arthur ajusta no editor.
 
 ## Afundar é o subir ao contrário, um pouco mais devagar (s).
@@ -38,6 +39,25 @@ const QUADROS_QUEBRA: Array[Texture2D] = [
 const CENTRO_QUEBRA: Vector2 = Vector2(25, 74)
 ## Centro do desenho do tronco (efeitos.json): a última linha é a do chão.
 const CENTRO_TRONCO: Vector2 = Vector2(13, 80)
+## Coluna de luz do aviso: toca uma vez ao longo do aviso (brilhoTroncoPx no gerador).
+const QUADROS_BRILHO: Array[Texture2D] = [
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_1.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_2.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_3.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_4.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_5.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_6.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_7.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_8.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_9.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_10.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_11.png"),
+	preload("res://assets/pixel/cuca/efeitos/tronco_brilho_12.png"),
+]
+## Centro do desenho do brilho (efeitos.json): a linha 52 é a do chão.
+const CENTRO_BRILHO: Vector2 = Vector2(14, 52)
+## A coluna de luz some em tanto tempo quando o tronco começa a subir (s). Só visual.
+const SUMIR_BRILHO: float = 0.15
 const TEXTURA_ESPINHEIRO: Texture2D = preload("res://assets/pixel/cuca/efeitos/espinheiro_1.png")
 const TEXTURA_PONTA_ESPINHEIRO: Texture2D = preload("res://assets/pixel/cuca/efeitos/espinheiro_ponta_1.png")
 ## O espinheiro sai de dentro do tronco, a esta distância do meio dele (px).
@@ -68,6 +88,7 @@ var _trecho: Sprite2D
 var _ponta: Sprite2D
 var _caixa_espinheiro: RectangleShape2D
 var _forma_espinheiro: CollisionShape2D
+var _brilho: Sprite2D
 
 @onready var racha: AnimacaoQuadros = $Racha
 @onready var terra: AnimacaoQuadros = $Terra
@@ -104,6 +125,7 @@ func _ready() -> void:
 	terra.visible = false
 	terra.set_process(false)
 	terra.terminou.connect(terra.hide)
+	_montar_brilho()
 	visual.texture = quadros_dano[0]
 	visual.region_enabled = true
 	_mostrar_altura(0.0)
@@ -115,6 +137,7 @@ func _physics_process(delta: float) -> void:
 	_tempo += delta
 	match estado:
 		Estado.AVISO:
+			_mostrar_brilho()
 			if _tempo >= _aviso:
 				_comecar_subida()
 		Estado.SUBINDO:
@@ -155,10 +178,41 @@ func _comecar_subida() -> void:
 	estado = Estado.SUBINDO
 	_tempo = 0.0
 	racha.visible = false
+	if _brilho:
+		var sumir: Tween = create_tween()
+		sumir.tween_property(_brilho, "modulate:a", 0.0, SUMIR_BRILHO)
+		sumir.tween_callback(_brilho.queue_free)
+		_brilho = null
 	terra.visible = true
 	terra.set_process(true)
 	# os espinhos machucam desde o começo da subida (a racha avisou onde)
 	_ligar_caixas(true, false)
+
+
+## A coluna de luz do aviso, atrás do tronco. Mistura aditiva: soma luz ao fundo, como brilho.
+func _montar_brilho() -> void:
+	_brilho = Sprite2D.new()
+	_brilho.name = "Brilho"
+	_brilho.texture = QUADROS_BRILHO[0]
+	_brilho.centered = false
+	_brilho.offset = -CENTRO_BRILHO
+	_brilho.scale = Vector2(4, 4)
+	_brilho.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var mistura := CanvasItemMaterial.new()
+	mistura.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_brilho.material = mistura
+	add_child(_brilho)
+	move_child(_brilho, 0)
+
+
+## Cresce ao longo do aviso e pisca cada vez mais rápido perto de o tronco subir.
+func _mostrar_brilho() -> void:
+	if _brilho == null:
+		return
+	var u: float = clampf(_tempo / maxf(_aviso, 0.05), 0.0, 1.0)
+	_brilho.texture = QUADROS_BRILHO[mini(int(u * QUADROS_BRILHO.size()), QUADROS_BRILHO.size() - 1)]
+	var piscadas: float = lerpf(3.0, 12.0, u)
+	_brilho.modulate.a = 0.7 + 0.3 * sin(_tempo * piscadas * TAU)
 
 
 func _levar_tiro(quanto: int, _de: Node) -> void:

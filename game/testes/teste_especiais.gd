@@ -6,7 +6,8 @@ extends SceneTree
 ##   3. Correndo e atirando: o coice troca de animação sem a passada recomeçar.
 ##   4. Os quatro especiais na frente, na diagonal para cima, para cima e agachado: a animação certa,
 ##      o golpe saindo na direção da mira, o projétil seguindo voando (agachado ele nascia no chão
-##      e sumia) e a volta ao controle.
+##      e sumia) e a volta ao controle. A poção (arremesso) sai sempre em arco a 45° para a
+##      frente, com o gesto da diagonal (agachado, o de agachado), não importa a mira.
 ## Imprime "FALHOU" em cada conferência que não bate e "FIM" no final.
 ##   godot --headless --path game --fixed-fps 60 --disable-vsync --script res://testes/teste_especiais.gd
 
@@ -148,7 +149,7 @@ func _physics_process(_delta: float) -> bool:
 				_quadros_vivo += 1
 			if _t >= 220:
 				var tipo: String = _cur.atirador.especial.animacao
-				var base := "especial_%s_%s" % [tipo, mira]
+				var base := "especial_%s_%s" % [tipo, _mira_da_pose(mira)]
 				_conferir(_anims_vistas.has(base + "_inicio") and _anims_vistas.has(base + "_fim"),
 					"%s %s: animações %s" % [ESPECIAIS[esp], mira, ", ".join(_anims_vistas.keys())])
 				_conferir(_golpe_visto, "%s %s: golpe saiu na direção certa" % [ESPECIAIS[esp], mira])
@@ -184,11 +185,21 @@ func _proximo() -> void:
 	print("-- passo ", _passo)
 
 
+## O arremesso (poção) tem o gesto da diagonal em pé, qualquer que seja a mira.
+func _mira_da_pose(mira: String) -> String:
+	if _cur.atirador.especial.alcance_arremesso > 0.0 and mira != "agachado":
+		return "diag_cima"
+	return mira
+
+
 ## Procura o golpe do especial: um projétil novo com o dano do especial, ou o feixe no Atirador.
-## Confere a direção: frente e agachado retos; diagonal e cima subindo.
+## Confere a direção: frente e agachado retos; diagonal e cima subindo; o arremesso sempre no
+## ângulo do .tres.
 func _procurar_golpe(_esp: int, mira: String) -> void:
 	var dados: Resource = _cur.atirador.especial
 	var angulo_esperado: float = {"frente": 0.0, "agachado": 0.0, "diag_cima": -45.0, "cima": -90.0}[mira]
+	if dados.alcance_arremesso > 0.0:
+		angulo_esperado = -dados.angulo_arremesso
 	for filho in _cur.atirador.get_children():
 		if _classe(filho) == &"FeixeCanhao":
 			var esperado: float = deg_to_rad(angulo_esperado * _cur.olhando_para)

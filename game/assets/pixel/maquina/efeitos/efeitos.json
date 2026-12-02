@@ -25,6 +25,24 @@
   "nota": "em fps 8 pisca devagar; no fim do aviso subir para 16",
   "quadros": 4
  },
+ "drone": {
+  "nome": "drone",
+  "fps": 16,
+  "loop": true,
+  "tamanho": [15, 13],
+  "centro": [7, 8],
+  "nota": "hélice girando; o jogo inclina pela velocidade",
+  "quadros": 4
+ },
+ "drone_aviso": {
+  "nome": "drone_aviso",
+  "fps": 16,
+  "loop": true,
+  "tamanho": [15, 13],
+  "centro": [7, 8],
+  "nota": "lente piscando rápido antes de sair",
+  "quadros": 4
+ },
  "explosao": {
   "nome": "explosao",
   "fps": 24,

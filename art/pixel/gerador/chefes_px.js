@@ -1027,6 +1027,35 @@ function rachaduraPx(cam, x, u, t) {
     if (u > 0.35) for (let k = 0; k < 3; k++) { const v = (t * 1.6 + k / 3) % 1; cam.set(x + (k - 1) * 3 + Math.sin(v * 9 + k) * 1.5, CHAO_PX - 2 - v * 12 * u, v < 0.5 ? PCU.magiaL : PCU.magia); }
   });
 }
+// aviso do tronco (pedido do Eduardo: "sai um brilho do chão antes"): uma poça de luz verde no
+// chão onde ele vai nascer e uma coluna de luz subindo dela, cada vez mais larga, alta e forte,
+// com faíscas subindo. u 0..1 = começo..fim do aviso. No jogo vai com mistura aditiva (brilha).
+function brilhoTroncoPx(cam, x, u, t) {
+  const C = [PCU.magiaO, PCU.magiaD, PCU.magia, PCU.magiaL];
+  // poça de luz no chão
+  const pw = 5 + 9 * sai(u);
+  for (let i = -Math.ceil(pw); i <= pw; i++) {
+    const k = 1 - Math.abs(i) / (pw + 1);
+    cam.set(x + i, CHAO_PX, C[Math.min(3, Math.floor(k * 3.6 * (0.5 + 0.5 * u)))]);
+    if (k > 0.45) cam.set(x + i, CHAO_PX + 1, C[Math.min(2, Math.floor(k * 2.6))]);
+  }
+  // coluna de luz: mais clara no meio e embaixo, rala (pontilhada) em cima
+  const hw = 2 + 5 * sai(u), alt = 8 + 34 * sai(u);
+  for (let dy = 1; dy <= alt; dy++) {
+    const v = dy / alt;
+    for (let i = -Math.ceil(hw); i <= hw; i++) {
+      const k = (1 - Math.abs(i) / (hw + 1)) * (1 - v * 0.85) * (0.45 + 0.55 * u);
+      if (v > 0.55 && (i + dy) % 2) continue;
+      if (k < 0.12) continue;
+      cam.set(x + i, CHAO_PX - dy, C[Math.min(3, Math.floor(k * 4))]);
+    }
+  }
+  // faíscas subindo pela coluna
+  for (let k = 0; k < 4 + Math.floor(4 * u); k++) {
+    const v = (t * 1.3 + k / 5 + hash(k) * 0.3) % 1, sx = x + (hash(k + 3) - 0.5) * 2 * hw;
+    cam.set(sx, CHAO_PX - 2 - v * (alt + 8), v < 0.6 ? PCU.magiaL : PCU.magia);
+  }
+}
 // terra espirrando quando o tronco rasga o chão (u 0..1)
 function terraTroncoPx(cam, x, u) {
   if (u >= 1) return;
@@ -1124,12 +1153,22 @@ const CUCA_ESTADOS = {
     quadro(s, t) {
       const R = cucaBase(t);
       const W = X_CURUPIRA + 10 - R.X;
-      const arma = suave(trecho(s, 0, 0.5)), deita = suave(trecho(s, 0.6, 0.75)), levanta = suave(trecho(s, 1.6, 1.9));
+      const arma = suave(trecho(s, 0, 0.5)), levanta = suave(trecho(s, 1.6, 1.9));
+      // mergulho (0,6 → 0,9): sai do chão com os braços esticados para a frente e cai de barriga
+      const mg = trecho(s, 0.6, 0.9), mergulhando = mg > 0 && mg < 1, deita = suave(trecho(s, 0.62, 0.88));
       R.inc = 4 + 20 * arma * (1 - deita); R.mand = 6 + 20 * arma * (1 - deita);
       R.deitada = deita * (1 - levanta);
       const desl = sai(trecho(s, 0.62, 1.45));
       R.x = W * desl;
-      if (R.deitada > 0.5) { R.mand = 4 + 22 * Math.abs(Math.sin(t * 9)); R.rabo = Math.sin(t * 20) * 8; R.maos = [pt(-30, -6), pt(-22, -6)]; R.pes = [pt(12, 0), pt(20, 0)]; }
+      if (mergulhando) {
+        const voo = Math.sin(Math.PI * mg);
+        R.corpoY -= 14 * voo;
+        const alto = [pt(-38, -46), pt(-30, -42)], chao = [pt(-30, -6), pt(-22, -6)];
+        R.maos = R.maos.map((m, i) => mg < 0.5 ? lerp(m, alto[i], suave(mg * 2)) : lerp(alto[i], chao[i], suave(mg * 2 - 1)));
+        R.pes = [pt(-6 + 18 * deita, -7 * voo), pt(3 + 17 * deita, -10 * voo)];
+        R.mand = 28; R.rabo = 10 * voo;
+      }
+      if (R.deitada > 0.5 && !mergulhando) { R.mand = 4 + 22 * Math.abs(Math.sin(t * 9)); R.rabo = Math.sin(t * 20) * 8; R.maos = [pt(-30, -6), pt(-22, -6)]; R.pes = [pt(12, 0), pt(20, 0)]; }
       if (s > 1.9) { const u = trecho(s, 2.1, 3.3); R.sx = s < 3.3 ? -1 : 1; R.x = mix(W, 0, u); R.corpoY = -Math.abs(Math.sin(s * 10)) * 1.5; const g = s * 5; R.pes = [pt(-10 + Math.sin(g) * 5, -Math.max(0, Math.cos(g)) * 3), pt(9 - Math.sin(g) * 5, -Math.max(0, -Math.cos(g)) * 3)]; }
       R.olho = s > 0.3 && s < 1.6 ? 'bravo' : R.olho;
       return {
@@ -2016,6 +2055,25 @@ function bombaPx(cam, cx, cy, t, rapido) {
   b.carimbo(['mmm', '.m.'], Math.round(cx) - 1, Math.round(cy) - 7, { m: PMQ.metal });
   const pisca = Math.floor(t * (rapido ? 16 : 5)) % 2;
   b.set(cx, cy, pisca ? PMQ.laser : PMQ.lenteD); b.set(cx + 1, cy, pisca ? PMQ.laser : PMQ.lenteD);
+  cam.colar(b.contornar(PMQ.contorno));
+}
+// drone-míssil da segunda vida: bombinha branca com a lente vermelha, aletas dos lados e uma
+// hélice em cima girando (larga, curta, larga, curta). k = quadro (0..3); rapido = aviso.
+function dronePx(cam, cx, cy, k, rapido) {
+  const b = nova();
+  // hélice: haste e pás (no quadro curto, a pá está de frente)
+  b.set(cx, cy - 5, PMQ.metal); b.set(cx, cy - 6, PMQ.metal);
+  const pa = k % 2 === 0 ? 5 : 2;
+  for (let x = -pa; x <= pa; x++) b.set(cx + x, cy - 7, Math.abs(x) === pa ? PMQ.metalL : PMQ.metal);
+  // aletas
+  b.carimbo(['m...........m', 'mm.........mm'], Math.round(cx) - 6, Math.round(cy), { m: PMQ.metalL });
+  // corpo
+  b.disco(cx, cy, 4, PMQ.bomba); b.disco(cx - 1.5, cy - 1.5, 1.5, PM.branco);
+  sombraB(b, PMQ.bomba, PMQ.brancoS, null, 1);
+  // lente: pisca devagar voando e rápido no aviso
+  const aceso = rapido ? k % 2 === 0 : k < 2;
+  b.set(cx - 1, cy + 1, aceso ? PMQ.laser : PMQ.lenteD); b.set(cx, cy + 1, aceso ? PMQ.laserL : PMQ.lente);
+  b.set(cx - 1, cy + 2, PMQ.lenteD); b.set(cx, cy + 2, aceso ? PMQ.laser : PMQ.lenteD);
   cam.colar(b.contornar(PMQ.contorno));
 }
 function alcapaoPx(cam, x, abre) {

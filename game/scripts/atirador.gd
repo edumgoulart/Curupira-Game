@@ -78,7 +78,10 @@ func atirar_especial(direcao: int, angulo: float = 0.0, chao_y: float = INF) -> 
 		add_child(no)
 	else:
 		no.free()
-		var projetil: Projetil = _criar(especial.cena_projetil, especial.dano, especial.velocidade_projetil, direcao, angulo)
+		# Arremesso (Poção Maldita): sempre para a frente, no ângulo do .tres, não importa a mira.
+		var angulo_golpe: float = -especial.angulo_arremesso if especial.e_arremesso() else angulo
+		var projetil: Projetil = _criar(especial.cena_projetil, especial.dano, especial.velocidade_projetil, direcao, angulo_golpe)
+		projetil.gravidade = especial.gravidade_arremesso()
 		projetil.veneno_por_segundo = especial.veneno_por_segundo
 		projetil.duracao_veneno = especial.duracao_veneno
 		projetil.lentidao = especial.lentidao

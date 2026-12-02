@@ -5,6 +5,9 @@ extends Resource
 
 ## Nome mostrado na tela de seleção de ataques.
 @export var nome: String = ""
+## O que o ataque é e como usar, mostrado na ficha do painel do mapa (uma ou duas frases).
+## Os números (dano, cadência, carga) a ficha calcula sozinha dos campos abaixo.
+@export_multiline var descricao: String = ""
 ## Dano de cada projétil que acerta o chefe.
 @export var dano: int = 1
 ## Cadência com o botão segurado (tiros por segundo).

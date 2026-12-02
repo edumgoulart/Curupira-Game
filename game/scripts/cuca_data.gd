@@ -2,7 +2,7 @@ class_name CucaData
 extends ChefeData
 ## Números da Cuca. Os marcados "GDD" vêm do GDD; os "v1.0" foram
 ## fechados como valores oficiais da versão 1.0 (GDD, Q16) e podem mudar depois do teste.
-## Nome, vida (GDD: 1600), pausa entre ataques (GDD: 1,6 s), contato, fases e combos ficam em
+## Nome, vida (GDD: 1600; agora 1200, igual à Mula e ao Boto), pausa entre ataques (GDD: 1,6 s), contato, fases e combos ficam em
 ## ChefeData e estão preenchidos no cuca.tres.
 ## Ataques (nomes usados nas fases): ceu, pocao, bote, ninar, troncos.
 ## Avisos: o Eduardo pediu mais tempo para desviar, então todos subiram (o valor antigo fica
@@ -10,26 +10,36 @@ extends ChefeData
 
 @export_group("Feitiço do céu")
 ## Pedido do Eduardo (substituiu o leque de três feitiços): ela ergue a garra verde (aviso),
-## aponta para o Curupira e caem bolas verdes do alto atrás dele, uma de cada vez.
+## aponta para o Curupira e saem bolas verdes do alto, na diagonal, que vão na direção dele.
 ## Aviso: a garra erguida com a bola crescendo (s). Era o do leque: 0,8.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var aviso_feitico: float = 0.8
 ## Golpes por bola. Pedido do Eduardo: todo ataque tira 1.
 @export var golpes_feitico: int = 1
 ## Quantas bolas por ataque. Pedido do Eduardo: 2 por enquanto.
 @export var quantidade_bolas_ceu: int = 2
-## Tempo entre uma bola e a próxima (s). Maior que a recarga do dash (0,55 s), para dar para
-## desviar das duas com dash. Combinado: 0,8.
+## Tempo entre uma bola e a próxima (s). Combinado: 0,8.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var intervalo_bolas_ceu: float = 0.8
-## A bola aparece no alto e pisca crescendo antes de cair (s). Combinado: 0,6.
+## A bola aparece no alto e pisca crescendo, parada, antes de sair (s). Combinado: 0,6.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var brilho_bola_ceu: float = 0.6
-## Velocidade da queda (px/s). Combinado: 700.
-@export var velocidade_queda_ceu: float = 700.0
-## Quanto ela corre de lado atrás do Curupira (px/s). Maior que a corrida dele (600): andando
-## ela alcança, e só o dash (1500) escapa. Combinado: 750.
-@export var velocidade_lado_ceu: float = 750.0
-## Com a bola a menos disto acima do Curupira (px), o dash faz ela perder ele e cair reto. Mais
-## alto que isso o dash é cedo demais: ela continua atrás. 350 = ~0,5 s antes de chegar nele.
-@export var distancia_perder_ceu: float = 350.0
+## Velocidade máxima descendo (px/s). Era 700; pedido do Eduardo: 25% mais lenta, 525.
+@export var velocidade_queda_ceu: float = 525.0
+## Velocidade máxima de lado, atrás do Curupira (px/s). Era 750; pedido do Eduardo: 50% mais
+## lenta, 375. Menor que a corrida dele (600): andando dá para fugir.
+@export var velocidade_lado_ceu: float = 375.0
+## Longe do Curupira, a bola desce mais devagar para ir em linha reta até ele (sai da ponta e
+## vem na diagonal). Mas nunca menos que esta fração da velocidade_queda_ceu, para não ficar
+## parada no ar enquanto ele foge.
+@export_range(0.1, 1.0, 0.05) var fracao_queda_minima_ceu: float = 0.5
+## Normal: as duas velocidades vezes isto (pedido do Eduardo: no Normal mais lenta).
+## 0,8 = 420 descendo e 300 de lado.
+@export_range(0.1, 1.0, 0.05) var fator_velocidade_ceu_normal: float = 0.8
+## Vida da bola. Pedido do Eduardo: 2 ou 3 tiros. 12 = 3 tiros de Folha (4 cada).
+@export var vida_bola_ceu: int = 12
+## Onde a bola aparece: no alto, na diagonal, a esta distância de lado do Curupira (px), para
+## vir na direção dele e não nascer em cima da cabeça (pedido do Eduardo). A primeira sai do
+## lado da Cuca e a segunda do outro; se o lado cair fora da arena, sai do outro lado. Com 500,
+## no Expert ela chega nele em ~1,3 s, em 45°.
+@export var distancia_lado_bola_ceu: float = 500.0
 ## Altura em que a bola aparece, acima do chão (px). O chão fica em y = 340 e o alto da tela
 ## em -540: 800 = um pouco abaixo da barra de vida do chefe.
 @export var altura_bola_ceu: float = 800.0
@@ -104,8 +114,9 @@ extends ChefeData
 ## lados do Curupira e sobem troncos com espinhos, mais altos que o pulo: encostar tira um golpe e
 ## o tiro não passa por cima. Prendem o Curupira (pedido do Eduardo): só o dash (invencível) passa.
 ## Ficam até quebrarem a tiro, até ela fazer o ataque de novo (afundam) ou até o bote dela.
-## Aviso: garras na terra e a racha crescendo onde cada tronco vai sair (s).
-@export_range(0.1, 3.0, 0.05, "suffix:s") var aviso_troncos: float = 1.0
+## Aviso: garras na terra, e a racha e uma coluna de luz verde crescendo onde cada tronco vai
+## sair (s). Era 1,0; pedido do Eduardo ("avisar melhor onde ele vai nascer"): 1,4.
+@export_range(0.1, 3.0, 0.05, "suffix:s") var aviso_troncos: float = 1.4
 ## Um tronco de cada lado do Curupira, a esta distância dele (px). Sobra um vão de ~250 px:
 ## andando ele fica preso; o dash (300 px) atravessa. Combinado: 180.
 @export var distancia_lado_troncos: float = 180.0
@@ -139,5 +150,10 @@ func tempo_veneno_para(dificuldade: int) -> float:
 
 
 ## true se os troncos ganham o espinheiro nesta dificuldade (só no Expert).
+## Quanto as velocidades da bola do céu valem nesta dificuldade (Normal mais lento).
+func fator_ceu_para(dificuldade: int) -> float:
+	return 1.0 if dificuldade == GameState.Dificuldade.EXPERT else fator_velocidade_ceu_normal
+
+
 func espinheiro_para(dificuldade: int) -> bool:
 	return espinheiro_expert and dificuldade == GameState.Dificuldade.EXPERT

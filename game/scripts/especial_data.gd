@@ -5,6 +5,9 @@ extends Resource
 
 ## Nome mostrado na tela de seleção de ataques.
 @export var nome: String = ""
+## O que o especial faz e como funciona, mostrado na ficha do painel do mapa (uma ou duas
+## frases). Os números (dano, veneno, lentidão) a ficha calcula sozinha dos campos abaixo.
+@export_multiline var descricao: String = ""
 ## Dano total do especial. Instinto Selvagem (GDD): 150. Canhão Flamejante (GDD): até 200.
 @export var dano: int = 150
 ## Velocidade do projétil (px/s), para especiais que são projétil. Instinto Selvagem: 1200 (combinado).
@@ -27,6 +30,13 @@ extends Resource
 @export_range(0.0, 0.9, 0.05) var lentidao: float = 0.0
 ## Duração da lentidão (s); reaplicar renova. Bolha Abissal (GDD): 6.
 @export var duracao_lentidao: float = 0.0
+## Arremesso (Poção Maldita, pedido do Eduardo): o projétil sai sempre para a frente, a
+## angulo_arremesso, não importa a mira, sobe e cai. É a distância (px) em que ele volta à altura
+## da mão; a gravidade sai dela e da velocidade_projetil (gravidade_arremesso). 0 = voa reto na
+## mira, como os outros especiais.
+@export var alcance_arremesso: float = 0.0
+## Ângulo de saída do arremesso, em graus acima da horizontal. Poção Maldita (Eduardo): 45.
+@export_range(10.0, 80.0, 1.0, "suffix:°") var angulo_arremesso: float = 45.0
 ## Cena do especial: um Projetil (sai voando) ou um FeixeCanhao (preso ao Curupira).
 @export var cena_projetil: PackedScene
 ## Gesto do Curupira ao disparar: as animações especial_<animacao>_<mira>_inicio/_loop/_fim da
@@ -36,3 +46,16 @@ extends Resource
 @export var fase_que_libera: String = ""
 ## Som ao disparar (Audio.tocar_som: assets/audio/efeitos/<som>.wav). Vazio = sem som.
 @export var som: StringName = &""
+
+
+## true = sai em arco (ver alcance_arremesso), false = voa reto na mira.
+func e_arremesso() -> bool:
+	return alcance_arremesso > 0.0
+
+
+## Gravidade (px/s²) do arremesso: saindo a velocidade_projetil e a angulo_arremesso, o projétil
+## volta à altura da mão a alcance_arremesso de distância (alcance = v²·sen(2θ)/g). 0 = sem arco.
+func gravidade_arremesso() -> float:
+	if not e_arremesso():
+		return 0.0
+	return velocidade_projetil * velocidade_projetil * sin(deg_to_rad(2.0 * angulo_arremesso)) / alcance_arremesso

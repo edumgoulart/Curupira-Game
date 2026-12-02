@@ -7,6 +7,9 @@ extends CanvasLayer
 ## Só aparecem os ataques liberados: os iniciais + os dos chefes já derrotados
 ## (campo fase_que_libera de cada ataque no catálogo).
 ## Fica com process_mode "sempre" e pausa o mapa enquanto está aberto.
+##
+## Cada ataque tem uma ficha: a foto (VitrineAtaque: o Curupira usando o ataque na garrafa do
+## treino), a descrição do .tres e os números calculados dos dados (TextoAtaque).
 
 signal lutar(id_area: String)
 signal fechou
@@ -15,6 +18,10 @@ const CATALOGO: CatalogoAtaques = preload("res://dados/ataques/catalogo.tres")
 ## Quantas fases a luta tem, mostrado embaixo do botão da dificuldade (contado das fases do
 ## chefe no .tres, porque muda de chefe para chefe: a Mula tem uma fase só no Expert).
 const NOMES_FASES := ["Uma fase", "Duas fases", "Três fases", "Quatro fases"]
+## Cores dos números da ficha: o rótulo em dourado, como os títulos, e o valor em creme.
+const COR_ROTULO: Color = Color(1.0, 0.8, 0.34)
+const COR_VALOR: Color = Color(0.96, 0.92, 0.8)
+const TAMANHO_NUMEROS: int = 24
 
 var _id_area: String = ""
 var _chefe: ChefeData
@@ -27,8 +34,12 @@ var _i_especial: int = 0
 @onready var situacao: Label = %Situacao
 @onready var basico: Button = %Basico
 @onready var especial: Button = %Especial
-@onready var detalhe_basico: Label = %DetalheBasico
-@onready var detalhe_especial: Label = %DetalheEspecial
+@onready var vitrine_basico: VitrineAtaque = %VitrineBasico
+@onready var vitrine_especial: VitrineAtaque = %VitrineEspecial
+@onready var descricao_basico: Label = %DescricaoBasico
+@onready var descricao_especial: Label = %DescricaoEspecial
+@onready var numeros_basico: GridContainer = %NumerosBasico
+@onready var numeros_especial: GridContainer = %NumerosEspecial
 @onready var aviso: Label = %AtaquesAviso
 @onready var dificuldade: Button = %Dificuldade
 @onready var detalhe_dificuldade: Label = %DetalheDificuldade
@@ -58,6 +69,9 @@ func abrir(id_area: String, chefe: ChefeData) -> void:
 	_i_especial = _indice_equipado(_especiais, GameState.especial_equipado)
 	aviso.visible = _basicos.size() < CATALOGO.basicos.size() or _especiais.size() < CATALOGO.especiais.size()
 	_atualizar_textos()
+	# As fotos começam do zero a cada vez que o painel abre (sem tiro parado no ar da última vez).
+	vitrine_basico.reiniciar()
+	vitrine_especial.reiniciar()
 	get_tree().paused = true
 	visible = true
 	# Foco no "Lutar!": dá para entrar direto na luta apertando A de novo.
@@ -146,17 +160,33 @@ func _atualizar_textos() -> void:
 		detalhe_dificuldade.text = _detalhe_dificuldade()
 	basico.text = "Básico: " + _com_setas(b.nome, _basicos.size())
 	especial.text = "Especial: " + _com_setas(e.nome, _especiais.size())
-	detalhe_basico.text = "%d de dano · %s tiros/s · +%d de carga por acerto" % [b.dano, _numero(b.tiros_por_segundo), b.carga_por_acerto]
-	if b.curva > 0.0:
-		detalhe_basico.text += " · persegue o chefe"
-	if e.duracao_disparo > 0.0:
-		detalhe_especial.text = "até %d de dano em %s s · fica parado disparando" % [e.dano, _numero(e.duracao_disparo)]
-	elif e.veneno_por_segundo > 0:
-		detalhe_especial.text = "%d de dano + veneno de %d/s por %s s" % [e.dano, e.veneno_por_segundo, _numero(e.duracao_veneno)]
-	elif e.lentidao > 0.0:
-		detalhe_especial.text = "%d de dano · chefe %d%% mais lento por %s s" % [e.dano, roundi(e.lentidao * 100.0), _numero(e.duracao_lentidao)]
-	else:
-		detalhe_especial.text = "%d de dano" % e.dano
+	descricao_basico.text = b.descricao
+	descricao_especial.text = e.descricao
+	_preencher(numeros_basico, TextoAtaque.numeros_basico(b, e.carga_necessaria))
+	_preencher(numeros_especial, TextoAtaque.numeros_especial(e))
+	vitrine_basico.mostrar_basico(b)
+	vitrine_especial.mostrar_especial(e)
+
+
+## Uma linha por número: rótulo à esquerda e valor à direita (o valor quebra linha se precisar).
+func _preencher(grade: GridContainer, linhas: Array[PackedStringArray]) -> void:
+	for filho in grade.get_children():
+		grade.remove_child(filho)
+		filho.queue_free()
+	for linha in linhas:
+		grade.add_child(_texto_numero(linha[0], COR_ROTULO))
+		var valor: Label = _texto_numero(linha[1], COR_VALOR)
+		valor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		valor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		grade.add_child(valor)
+
+
+func _texto_numero(texto: String, cor: Color) -> Label:
+	var rotulo := Label.new()
+	rotulo.text = texto
+	rotulo.add_theme_color_override("font_color", cor)
+	rotulo.add_theme_font_size_override("font_size", TAMANHO_NUMEROS)
+	return rotulo
 
 
 ## A Máquina não tem Normal/Expert (pedido do Eduardo): o botão mostra uma piada e não troca.
@@ -183,14 +213,6 @@ func _detalhe_dificuldade() -> String:
 ## Setas só quando há o que escolher.
 func _com_setas(nome: String, opcoes: int) -> String:
 	return "‹  %s  ›" % nome if opcoes > 1 else nome
-
-
-## 1.5 -> "1,5"; 5.0 -> "5" (vírgula decimal, como no GDD).
-func _numero(valor: float) -> String:
-	var texto: String = str(snappedf(valor, 0.1))
-	if texto.ends_with(".0"):
-		texto = texto.trim_suffix(".0")
-	return texto.replace(".", ",")
 
 
 func _on_lutar_pressed() -> void:

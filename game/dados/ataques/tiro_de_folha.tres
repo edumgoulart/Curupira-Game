@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_atq")
 nome = "Tiro de Folha"
+descricao = "Rajada de folhas cortantes, rápida e reta. Fácil de acertar de qualquer distância."
 dano = 4
 tiros_por_segundo = 5.0
 carga_por_acerto = 1

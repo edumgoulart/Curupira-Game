@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_atq")
 nome = "Feitiço Perseguidor"
+descricao = "Magia que vira sozinha atrás do chefe. Quase não erra, por isso tira menos."
 dano = 3
 tiros_por_segundo = 4.0
 carga_por_acerto = 1

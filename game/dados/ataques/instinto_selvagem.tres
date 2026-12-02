@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_esp")
 nome = "Instinto Selvagem"
+descricao = "Energia em forma de cabeça de onça. Um projétil grande que voa reto e rápido."
 cena_projetil = ExtResource("2_proj")
 animacao = "onca"
 som = &"especial_onca"

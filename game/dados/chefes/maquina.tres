@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/fase_chefe.gd" id="fase_chefe"]
 [ext_resource type="Script" path="res://scripts/combo_chefe.gd" id="combo_chefe"]
 [ext_resource type="Texture2D" path="res://assets/pixel/ui/derrota_retrato_maquina.png" id="retrato_derrota"]
+[ext_resource type="Texture2D" path="res://assets/pixel/ui/derrota_retrato_maquina_2.png" id="retrato_derrota_2"]
+[ext_resource type="PackedScene" path="res://scenes/drone_maquina.tscn" id="5_drone"]
 
 [sub_resource type="Resource" id="Combo_normal1_1"]
 script = ExtResource("combo_chefe")
@@ -43,7 +45,7 @@ atraso = 0.5
 [sub_resource type="Resource" id="Fase_normal2"]
 script = ExtResource("fase_chefe")
 comeca_com_vida = 0.0
-ataques = Array[StringName]([&"laser", &"bombas", &"pistoes", &"varredura"])
+ataques = Array[StringName]([&"laser", &"bombas", &"pistoes", &"varredura", &"drones"])
 combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_normal2_1"), SubResource("Combo_normal2_2"), SubResource("Combo_normal2_3")])
 chance_combo = 0.35
 fator_pausa = 0.9
@@ -55,9 +57,12 @@ frases_derrota = Array[String](["Probabilidade de vitória do Curupira: 0,0001%.
 nome = "Máquina de IA"
 id_progresso = "boss"
 texto_vitoria = "Você derrotou a Máquina de IA e salvou a floresta!"
-vida = 1000
-vida_segunda_fase = 1500
+vida = 800
+vida_segunda_fase = 1200
 fases_normal = Array[ExtResource("fase_chefe")]([SubResource("Fase_normal1"), SubResource("Fase_normal2")])
 cena_laser = ExtResource("2_laser")
 cena_bomba = ExtResource("3_bomba")
 cena_placa = ExtResource("4_placa")
+cena_drone = ExtResource("5_drone")
+retrato_derrota_segunda_vida = ExtResource("retrato_derrota_2")
+frases_derrota_segunda_vida = Array[String](["Você me fez cosquinha. Nem chegou perto.", "Você quebrou um painel. Já comprei outro com a madeira da sua floresta.", "Reiniciando floresta... Erro: floresta não encontrada.", "Esse 'quase' também estava nos meus cálculos.", "Atualização instalada. Curupira: versão descontinuada."])
