@@ -29,6 +29,9 @@ extends CharacterBody2D
 ## ou atirar interrompem. Sai na mira: cima e diagonal para cima; o resto vai para a frente.
 ## O dash tem efeito próprio (fantasmas, folhas, vento, corpo esticado) no node EfeitoDash.
 ## Encanto (coração do Boto): puxado para o lado do Boto por um tempo; visual no EfeitoEncanto.
+##
+## Sons (Audio.tocar_som, arquivos em assets/audio/efeitos/): pulo, pouso, dash, golpe_recebido,
+## derrota.
 
 enum Estado { PARADO, CORRENDO, PULANDO, CAINDO, AGACHADO, DASH, ESPECIAL, DERROTADO }
 ## Partes do especial: preparo (até o golpe sair), disparando (Canhão: o feixe) e recuperando.
@@ -232,6 +235,7 @@ func take_damage(amount: int, _from: Node) -> void:
 	if esta_invencivel():
 		return
 	vida.perder(amount)
+	Audio.tocar_som(&"golpe_recebido")
 	_retorno_do_golpe()
 	if vida.esta_viva():
 		_tempo_invencivel = dados_vida.invencibilidade_apos_golpe
@@ -278,6 +282,7 @@ func _atualizar_invencibilidade(delta: float) -> void:
 func _ao_zerar_vida() -> void:
 	estado = Estado.DERROTADO
 	_tempo_invencivel = 0.0
+	Audio.tocar_som(&"derrota")
 	derrotado.emit()
 
 
@@ -490,6 +495,7 @@ func _mover_horizontal() -> void:
 func _tentar_pular() -> void:
 	if _tempo_buffer_pulo > 0.0 and _tempo_coyote > 0.0:
 		velocity.y = -dados.velocidade_pulo
+		Audio.tocar_som(&"pulo")
 		# Zera as duas para o mesmo aperto não gerar um segundo pulo.
 		_tempo_buffer_pulo = 0.0
 		_tempo_coyote = 0.0
@@ -522,6 +528,7 @@ func _tentar_dash() -> bool:
 	# (_mover_horizontal já virou o Curupira se havia direção apertada).
 	velocity = Vector2(olhando_para * dados.distancia_dash / dados.duracao_dash, 0.0)
 	efeito_dash.comecar(olhando_para, dados.duracao_dash)
+	Audio.tocar_som(&"dash")
 	return true
 
 
@@ -552,6 +559,7 @@ func _atualizar_estado() -> void:
 	if is_on_floor():
 		if _estava_no_ar:
 			_tempo_pouso = FolhaSprites.duracao(sprite, &"pouso")
+			Audio.tocar_som(&"pouso")
 		var agachar: bool = Input.get_axis("aim_up", "crouch") > 0.0 and not Input.is_action_pressed("aim_lock") and not esta_encantado()
 		if agachar:
 			estado = Estado.AGACHADO

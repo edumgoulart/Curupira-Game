@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c17ooenxuxomf" path="res://scripts/creditos.gd" id="1_cred"]
 [ext_resource type="Theme" uid="uid://0ukwsfegmodb" path="res://dados/tema_menus.tres" id="2_tema"]
 [ext_resource type="PackedScene" uid="uid://bylaptpr0006w" path="res://scenes/fundo_menu.tscn" id="3_fundo"]
+[ext_resource type="Resource" path="res://dados/creditos.tres" id="4_dados"]
 
 [node name="Creditos" type="Control"]
 texture_filter = 1
@@ -14,12 +15,13 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_tema")
 script = ExtResource("1_cred")
+dados = ExtResource("4_dados")
 
 [node name="Fundo" parent="." instance=ExtResource("3_fundo")]
 layout_mode = 1
 
 [node name="Painel" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(900, 0)
+custom_minimum_size = Vector2(1240, 960)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -40,50 +42,18 @@ theme_override_font_sizes/font_size = 60
 text = "Obrigado por jogar!"
 horizontal_alignment = 1
 
-[node name="Jogo" type="Label" parent="Painel/Caixa"]
+[node name="Rolagem" type="ScrollContainer" parent="Painel/Caixa"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Curupira: O Protetor da Floresta"
-horizontal_alignment = 1
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
-[node name="Historia" type="Label" parent="Painel/Caixa"]
+[node name="Linhas" type="VBoxContainer" parent="Painel/Caixa/Rolagem"]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.77, 0.66, 1)
-theme_override_font_sizes/font_size = 36
-text = "A floresta está salva — por enquanto."
-horizontal_alignment = 1
-
-[node name="Separador" type="HSeparator" parent="Painel/Caixa"]
-layout_mode = 2
-
-[node name="Equipe" type="Label" parent="Painel/Caixa"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.34, 1)
-theme_override_font_sizes/font_size = 36
-text = "Equipe"
-horizontal_alignment = 1
-
-[node name="Arthur" type="Label" parent="Painel/Caixa"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Arthur Campello Gausmann — programação e negócios"
-horizontal_alignment = 1
-
-[node name="Eduardo" type="Label" parent="Painel/Caixa"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 36
-text = "Eduardo Maliszewski Goulart — programação e arte"
-horizontal_alignment = 1
-
-[node name="Separador2" type="HSeparator" parent="Painel/Caixa"]
-layout_mode = 2
-
-[node name="Ferramentas" type="Label" parent="Painel/Caixa"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.77, 0.66, 1)
-theme_override_font_sizes/font_size = 24
-text = "Feito em Godot 4 com GDScript"
-horizontal_alignment = 1
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
 
 [node name="Voltar" type="Button" parent="Painel/Caixa"]
 unique_name_in_owner = true

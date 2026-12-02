@@ -11,3 +11,4 @@ tiros_por_segundo = 5.0
 carga_por_acerto = 1
 velocidade_projetil = 1800.0
 cena_projetil = ExtResource("2_proj")
+som = &"tiro_folha"

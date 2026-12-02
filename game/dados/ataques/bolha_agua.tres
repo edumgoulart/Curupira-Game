@@ -12,3 +12,4 @@ carga_por_acerto = 6
 velocidade_projetil = 600.0
 cena_projetil = ExtResource("2_proj")
 fase_que_libera = "fase3"
+som = &"tiro_bolha"

@@ -34,3 +34,5 @@ extends Resource
 @export var animacao: String = "onca"
 ## Fase cujo chefe libera este especial ("" = especial inicial). Ex.: "fase1" = Mula sem Cabeça.
 @export var fase_que_libera: String = ""
+## Som ao disparar (Audio.tocar_som: assets/audio/efeitos/<som>.wav). Vazio = sem som.
+@export var som: StringName = &""

@@ -12,3 +12,5 @@ carga_por_acerto = 3
 velocidade_projetil = 1000.0
 cena_projetil = ExtResource("2_proj")
 fase_que_libera = "fase1"
+som = &"tiro_fogo"
+som_impacto = &"explosao_fogo"

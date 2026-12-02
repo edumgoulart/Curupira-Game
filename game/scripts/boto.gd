@@ -5,8 +5,8 @@ extends Chefe
 ##
 ## Cada ataque, na ordem em que acontece:
 ##   jato    — sorteia a altura: alto (acerta o Curupira em pé; abaixa-se) ou baixo (rente à
-##             areia; pula-se). No Normal, sempre alto. No aviso, afunda (ou sobe) na água até o bico ficar nessa
-##             altura, incha puxando água, e a água começa a sair do bico, fina, crescendo.
+##             areia; pula-se). Hoje as chances do boto_data.gd deixam sempre baixo, nas duas
+##             dificuldades. No aviso, afunda (ou sobe) na água até o bico ficar nessa altura, incha puxando água, e a água começa a sair do bico, fina, crescendo.
 ##             Então o jato sai reto da boca até a outra margem. Volta para a linha d'água no
 ##             fim do jato e fica parado (janela);
 ##   beijos  — fica um segundo olhando o Curupira, apaixonado (olho de coração), faz bico
@@ -135,6 +135,7 @@ func _jato(encadeado: bool) -> void:
 	var ajuste: float = minf(_d.ajuste_jato, aviso)
 	var crescida: float = minf(_d.crescida_jato, aviso - ajuste)
 	reiniciar(&"aviso_jato")
+	Audio.tocar_som(&"boto_aviso_jato")
 	if not await _ir_para_altura(_y_para_ponto_em(y_jato, &"jato", "bico"), ajuste):
 		return
 	if not await esperar(aviso - ajuste - crescida):
@@ -142,6 +143,7 @@ func _jato(encadeado: bool) -> void:
 	if not await _crescer_jato(crescida):
 		return
 	tocar(&"jato")
+	Audio.tocar_som(&"boto_jato")
 	var jato: JatoBoto = _d.cena_jato.instantiate()
 	jato.configurar(_direcao_arena(), duracao, _d.golpes_jato, _cor_agua())
 	jato.global_position = Vector2(ponto("bico").x, y_jato)
@@ -236,6 +238,7 @@ func _beijos() -> void:
 		coracao.x_origem = global_position.x
 		coracao.global_position = ponto("bico")
 		lancar_na_cena(coracao)
+		Audio.tocar_som(&"boto_beijo")
 		if not await esperar(_d.intervalo_beijos):
 			return
 	await tocar_e_esperar(&"fim_beijos")
@@ -255,6 +258,7 @@ func _chapeu() -> void:
 	var soltura: int = sprite.sprite_frames.get_frame_count(&"arremesso") - 1
 	var ajuste: float = minf(_d.ajuste_chapeu, _d.aviso_chapeu)
 	reiniciar(&"aviso_chapeu")
+	Audio.tocar_som(&"boto_aviso_chapeu")
 	if not await _ir_para_altura(_y_para_ponto_em(y_ida, &"arremesso", "nadadeira", soltura), ajuste):
 		return
 	# Termina de puxar o braço e segura, tremendo, até o fim do aviso.
@@ -274,6 +278,7 @@ func _chapeu() -> void:
 	chapeu.dano = _d.golpes_chapeu
 	chapeu.lancar(saida, virada, self, altura_volta - altura_ida, _d.duracao_ida_chapeu, _d.duracao_volta_chapeu)
 	lancar_na_cena(chapeu)
+	Audio.tocar_som(&"boto_chapeu")
 	# Enquanto o chapéu vai, estica a nadadeira para a frente e sobe (ou afunda) até ela ficar na
 	# altura da volta: o chapéu volta reto até ela.
 	reiniciar(&"fim_arremesso")
@@ -333,6 +338,8 @@ func _salto() -> void:
 	# O aviso dura o maior entre o .tres e a animação; ele afunda durante a animação.
 	var afundar: float = FolhaSprites.duracao(sprite, aviso_anim)
 	reiniciar(aviso_anim)
+	# Rasante: a cauda batendo; por cima: afundando reto.
+	Audio.tocar_som(&"boto_cauda" if rasante else &"boto_mergulho")
 	if rasante:
 		# Deita na diagonal e afunda até só a cabeça ficar de fora, batendo a cauda atrás.
 		var ultimo: int = sprite.sprite_frames.get_frame_count(animacao(aviso_anim)) - 1
@@ -369,6 +376,7 @@ func _salto() -> void:
 	_no_ar = true
 	_agua.mostrar(false)
 	_agua.respingar(de.x)
+	Audio.tocar_som(&"boto_splash")
 	var tempo: float = 0.0
 	var bolhas: int = 0
 	while tempo < duracao:
@@ -392,6 +400,7 @@ func _salto() -> void:
 	_no_ar = false
 	_agua.mostrar(true)
 	_agua.respingar(para.x)
+	Audio.tocar_som(&"boto_splash")
 	_no_lado_direito = not _no_lado_direito
 	_olhar_para_arena()
 	await tocar_e_esperar(&"emergir")

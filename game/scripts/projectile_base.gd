@@ -14,6 +14,8 @@ signal acertou(alvo: Area2D)
 
 ## Efeito criado no ponto de impacto (ex.: pequena explosão da Bola de Fogo). Opcional, só visual.
 @export var cena_impacto: PackedScene
+## Som ao bater (Audio.tocar_som). Quem preenche é o Atirador, com o som_impacto do AtaqueData.
+var som_impacto: StringName = &""
 ## Desenhos por direção (pixel art não gira). O desenho do node "Visual" é o de lado.
 ## Para baixo usa os de cima espelhados na vertical. Vazio = só espelha o de lado.
 @export var quadros_cima: Array[Texture2D] = []
@@ -119,6 +121,8 @@ func _on_screen_exited() -> void:
 
 
 func _impactar() -> void:
+	if som_impacto != &"":
+		Audio.tocar_som(som_impacto)
 	if cena_impacto:
 		var efeito: Node2D = cena_impacto.instantiate()
 		efeito.global_position = global_position

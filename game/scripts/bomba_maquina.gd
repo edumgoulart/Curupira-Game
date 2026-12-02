@@ -64,6 +64,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _explodir() -> void:
+	Audio.tocar_som(&"maq_explosao")
 	_explodiu = true
 	corpo.visible = false
 	area_aviso.visible = false

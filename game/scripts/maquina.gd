@@ -7,8 +7,10 @@ extends Chefe
 ##   laser      — a lente abre e uma linha fina segue o Curupira; trava e dispara;
 ##   bombas     — recolhe para o alto, os alçapões do teto abrem e caem N bombas
 ##                (uma no Curupira, as outras ao lado). Depois fica parada (janela);
-##   pistoes    — a lente olha o chão (aviso) e as placas do piso saltam em ondas na direção do
-##                Curupira; cada placa pisca antes de saltar;
+##   pistoes    — a lente olha o chão (aviso) e as placas do piso saltam em ondas da parede da
+##                direita até a da esquerda, sempre a arena inteira (pedido do Arthur: antes a onda
+##                saía de baixo dela para o lado do Curupira e ficava curta com ele à direita);
+##                cada placa pisca antes de saltar;
 ##   varredura  — desce até a altura do Curupira: laser reto na altura da cabeça (abaixar),
 ##                depois mira o chão e o ponto de impacto corre até a parede (pular). A linha fina
 ##                mostra cada passada antes.
@@ -97,6 +99,7 @@ func _novo_laser(golpes: int) -> LaserMaquina:
 func _laser() -> void:
 	avisar(true, COR_AVISO_MAQUINA)
 	reiniciar(&"aviso_laser")
+	Audio.tocar_som(&"maq_aviso_laser")
 	var laser := _novo_laser(_d.golpes_laser)
 	var tempo: float = 0.0
 	while tempo < _d.aviso_laser:
@@ -114,6 +117,7 @@ func _laser() -> void:
 	avisar(false)
 	tocar(&"laser")
 	laser.disparar()
+	Audio.tocar_som(&"maq_laser")
 	if not await esperar(_d.duracao_laser):
 		return
 	laser.apagar()
@@ -122,6 +126,7 @@ func _laser() -> void:
 
 func _bombas(encadeado: bool) -> void:
 	avisar(true, COR_AVISO_MAQUINA)
+	Audio.tocar_som(&"maq_aviso_bombas")
 	if not await tocar_e_esperar(&"aviso_bombas"):
 		return
 	avisar(false)
@@ -143,6 +148,7 @@ func _bombas(encadeado: bool) -> void:
 		bomba.get_node("Corpo").position.y = global_position.y - _chao()
 		bomba.explodiu.connect(func() -> void: pendentes[0] -= 1)
 		lancar_na_cena(bomba)
+	Audio.tocar_som(&"maq_bomba_cai")  # uma vez: as bombas caem juntas
 	if encadeado:
 		return  # as bombas caem sozinhas; o próximo ataque do combo já começa
 	while pendentes[0] > 0:
@@ -159,17 +165,20 @@ func _bombas(encadeado: bool) -> void:
 func _pistoes(encadeado: bool) -> void:
 	avisar(true, COR_AVISO_MAQUINA)
 	reiniciar(&"aviso_pistoes")
+	Audio.tocar_som(&"maq_aviso_pistoes")
 	if not await esperar(_d.aviso_pistoes):
 		return
 	avisar(false)
 	tocar(&"pistoes")
-	var lado: float = lado_do_alvo()
-	var inicio: float = global_position.x
-	var fim: float = lado * ARENA_MEIA_LARGURA
+	# Sempre da parede da direita até a da esquerda, cobrindo o chão todo, esteja o Curupira onde
+	# estiver: não há canto seguro, só pular cada placa quando ela passa.
+	var lado: float = -1.0
+	var inicio: float = ARENA_MEIA_LARGURA - _d.largura_placa / 2.0
+	var fim: float = -ARENA_MEIA_LARGURA
 	var velocidade: float = _d.velocidade_onda_pistoes
 	var duracao_total: float = 0.0
 	for onda in _d.ondas_pistoes:
-		# Placas lado a lado, saindo de baixo da Máquina até a parede do lado do Curupira.
+		# Placas lado a lado, da parede da direita até a da esquerda.
 		var x: float = inicio
 		while (fim - x) * lado > 0.0:
 			var placa: PlacaMaquina = _d.cena_placa.instantiate()
@@ -201,6 +210,7 @@ func _varredura() -> void:
 		return
 	avisar(false)
 	laser.disparar()
+	Audio.tocar_som(&"maq_varredura")
 	if not await esperar(_d.duracao_varredura_alta):
 		return
 	laser.apagar()
@@ -216,6 +226,7 @@ func _varredura() -> void:
 		return
 	avisar(false)
 	laser.disparar()
+	Audio.tocar_som(&"maq_varredura")
 	var tempo: float = 0.0
 	while tempo < _d.duracao_varredura_chao:
 		_apontar_no_chao(laser, lerpf(x0, x1, tempo / _d.duracao_varredura_chao))

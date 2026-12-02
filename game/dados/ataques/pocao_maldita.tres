@@ -14,3 +14,4 @@ duracao_veneno = 8.0
 cena_projetil = ExtResource("2_proj")
 animacao = "pocao"
 fase_que_libera = "fase2"
+som = &"especial_pocao"

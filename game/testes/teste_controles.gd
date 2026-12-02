@@ -83,6 +83,8 @@ func _process(_d: float) -> bool:
 		# troca: o ataque básico no L, que era da trava -> a trava fica com o J
 		var r: Dictionary = cfg.trocar_controle(&"attack_basic", _key(KEY_L), false)
 		_ok(_tecla(&"attack_basic") == KEY_L and _tecla(&"aim_lock") == KEY_J and r.outra == &"aim_lock", "ataque no L: a trava passa para o J (%s)" % r)
+		# com um controle ligado no PC as dicas começam no controle: força o teclado para conferir a tecla
+		ctl.tipo = ctl.TECLADO
 		_ok(ctl.bbcode("{attack_basic}").contains("tecla_l.png"), "a dica do ataque mostra o L")
 		# tecla que era só extra: pular na seta ↑ tira a seta de mirar, que continua no W
 		r = cfg.trocar_controle(&"jump", _key(KEY_UP), false)

@@ -36,6 +36,7 @@ func _ao_vencer() -> void:
 		return
 	var dados: Resource = chefe.dados
 	GameState.marcar_concluida(dados.id_progresso)
+	Audio.tocar_trilha(&"vitoria", 0.2)
 	if dados.texto_vitoria != "":
 		subtitulo.text = dados.texto_vitoria
 	else:

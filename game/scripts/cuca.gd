@@ -46,12 +46,14 @@ func _executar(nome: StringName, encadeado: bool = false) -> void:
 
 func _leque() -> void:
 	avisar(true, COR_AVISO_CUCA)
+	Audio.tocar_som(&"cuca_aviso_feitico")
 	reiniciar(&"aviso_feitico")
 	if not await esperar(_d.aviso_feitico):
 		return
 	avisar(false)
 	reiniciar(&"feitico")
 	_lancar_feiticos()
+	Audio.tocar_som(&"cuca_feitico")
 	if not await esperar(FolhaSprites.duracao(sprite, &"feitico")):
 		return
 	await tocar_e_esperar(&"fim_feitico")
@@ -75,12 +77,14 @@ func _lancar_feiticos() -> void:
 
 func _pocao(encadeado: bool) -> void:
 	avisar(true, COR_AVISO_CUCA)
+	Audio.tocar_som(&"cuca_aviso_pocao")
 	reiniciar(&"aviso_pocao")
 	if not await esperar(_d.aviso_pocao):
 		return
 	avisar(false)
 	reiniciar(&"pocao")
 	_jogar_pocao()
+	Audio.tocar_som(&"cuca_pocao")
 	if not await tocar_e_esperar(&"fim_pocao"):
 		return
 	if encadeado:
@@ -106,11 +110,13 @@ func _bote(encadeado: bool) -> void:
 	avisar(true, COR_AVISO_CUCA)
 	virar(lado > 0.0)
 	reiniciar(&"aviso_bote")
+	Audio.tocar_som(&"cuca_aviso_bote")
 	if not await esperar(_d.aviso_bote):
 		return
 	avisar(false)
 	contato.dano = _d.golpes_bote
 	tocar(&"bote")
+	Audio.tocar_som(&"cuca_bote")
 	if not await andar_ate(destino, _d.velocidade_bote):
 		return
 	contato.dano = dados.golpes_contato
@@ -127,6 +133,7 @@ func _bote(encadeado: bool) -> void:
 func _ninar() -> void:
 	var lado: float = lado_do_alvo()
 	avisar(true, COR_AVISO_CUCA)
+	Audio.tocar_som(&"cuca_aviso_ninar")
 	if not await tocar_e_esperar(&"aviso_ninar"):
 		return
 	if not await esperar(maxf(_d.aviso_ninar - FolhaSprites.duracao(sprite, &"aviso_ninar"), 0.0)):
@@ -150,6 +157,8 @@ func _soltar_nota(aguda: bool, lado: float) -> void:
 	nota.global_position = Vector2(ponto("boca").x, global_position.y - altura)
 	nota.lancar(Vector2(lado * _d.velocidade_notas, 0.0))
 	lancar_na_cena(nota)
+	# O som também avisa: grave = pular, aguda = abaixar.
+	Audio.tocar_som(&"cuca_nota_aguda" if aguda else &"cuca_nota_grave")
 
 
 func _ao_ser_derrotado() -> void:

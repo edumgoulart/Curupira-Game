@@ -46,6 +46,7 @@ func _physics_process(delta: float) -> void:
 			visual.trocar_quadros(visual.quadros)
 			visual.set_process(true)
 			forma.set_deferred("disabled", false)
+			Audio.tocar_som(&"maq_placa")
 		return
 	# Machuca só na metade de cima do movimento (os quadros do meio da animação).
 	var fim: float = visual.quadros.size() / visual.fps

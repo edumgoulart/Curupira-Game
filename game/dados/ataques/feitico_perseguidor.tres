@@ -14,3 +14,4 @@ cena_projetil = ExtResource("2_proj")
 curva = 540.0
 duracao_maxima = 3.0
 fase_que_libera = "fase2"
+som = &"tiro_feitico"

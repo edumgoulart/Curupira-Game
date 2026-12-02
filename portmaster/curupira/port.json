@@ -1,0 +1,38 @@
+{
+  "version": 4,
+  "name": "curupira.zip",
+  "items": [
+    "Curupira.sh",
+    "curupira"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Curupira: O Protetor da Floresta",
+    "porter": [
+      "Arthur Gausmann",
+      "Eduardo"
+    ],
+    "desc": "Boss-rush 2D de plataforma. O Curupira enfrenta a Mula sem Cabeça, a Cuca, o Boto e a Máquina de IA.",
+    "desc_md": null,
+    "inst": "Pronto para jogar.",
+    "inst_md": null,
+    "genres": [
+      "action",
+      "platformer"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": [
+      "godot_4.7.1.squashfs",
+      "weston_pkg_0.2.squashfs"
+    ],
+    "store": [],
+    "availability": "full",
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": ""
+  }
+}

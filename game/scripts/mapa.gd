@@ -63,12 +63,15 @@ var _falando_com_saci: bool = false
 @onready var caixa_aviso: Control = %CaixaAviso
 ## O texto do aviso tem o ícone do botão (DicaBotoes, posto no lugar do Label da cena).
 var aviso: DicaBotoes
+## O aviso "Portão selado" já estava na tela no frame anterior (o som toca só quando ele aparece).
+var _avisou_portao: bool = false
 @onready var painel: PainelFase = $PainelFase
 @onready var pausa: PausaMapa = $PausaMapa
 @onready var dialogo: DialogoMapa = $DialogoMapa
 
 
 func _ready() -> void:
+	Audio.tocar_trilha(&"mapa")
 	aviso = DicaBotoes.substituir(%Aviso)
 	curupira.cenario = cenario
 	curupira.position = cenario.ponto_de_partida(GameState.entrada_mapa)
@@ -176,8 +179,11 @@ func _atualizar_aviso() -> void:
 		aviso.modelo = AVISOS_BARREIRA[cenario.barreira_perto(curupira.position)]
 	elif cenario.perto_do_portao_trancado(curupira.position):
 		aviso.modelo = "Portão selado\nFalta libertar %s" % _lista_de_nomes(cenario.faltam_para_o_portao())
+		if not _avisou_portao:
+			Audio.tocar_som(&"portao_trancado")
 	else:
 		aviso.modelo = ""
+	_avisou_portao = cenario.perto_do_portao_trancado(curupira.position) and aviso.modelo.begins_with("Portão selado")
 	caixa_aviso.visible = aviso.modelo != ""
 
 

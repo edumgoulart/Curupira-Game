@@ -20,7 +20,9 @@ function aberturaCurupira(cam, id, p, x, y, espelho = false) {
 // chefe na pose parada, no x pedido (sx = 1 olha para a esquerda, −1 para a direita)
 function aberturaChefe(id, X, sx = 1, s = 0.3, t = 0.3) {
   const B = CHEFES_PX.find(b => b.id === id), q = B.estados.idle.quadro(s, t), cam = nova();
-  if (id === 'maquina') { const dx = X - q.R.X; q.R.X = X; q.R.cx += dx; }
+  // a Máquina da abertura fica na altura antiga (96), com o braço antigo: na luta ela desceu para
+  // o tiro alcançar (MAQ_CY), mas a cena 3 foi composta com ela lá em cima
+  if (id === 'maquina') { const dx = X - q.R.X; q.R.X = X; q.R.cx += dx; q.R.cy += 96 - MAQ_CY; q.R.braco = 52; }
   else { q.R.X = X; q.R.x = 0; q.R.sx = sx; }
   const info = { mula: mulaPx, cuca: cucaPx, boto: botoPx, maquina: maquinaPx }[id](cam, q.R, t, null);
   return { cam, info };

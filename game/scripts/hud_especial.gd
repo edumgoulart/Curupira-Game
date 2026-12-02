@@ -38,8 +38,12 @@ func _ready() -> void:
 
 
 func mostrar(novo_atual: int, novo_maximo: int) -> void:
+	var estava_cheia: bool = esta_cheia()
 	atual = novo_atual
 	maximo = maxi(novo_maximo, 1)
+	# A onça acende quando a barra acaba de encher (som "onca_acende").
+	if esta_cheia() and not estava_cheia:
+		Audio.tocar_som(&"onca_acende")
 	queue_redraw()
 
 

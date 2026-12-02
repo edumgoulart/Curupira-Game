@@ -21,6 +21,7 @@ var _saindo: bool = false
 
 
 func _ready() -> void:
+	Audio.tocar_trilha(&"tema")
 	# a dica de cima com o ícone do botão (teclado ou controle) no lugar do texto da cena
 	var dica: DicaBotoes = DicaBotoes.substituir($Dica)
 	dica.modelo = "{confirmar} continuar    {pause} pular"

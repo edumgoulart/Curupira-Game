@@ -22,3 +22,7 @@ extends Resource
 @export var duracao_maxima: float = 0.0
 ## Fase cujo chefe libera este ataque ("" = ataque inicial). Ex.: "fase1" = Mula sem Cabeça.
 @export var fase_que_libera: String = ""
+## Som de cada tiro (Audio.tocar_som: assets/audio/efeitos/<som>.wav). Vazio = sem som.
+@export var som: StringName = &""
+## Som quando o projétil bate (ex.: a explosão da Bola de Fogo). Vazio = sem som.
+@export var som_impacto: StringName = &""

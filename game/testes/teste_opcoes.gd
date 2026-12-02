@@ -29,7 +29,7 @@ func _process(_d: float) -> bool:
 		var musica: HSlider = tela.get_node("%VolumeMusica")
 		musica.value = 30
 		var i: int = AudioServer.get_bus_index(&"Musica")
-		_ok(cfg.volume("musica") == 30 and absf(AudioServer.get_bus_volume_db(i) - linear_to_db(0.3)) < 0.01, "slider da música muda o barramento (%.1f dB)" % AudioServer.get_bus_volume_db(i))
+		_ok(cfg.volume("musica") == 30 and absf(AudioServer.get_bus_volume_db(i) - linear_to_db(0.3 * 0.3)) < 0.01, "slider da música muda o barramento (%.1f dB)" % AudioServer.get_bus_volume_db(i))
 		_ok(tela.get_node("%ValorMusica").text == "30%", "valor da música na tela: %s" % tela.get_node("%ValorMusica").text)
 		var efeitos: HSlider = tela.get_node("%VolumeEfeitos")
 		efeitos.value = 0
@@ -44,6 +44,12 @@ func _process(_d: float) -> bool:
 		_ok(cfg.modo_teste() and gs.boss_liberado() and gs.liberado("fase1"), "ligado: Máquina e ataques liberados")
 		botao.button_pressed = false
 		_ok(not gs.boss_liberado(), "desligado de novo: volta ao normal")
+		var tela_cheia: CheckButton = tela.get_node("%TelaCheia")
+		_ok(tela_cheia.visible and tela_cheia.button_pressed, "tela cheia aparece e começa ligada")
+		tela_cheia.button_pressed = false
+		var lido2 := ConfigFile.new()
+		_ok(not cfg.tela_cheia() and lido2.load("user://configuracoes.cfg") == OK and lido2.get_value("tela", "tela_cheia", true) == false, "desligar a tela cheia fica salvo")
+		tela_cheia.button_pressed = true
 		cfg.mudar_volume("efeitos", 80)
 		cfg.mudar_volume("musica", 80)
 		tela.queue_free()

@@ -18,12 +18,15 @@ extends ChefeData
 ## Quanto tempo o jato alto fica ligado (s). v1.0: 0,5.
 @export_range(0.1, 3.0, 0.05, "suffix:s") var duracao_jato: float = 0.5
 ## Quanto tempo o jato baixo fica ligado (s). Mais curto, porque pular por cima pede tempo
-## certo: o Curupira fica acima de 60 px por ~0,67 s num pulo. v1.0: 0,35.
-@export_range(0.1, 3.0, 0.05, "suffix:s") var duracao_jato_baixo: float = 0.35
+## certo: o Curupira fica acima de 60 px por ~0,67 s num pulo. v1.0: 0,35; pedido do Arthur
+## (jato sempre baixo e mais curto, para dar para pular): 0,3.
+@export_range(0.1, 3.0, 0.05, "suffix:s") var duracao_jato_baixo: float = 0.3
 ## Chance de o jato vir baixo (pula-se) em vez de alto (abaixa-se), no Expert. v1.0: 0,5.
-@export_range(0.0, 1.0, 0.05) var chance_jato_baixo: float = 0.5
-## A mesma chance no Normal. Pedido do Eduardo: no Normal o jato vem sempre alto (abaixa-se): 0.
-@export_range(0.0, 1.0, 0.05) var chance_jato_baixo_normal: float = 0.0
+## Pedido do Arthur: o Boto tinha ataques demais que se desviam abaixando, então o jato vem
+## sempre baixo: 1. O jato alto continua no código (é só baixar a chance).
+@export_range(0.0, 1.0, 0.05) var chance_jato_baixo: float = 1.0
+## A mesma chance no Normal. Era 0 (sempre alto, pedido do Eduardo); agora 1, como no Expert.
+@export_range(0.0, 1.0, 0.05) var chance_jato_baixo_normal: float = 1.0
 ## Altura do meio do jato acima da areia (px). O jato tem 28 px de espessura.
 ## Alto: acerta o Curupira em pé (172 px de altura) e passa 30 px por cima dele agachado
 ## (86 px). Antes ficava a ~200 px e passava por cima do Curupira em pé. v1.0: 130.

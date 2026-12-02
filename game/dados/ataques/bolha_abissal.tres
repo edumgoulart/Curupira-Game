@@ -14,3 +14,4 @@ duracao_lentidao = 6.0
 cena_projetil = ExtResource("2_proj")
 animacao = "bolha"
 fase_que_libera = "fase3"
+som = &"especial_bolha"

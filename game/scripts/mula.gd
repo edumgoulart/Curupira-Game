@@ -9,7 +9,7 @@ extends Chefe
 ##                No Expert são mais bolas, altas (abaixar) e baixas (pular) misturadas: antes de
 ##                cada bola que muda de altura ela troca de pose (o aviso da altura);
 ##   pisoteio   — empina e segura no alto (aviso), bate as patas e solta a onda de fogo, que
-##                cresce conforme se afasta: pula-se perto da Mula; longe, não dá mais;
+##                cresce conforme se afasta, até um tamanho que ainda dá para pular (mula_data.gd);
 ##   investida  — agacha e raspa a pata da frente na terra duas vezes, como cavalo antes de
 ##                correr (aviso), corre até a parede do lado do Curupira e fica tonta. Pula-se por
 ##                cima ou dash.
@@ -75,6 +75,7 @@ func _bolas() -> void:
 	var lado: float = lado_do_alvo()
 	var altas: Array[bool] = _sortear_alturas()
 	avisar(true)
+	Audio.tocar_som(&"mula_aviso_bolas")
 	tocar(&"aviso_bolas_alto" if altas[0] else &"aviso_bolas")
 	if not await esperar(_d.aviso_bolas):
 		return
@@ -123,11 +124,13 @@ func _lancar_bola(lado: float, alta: bool) -> void:
 	bola.global_position = Vector2(ponto("boca").x, global_position.y - (_d.altura_bola_alta if alta else _d.altura_bola))
 	bola.lancar(lado, _d.velocidade_horizontal_bola)
 	lancar_na_cena(bola)
+	Audio.tocar_som(&"mula_cuspe")
 
 
 func _pisoteio() -> void:
 	var lado: float = lado_do_alvo()
 	avisar(true)
+	Audio.tocar_som(&"mula_relincho")
 	if not await tocar_e_esperar(&"aviso_pisoteio"):
 		return
 	# Segura no alto o resto do aviso.
@@ -153,6 +156,7 @@ func _soltar_onda(lado: float) -> void:
 	onda.global_position = Vector2(ponto("frente").x, global_position.y)
 	onda.lancar(lado, _d.velocidade_onda, (_d.escala_onda_longe - 1.0) / maxf(_d.distancia_onda_longe, 1.0), _d.escala_onda_max)
 	lancar_na_cena(onda)
+	Audio.tocar_som(&"mula_pisada")
 
 
 func _investida(encadeado: bool) -> void:
@@ -161,6 +165,7 @@ func _investida(encadeado: bool) -> void:
 	avisar(true)
 	# Agacha e raspa a pata da frente na terra: a animação inteira é o aviso.
 	tocar(&"aviso_investida")
+	Audio.tocar_som(&"mula_raspar")
 	if not await esperar(_d.aviso_investida):
 		return
 	avisar(false)
@@ -168,9 +173,11 @@ func _investida(encadeado: bool) -> void:
 	contato.dano = _d.golpes_investida
 	virar(lado > 0.0)
 	tocar(&"galope")
+	Audio.tocar_som(&"mula_galope")
 	if not await andar_ate(parede, _d.velocidade_investida):
 		return
 	contato.dano = dados.golpes_contato
+	Audio.tocar_som(&"mula_batida")
 	if not await tocar_e_esperar(&"batida"):
 		return
 	if not encadeado:
@@ -284,6 +291,7 @@ func _criar_meteoro(x: float, aviso: float, espera: float) -> void:
 ## espalhada = na rajada do Expert: cada pedra sobe num ângulo e numa velocidade um pouco
 ## diferentes, em leque, para parecer uma chuva saindo dela.
 func _meteoro_subindo(espalhada: bool = false) -> void:
+	Audio.tocar_som(&"mula_meteoro_sobe")
 	var pedra := Sprite2D.new()
 	pedra.add_to_group("ataques_chefe")
 	pedra.texture = TEXTURA_METEORO_SUBINDO

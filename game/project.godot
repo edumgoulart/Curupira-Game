@@ -21,6 +21,7 @@ Configuracoes="*res://scripts/configuracoes.gd"
 GameState="*uid://bt6ju2vpqvxow"
 Audio="*res://scripts/audio.gd"
 Controles="*res://scripts/controles.gd"
+ControlesR36S="*res://scripts/controles_r36s.gd"
 
 [display]
 
@@ -29,6 +30,7 @@ window/size/viewport_height=1080
 window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/stretch/aspect.r36s="keep"
 
 [input]
 
@@ -131,3 +133,5 @@ aim_lock={
 
 rendering_device/driver.windows="d3d12"
 renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.r36s="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

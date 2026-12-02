@@ -44,6 +44,10 @@ signal _passo(delta: float)
 enum EstadoLuta { ESPERANDO, ATACANDO, TRANSICAO, DERROTADO }
 
 ## Meia largura da arena (px): as paredes ficam em ±960 (arena centrada na câmera).
+## Música de cada luta (Audio.tocar_trilha), pelo id de progresso do ChefeData.
+const TRILHA_DA_LUTA: Dictionary = {
+	"fase1": &"luta_mula", "fase2": &"luta_cuca", "fase3": &"luta_boto", "boss": &"luta_maquina",
+}
 const ARENA_MEIA_LARGURA: float = 960.0
 
 ## Cor do brilho durante os avisos (telegrafo visual). Só visual.
@@ -120,6 +124,8 @@ var _timer_lentidao: Timer
 
 
 func _ready() -> void:
+	if dados:
+		Audio.tocar_trilha(TRILHA_DA_LUTA.get(dados.id_progresso, &""))
 	add_to_group("chefes")  # o Feitiço Perseguidor procura alvos neste grupo
 	hurtbox.golpe_recebido.connect(take_damage)
 	hurtbox.efeito_recebido.connect(_ao_receber_efeito)
@@ -303,6 +309,7 @@ func _transicao_de_fase() -> bool:
 	_virar_para_alvo()
 	EfeitosTela.tremer(self, TREMOR_TRANSICAO_PX, TREMOR_TRANSICAO_DURACAO)
 	EfeitosTela.clarao(self, COR_CLARAO_TRANSICAO, DURACAO_CLARAO_TRANSICAO)
+	Audio.tocar_som(&"chefe_transicao")
 	_piscar(1.0, 0.4)
 	var duracao: float = maxf(FolhaSprites.duracao(sprite, animacao(&"transicao")), dados.duracao_transicao)
 	reiniciar(&"transicao")
@@ -471,6 +478,7 @@ func _soltar_faisca(from: Node) -> void:
 	if _tempo_acerto > 0.0 or not (from is Node2D):
 		return
 	_tempo_acerto = INTERVALO_ACERTO
+	Audio.tocar_som(&"chefe_acerto")
 	var faisca: Node2D = CENA_ACERTO.instantiate()
 	faisca.global_position = (from as Node2D).global_position
 	get_tree().current_scene.add_child(faisca)
@@ -685,5 +693,6 @@ func _ao_zerar_vida() -> void:
 	get_tree().call_group("ataques_chefe", "queue_free")
 	_ao_ser_derrotado()
 	reiniciar(&"derrota")
+	Audio.tocar_som(&"chefe_derrota")
 	chefe_derrotado.emit()
 	print("%s derrotado(a)!" % dados.nome)

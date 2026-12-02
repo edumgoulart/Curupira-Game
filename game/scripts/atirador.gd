@@ -51,7 +51,9 @@ func tentar_atirar(direcao: int, multiplicador: float = 1.0, angulo: float = 0.0
 	var projetil: Projetil = _criar(ataque.cena_projetil, ataque.dano, ataque.velocidade_projetil, direcao, angulo)
 	projetil.curva = ataque.curva
 	projetil.duracao_maxima = ataque.duracao_maxima
+	projetil.som_impacto = ataque.som_impacto
 	_lancar(projetil)
+	Audio.tocar_som(ataque.som)
 	# Só o básico carrega o especial: cada acerto soma a carga do ataque equipado.
 	var carga: int = ataque.carga_por_acerto
 	projetil.acertou.connect(func(alvo: Area2D) -> void:
@@ -82,6 +84,7 @@ func atirar_especial(direcao: int, angulo: float = 0.0) -> void:
 		projetil.duracao_lentidao = especial.duracao_lentidao
 		projetil.e_especial = true
 		_lancar(projetil)
+	Audio.tocar_som(especial.som)
 	disparou.emit()
 
 

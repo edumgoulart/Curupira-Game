@@ -1652,9 +1652,13 @@ function painelCaindoPx(cam, p0, u, ang0) {
     if (k < 0.6) faiscasPx(cam, c.x, c.y - 2, k / 0.6, 5, 23);
   }
 }
+// MAQ_CY: altura do Núcleo parado. Era 96; pedido do Arthur: lá em cima nem pulando o tiro
+// alcançava. Em 140 o tiro reto acerta pulando, mas não parado no chão (a lente fica ~50 px
+// acima da cabeça do Curupira em pé). O braço ficou mais comprido (braco) para alcançar.
+const MAQ_CY = 140;
 function maqBase(t) {
   return {
-    X: 380, cx: 380 + Math.sin(t * 0.9) * 4, cy: 96 + Math.sin(t * 1.7) * 2.5, ang: Math.sin(t * 0.9) * 4,
+    X: 380, cx: 380 + Math.sin(t * 0.9) * 4, cy: MAQ_CY + Math.sin(t * 1.7) * 2.5, ang: Math.sin(t * 0.9) * 4, braco: 112,
     olhar: pt(Math.round(Math.sin(t * 0.7) * 1.4), Math.round(Math.cos(t * 1.1) * 0.8)), abre: 1, brilho: 0, lente: PMQ.lente,
     abas: 0, quebrado: 0, treme: 0, cabos: Math.sin(t * 2), estagio: 1, fio: 1
   };
@@ -1663,7 +1667,7 @@ function maquinaPx(cam, R, t) {
   const E = 1.3, C = pt(R.cx, R.cy), A = p => soma(C, rot(mul(p, E), R.ang));   // E: tamanho do Núcleo
   // braço: ombro no trilho do teto, cotovelo dobrando para a direita, punho no alto da casca
   const ombro = pt(R.X + 22, MAQ_TETO + 2), punho = A(pt(6, -18));
-  const d = Math.hypot(punho.x - ombro.x, punho.y - ombro.y), L1 = 52;
+  const d = Math.hypot(punho.x - ombro.x, punho.y - ombro.y), L1 = R.braco || 52;
   const meio = lerp(ombro, punho, 0.5), dobra = Math.sqrt(Math.max(0, (L1 / 2) ** 2 - (d / 2) ** 2));
   const cot = soma(meio, mul(pt((punho.y - ombro.y) / d, -(punho.x - ombro.x) / d), -dobra));
   let parte = nova();
@@ -1968,7 +1972,7 @@ const MAQ_ESTADOS = {
     quadro(s, t) {
       const R = maqBase(t);
       const k = suave(trecho(s, 0.3, 1.2));
-      R.cy = mix(R.cy, 150, k); R.ang = mix(R.ang, 28, k) + (s < 1.2 ? Math.sin(t * 40) * 3 * (1 - k) : 0); R.cx += 10 * k;
+      R.cy = mix(R.cy, MAQ_CY + 44, k); R.ang = mix(R.ang, 28, k) + (s < 1.2 ? Math.sin(t * 40) * 3 * (1 - k) : 0); R.cx += 10 * k;
       R.quebrado = clamp(s / 0.6, 0, 1); R.abas = 0; R.estagio = 2;
       R.lente = s < 1.4 ? (Math.floor(t * 12) % 3 ? PMQ.lente : null) : s < 2.2 ? null : '#5CF28A';
       R.abre = s < 2.2 ? 0.4 : 1; R.olhar = pt(0, 1); R.cabos = 0;

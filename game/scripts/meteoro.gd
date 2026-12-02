@@ -142,6 +142,7 @@ func _atualizar_brilho() -> void:
 ## Impacto: a bola some num estouro. O estouro vai para a arena (e não fica no meteoro)
 ## para terminar de sumir mesmo depois que o meteoro já foi apagado.
 func _estourar() -> void:
+	Audio.tocar_som(&"mula_meteoro_cai")
 	fogo.visible = false
 	if cena_estouro == null:
 		return

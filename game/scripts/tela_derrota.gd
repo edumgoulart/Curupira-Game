@@ -37,6 +37,7 @@ func _ready() -> void:
 
 
 func _ao_derrotar() -> void:
+	Audio.tocar_trilha(&"derrota", 0.2)
 	# process_always = false: se o jogador pausar nesse 1 s, a espera também pausa.
 	await get_tree().create_timer(ATRASO, false).timeout
 	_preencher()

@@ -14,3 +14,4 @@ carga_necessaria = 100
 cena_projetil = ExtResource("2_feixe")
 animacao = "canhao"
 fase_que_libera = "fase1"
+som = &"especial_canhao"

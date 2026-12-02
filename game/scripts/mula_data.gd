@@ -45,12 +45,15 @@ extends ChefeData
 ## sempre a mesma. v1.0: 650.
 @export var velocidade_onda: float = 800.0
 ## A onda cresce conforme se afasta da Mula (pedido do Eduardo). Depois de andar esta distância
-## (px) ela está com escala_onda_longe (3 = 216 px de altura), alta demais para pular: no terço
-## da arena mais longe da Mula não se pula mais, e quem vê a onda corre para perto dela.
+## (px) ela está com escala_onda_longe. Era 3 (216 px de altura, alta demais para pular, até 3,5);
+## pedido do Arthur: no fim ela ficava grande demais e machucava mesmo desviando, então agora
+## cresce até 1,75 e para (126 px de altura e 175 de largura). Conta: o pulo deixa os pés acima
+## de 126 px por ~0,5 s e a onda leva ~0,28 s para passar pelo Curupira, então sobra ~0,2 s de
+## folga para acertar o pulo em qualquer ponto da arena. Pular a partir de 2 fica apertado.
 @export var distancia_onda_longe: float = 850.0
-@export_range(1.0, 5.0, 0.25) var escala_onda_longe: float = 3.0
-## Tamanho máximo da onda (escala), para não cobrir a tela toda.
-@export_range(1.0, 5.0, 0.25) var escala_onda_max: float = 3.5
+@export_range(1.0, 5.0, 0.25) var escala_onda_longe: float = 1.75
+## Tamanho máximo da onda (escala). Ver acima: acima de ~1,75 fica difícil pular.
+@export_range(1.0, 5.0, 0.25) var escala_onda_max: float = 1.75
 ## Golpes da onda. v1.0: 1.
 @export var golpes_onda: int = 1
 ## Quantas ondas por pisada (uma atrás da outra). v1.0: 1.

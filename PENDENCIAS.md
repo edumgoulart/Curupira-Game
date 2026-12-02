@@ -58,8 +58,8 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - Mula e Cuca: depois da investida e do bote, ficam do outro lado (não voltam de costas) e os
     ataques seguintes saem espelhados. Na transição, a Mula empina e a caixa dela cresce;
     conferir se encostar nela ali é justo;
-  - Boto: o jato ora alto (abaixar), ora baixo (pular); o chapéu ora baixo→alto, ora
-    alto→baixo;
+  - Boto: o jato sempre baixo (pular; ver "Ajustes do Arthur" abaixo); o chapéu ora
+    baixo→alto, ora alto→baixo;
   - **os avisos dos ataques** (pedido do Eduardo: "não dá pra saber onde vai cair", e depois
     "o quadradão deixa muito fácil"). Saíram as faixas listradas; o aviso é a pose do chefe.
     Conferir em cada luta:
@@ -290,10 +290,9 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     Agora só somem no chão e na parede (`Hitbox.e_mundo`). O `game/testes/teste_dano_projeteis.gd`
     passou 8/8 em cada caso (antes: 0 a 5 de 8). Conferir no F6 pulando, caindo e agachando;
   - nos dois níveis: a onda de fogo do pisoteio mais rápida (650 → 800 px/s, `velocidade_onda`)
-    e crescendo conforme se afasta da Mula: com 850 px andados fica 3× maior (216 px de altura),
-    alta demais para pular, até no máximo 3,5× (`distancia_onda_longe`, `escala_onda_longe`,
-    `escala_onda_max`). Ver se dá para perceber que é preciso correr para perto da Mula. O dash
-    (invencível) ainda passa por ela, mesmo grande;
+    e crescendo conforme se afasta da Mula (`distancia_onda_longe`, `escala_onda_longe`,
+    `escala_onda_max`). Ia até 3,5×, alta demais para pular; agora para em 1,75× (ver "Ajustes do
+    Arthur" abaixo);
   - nos dois níveis: as bolas com a mesma velocidade, mas o espaço entre elas sorteado de 0,35 s até o dobro,
     0,7 s (`intervalo_bolas` e `intervalo_bolas_max`). Ver se dá para ler quando cabe pular
     entre duas e quando é melhor pular por cima de todas ou dar dash;
@@ -326,8 +325,9 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     na altura da volta. O chapéu volta reto até a nadadeira, ele pega ali, põe na cabeça e só
     então volta para a linha d'água (`sem_chapeu` e `pega_chapeu` novas no gerador). Ver se a
     pega fica natural e se dá para ler a altura da volta pela nadadeira esticada;
-  - **Normal:** o chapéu vai sempre baixo (pular) e volta alto (abaixar), e o jato vem sempre alto
-    (abaixar) (`chance_chapeu_invertido_normal` e `chance_jato_baixo_normal` = 0). O aviso do
+  - **Normal:** o chapéu vai sempre baixo (pular) e volta alto (abaixar)
+    (`chance_chapeu_invertido_normal` = 0). O jato agora vem sempre baixo nos dois níveis (ver
+    "Ajustes do Arthur" abaixo). O aviso do
     jato, do salto por cima e do rasante tem 0,3 s a mais (`aviso_extra_normal`). O Expert ficou
     como estava;
   - **vida:** 1200 no Normal e 1600 no Expert (`vida_extra_expert` = 400), como a Mula. O GDD e o
@@ -400,6 +400,25 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     botão "Opções", que abre a mesma tela por cima da pausa, sem o fundo animado. B, Esc, Start ou
     "Voltar" fecham e voltam para a pausa. Ver se a navegação no controle fica certa (o foco volta no
     botão "Opções").
+- **Port para o R36S (PortMaster)**, ninguém rodou no aparelho ainda. Gerar com
+  `portmaster/gerar_port.sh` e copiar `game/build/r36s/curupira/*` para a pasta `ports/` do
+  cartão. Usa o runtime Godot 4.7.1 do PortMaster, que é baixado sozinho. No aparelho, o jogo
+  roda em Compatibility e com faixas pretas em cima e embaixo (feature tag `r36s` no
+  `project.godot`), e o PC continua igual. Observar:
+  - se abre (se não abrir, ler `ports/curupira/log.txt`);
+  - se os botões batem: A pula, B dash, X tiro, Y especial, L2 trava a mira, Start pausa, e o
+    direcional e o analógico andam e miram. Select + Start fecha o jogo. No console o
+    `gptokeyb` troca cada botão por uma tecla (`portmaster/curupira/curupira.gptk`), e o
+    `scripts/controles_r36s.gd` (autoload, só com a tag `r36s`) faz as setas andarem e o L
+    voltar nos menus. A mira fica em 8 direções fixas, sem analógico fino;
+  - se a luta fica lenta (o pior caso deve ser a Mula, com meteoros e o fundo de fogo);
+  - se o save fica guardado depois de fechar (fica em `ports/curupira/conf/`).
+  - O `export_presets.cfg` só tem o preset R36S. Os de Linux e Windows do TDD 15.2 ainda
+    não existem.
+  - Com o padrão novo do teclado (dash no Shift, trava da mira no L), o `curupira.gptk` passou
+    a mandar B → Shift e L2 → L, e o `controles_r36s.gd` usa o Shift para voltar nos menus.
+    Se alguém trocar as teclas em Opções > Controles no aparelho, os botões deixam de bater
+    com o gptokeyb. Decidir se a tela de Controles some no R36S ou se fica assim.
 
 - **Saci e o treino (tutorial)**, pedido do Eduardo: o Saci fica embaixo da samaúma, no mapa, e
   falar com ele leva a um treino no estilo do tutorial do Cuphead (uma fase que rola para o lado,
@@ -504,6 +523,67 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
   - estourar um coração do Boto com tiro **não** enche mais a barra do especial (acertar o
     Boto continua enchendo);
   - a tela antiga `level_select` foi apagada: o menu leva ao mapa como antes.
+
+- **Áudio (feito pelo Claude com o Arthur escolhendo de ouvido).** Música e efeitos são gerados por
+  código em `art/audio/gerador/` (Python puro): os sons são do projeto, sem licença de terceiros.
+  `gerar.py <lote> <pasta>` faz uma página para ouvir as opções; `gerar.py exportar <som> <opção>
+  <arquivo>` grava a escolhida em `game/assets/audio/`. Ouvir no F6:
+  - as 8 trilhas: tema (abertura, menu, créditos), mapa (também no treino do Saci), uma por luta
+    (Boto em frevo malandro) e as vinhetas de vitória e derrota. Ver se o laço emenda sem "tic";
+  - os sons da interface (mover, confirmar, voltar, portão selado), do Curupira (pulo, pouso,
+    dash, golpe, derrota, onça acendendo) e de cada tiro e especial; volumes em
+    `dados/audio/sons.tres`. A Poção Maldita toca o som inteiro (jogar, quebrar, borbulhar) ao
+    jogar, não ao bater;
+  - os chefes: acerto (baixo, para não cansar), transição de fase, derrota com o chip, e o aviso e o
+    golpe de cada ataque (`Audio.tocar_som` nos scripts de cada chefe, em `meteoro.gd`,
+    `bomba_maquina.gd` e `placa_maquina.gd`). Ver se cada aviso ajuda a ler o ataque a tempo e se
+    as notas da Canção de ninar (grave = pular, aguda = abaixar) se distinguem de ouvido;
+  - **volume equilibrado:** todo efeito sai do gerador com a mesma altura percebida (-16 LUFS,
+    medida da ITU BS.1770) e toda música a -23 LUFS, por baixo dos efeitos. O `sons.tres` fica em
+    0 dB, menos os repetitivos (-4: Folha, Feitiço, placa, pouso, mover; -2: acerto no chefe).
+    Os sliders das Opções agora seguem curva quadrática (50% = -12 dB). Ver se nada some nem
+    estoura, e se a música fica atrás dos avisos dos ataques sem sumir.
+  - **TDD 13 diverge:** não há autoload `Musica`; é o `Audio` com `tocar_trilha(&"nome")` e
+    `tocar_som(&"nome")`, arquivos `.wav` (com QOA na importação) em vez de `.ogg`, e o som de
+    cada ataque no campo `som`/`som_impacto` do `AtaqueData`/`EspecialData`. Atualizar o TDD.
+
+- **Menu, Opções e Créditos (F6 em `main_menu`, `options_menu` e `creditos`)**, o que faltava do
+  GDD. Passou no `teste_opcoes.gd` e foi visto em print, mas ninguém mexeu:
+  - **menu inicial:** faixa embaixo com o botão de cada ação (andar, pular, atirar, especial, dash,
+    travar mira). Ver se troca sozinha entre teclado e controle e se segue as teclas trocadas em
+    Opções > Controles;
+  - **Opções:** saiu o aviso "Ainda não há música..." e entrou "Tela cheia" (A liga e desliga).
+    Desligada, o jogo vira uma janela com 3/4 da tela, no meio. Fica no `configuracoes.cfg` e vale
+    ao abrir de novo. Não aparece no R36S. Ver se não briga com a janela embutida do editor;
+  - **Créditos:** sobem sozinhos depois de 2 s (↑/↓ rolam na mão), com equipe, arte, áudio,
+    ferramentas, agradecimentos e a licença MIT do Godot (obrigatória no jogo distribuído; vem do
+    próprio motor). O texto está em `dados/creditos.tres` (`# título`, `> texto menor`) e igual
+    no `CREDITS.md` da raiz: mudar os dois juntos. Conferir os agradecimentos, se "Claude Code" fica
+    em Ferramentas e quem desenhou as folhas do dash (`assets/efeitos/folha.png`, marcada
+    "confirmar" no `CREDITS.md`);
+  - **TDD diverge:** a tela cheia fica no `configuracoes.cfg`, não no `save.cfg` (14.2), e o
+    `CreditosData` tem um texto só em vez de uma lista de linhas (15.4).
+
+- **Ajustes do Arthur depois de jogar (F6 em `level4`, `level3` e `level1`).** Passou no teste
+  das lutas e no `verificar_desvio.gd`, mas ninguém jogou:
+  - **Máquina mais baixa:** lá em cima nem pulando o tiro alcançava. O Núcleo parado desceu 176 px
+    (no gerador, `MAQ_CY` = 140 em `chefes_px.js`, era 96) e o braço ficou mais comprido, com o
+    cotovelo dobrado. Medido no jogo: atirando reto parado no chão não acerta; pulando e atirando
+    reto acerta na metade de cima do pulo. Na abertura (cena 3) ela continua na altura antiga.
+    Ver se encostar nela pulando por baixo é justo (o contato dela também desceu);
+  - **Máquina, piso traiçoeiro:** as placas saltam sempre da parede da direita até a da esquerda,
+    a arena inteira, esteja o Curupira onde estiver (antes saíam de baixo dela para o lado dele e
+    ficavam curtas). Ver se dá para pular cada onda e se a segunda, mais rápida, não fica injusta;
+  - **Boto, jato:** sempre baixo, nas duas dificuldades (`chance_jato_baixo` e
+    `chance_jato_baixo_normal` = 1 no `boto_data.gd`), e mais curto (`duracao_jato_baixo` 0,35 →
+    0,3 s). Pula-se por cima. O jato alto continua no código; é só baixar a chance;
+  - **Mula, onda de fogo:** cresce até 1,75× e para (126 px de altura; antes ia a 3,5×, 252 px).
+    Pela conta, o pulo deixa os pés acima dela por ~0,5 s e ela leva ~0,28 s para passar, então dá
+    para pular em qualquer ponto da arena. Ver se ainda dá vontade de chegar perto da Mula ou se
+    ficou fácil demais (subir `escala_onda_max` para 2 deixa mais justo).
+  - **Dash:** recarga de 0,8 para 0,35 s (`recarga_dash` no `movimento_data.gd`; pedido do Arthur,
+    "fica evidente no Expert"). Ver se dar dash seguido não deixa as lutas fáceis demais;
+  - O GDD e o TDD descrevem os valores antigos.
 
 ## Decisões em aberto
 

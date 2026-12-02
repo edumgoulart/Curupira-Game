@@ -47,6 +47,7 @@ var _fala_feito_agora: String = ""
 
 
 func _ready() -> void:
+	Audio.tocar_trilha(&"mapa")
 	var lido: Variant = JSON.parse_string(FileAccess.get_file_as_string(PASTA + "/dados.json"))
 	if not lido is Dictionary:
 		push_error("Tutorial: não consegui ler %s/dados.json" % PASTA)

@@ -147,12 +147,11 @@ theme_override_font_sizes/font_size = 36
 text = "80%"
 horizontal_alignment = 2
 
-[node name="AvisoSom" type="Label" parent="Painel/Caixa"]
+[node name="TelaCheia" type="CheckButton" parent="Painel/Caixa"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.7, 0.62, 1)
-theme_override_font_sizes/font_size = 28
-text = "Ainda não há música nem efeitos no jogo."
-horizontal_alignment = 1
+text = "Tela cheia"
 
 [node name="Teste" type="VBoxContainer" parent="Painel/Caixa"]
 unique_name_in_owner = true

@@ -1,8 +1,10 @@
 extends Control
-## Opções: volume geral, da música e dos efeitos (0 a 100, de 10 em 10), os controles e o modo de
-## teste. O botão "Controles" é criado aqui (sem mexer na cena) e abre a tela_controles.gd por cima.
+## Opções: volume geral, da música e dos efeitos (0 a 100, de 10 em 10), tela cheia ou janela, os
+## controles e o modo de teste. O botão "Controles" é criado aqui (sem mexer na cena) e abre a
+## tela_controles.gd por cima.
 ## Quem guarda e aplica é o autoload Configuracoes; esta tela só mostra e muda.
-## No controle: ↑/↓ escolhe a linha, ←/→ muda o volume, A liga/desliga o modo de teste.
+## No controle: ↑/↓ escolhe a linha, ←/→ muda o volume, A liga/desliga a tela cheia e o modo de
+## teste. A tela cheia não aparece no R36S.
 ## O modo de teste só aparece rodando pelo Godot (no jogo exportado ele não existe).
 ##
 ## Abre de dois jeitos: como cena inteira, pelo menu principal (Voltar troca de volta para ele),
@@ -36,6 +38,12 @@ func _ready() -> void:
 		slider.value_changed.connect(func(v: float) -> void:
 			Configuracoes.mudar_volume(nome, roundi(v))
 			_mostrar_valor(nome))
+	%TelaCheia.visible = Configuracoes.tela_disponivel()
+	%TelaCheia.button_pressed = Configuracoes.tela_cheia()
+	_mostrar_tela_cheia()
+	%TelaCheia.toggled.connect(func(ligada: bool) -> void:
+		Configuracoes.mudar_tela_cheia(ligada)
+		_mostrar_tela_cheia())
 	%Teste.visible = Configuracoes.modo_teste_disponivel()
 	%ModoTeste.button_pressed = Configuracoes.modo_teste()
 	_mostrar_modo_teste()
@@ -80,6 +88,10 @@ func _controles_fechou() -> void:
 
 func _mostrar_valor(nome: String) -> void:
 	(_linhas[nome][1] as Label).text = "%d%%" % Configuracoes.volume(nome)
+
+
+func _mostrar_tela_cheia() -> void:
+	%TelaCheia.text = "Tela cheia: " + ("ligada" if Configuracoes.tela_cheia() else "desligada (janela)")
 
 
 func _mostrar_modo_teste() -> void:

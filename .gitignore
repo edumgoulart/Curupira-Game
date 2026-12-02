@@ -18,6 +18,8 @@ game/mono_crash.*.json
 
 # ─── Diversos ──────────────────────────────────────────────
 *.tmp
+# Cache do Python (gerador de áudio em art/audio/gerador/)
+__pycache__/
 
 # ─── NÃO ignorar ───────────────────────────────────────────
 # Na Godot 4 os arquivos .import ficam ao lado do asset
