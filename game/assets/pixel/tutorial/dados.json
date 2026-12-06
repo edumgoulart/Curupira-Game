@@ -1,5 +1,5 @@
 {
- "tamanho": [2720, 270],
+ "tamanho": [3180, 270],
  "chao_y": 220,
  "escala_no_jogo": 4,
  "inicio": 70,
@@ -25,7 +25,7 @@
   [
    2410,
    220,
-   2720,
+   3180,
    290
   ],
   [
@@ -60,9 +60,9 @@
   {
    "id": "espinheiro",
    "ret": [
-    1884,
-    150,
-    1926,
+    1899,
+    0,
+    1913,
     220
    ]
   }
@@ -121,28 +121,32 @@
    "gatilho": 700,
    "saci": 760,
    "volta": 720,
-   "quebrar": "garrafa_toco"
+   "quebrar": "garrafa_toco",
+   "barreira": 960
   },
   {
    "id": "mirar_cima",
    "gatilho": 960,
    "saci": 1010,
    "volta": 980,
-   "quebrar": "garrafa_cipo"
+   "quebrar": "garrafa_cipo",
+   "barreira": 1190
   },
   {
-   "id": "diagonal",
+   "id": "travar_mira",
    "gatilho": 1190,
    "saci": 1236,
    "volta": 1300,
-   "quebrar": "garrafa_galho"
+   "quebrar": "garrafa_galho",
+   "barreira": 1480
   },
   {
    "id": "agachar",
    "gatilho": 1480,
    "saci": 1530,
    "volta": 1500,
-   "quebrar": "garrafa_chao"
+   "quebrar": "garrafa_chao",
+   "barreira": 1760
   },
   {
    "id": "dash",
@@ -159,26 +163,38 @@
    "passar": 2214
   },
   {
-   "id": "travar_mira",
+   "id": "mirar_baixo",
    "gatilho": 2214,
    "saci": 2252,
    "volta": 2240,
-   "quebrar": "garrafa_vala"
+   "quebrar": "garrafa_vala",
+   "barreira": 2430
   },
   {
    "id": "especial",
    "gatilho": 2430,
    "saci": 2470,
    "volta": 2450,
-   "quebrar": "garrafao"
+   "quebrar": "garrafao",
+   "barreira": 2700
+  },
+  {
+   "id": "luta",
+   "gatilho": 2716,
+   "saci": 3080,
+   "volta": 2740,
+   "luta": true
   },
   {
    "id": "fim",
-   "gatilho": 2600,
-   "saci": 2640,
-   "volta": 2620,
-   "passar": 2700
+   "gatilho": 2716,
+   "saci": 3080,
+   "volta": 2740
   }
  ],
- "saida": 2700
+ "luta": {
+  "x0": 2700,
+  "x1": 3180
+ },
+ "saida": 3156
 }

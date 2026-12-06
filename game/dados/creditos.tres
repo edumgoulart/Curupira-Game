@@ -9,29 +9,11 @@ texto = "Curupira: O Protetor da Floresta
 
 # Equipe
 Arthur Campello Gausmann
-> programação e negócios
 Eduardo Maliszewski Goulart
-> programação e arte
-
-# Arte
-Pixel art desenhada em código pela equipe
-> gerador próprio em JavaScript, com retoques no Krita
-Fontes em pixel desenhadas no mesmo gerador
-
-# Música e efeitos sonoros
-Compostos e sintetizados em código para o jogo
-> gerador próprio em Python, sem samples nem bibliotecas de terceiros
-
-# Ferramentas
-Godot Engine 4.7 e GDScript
-Krita
-Claude Code
-Git e GitHub
 
 # Agradecimentos
 Às lendas do folclore brasileiro
 A todo mundo que jogou e testou o Curupira
 
-# Godot Engine
-> Este jogo usa o Godot Engine, distribuído sob a licença MIT:
+# Feito com Godot Engine
 @licenca_godot"

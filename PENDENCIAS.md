@@ -145,7 +145,7 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     aparecem no painel do mapa, e a Máquina também. Desligado, vale a progressão de verdade.
 
 - **Mapa do mundo (F6 em `scenes/mapa.tscn`)**, pedido do Eduardo: escolher o chefe andando até
-  ele, como no Cuphead. A entrada do Boto agora pega a ponta da praia inteira (raio 38, era 16;
+  ele, como no Cuphead. A entrada do Boto agora pega a ponta da praia inteira (raio 44, era 16;
   pedido do Eduardo: chegando na ponta não entrava). Ver se dá para entrar de qualquer lado da
   ponta e se, depois de vencer, ainda dá para conversar com o Boto ali perto. Novo Jogo e Continuar levam ao mapa; vitória, derrota e pausa da luta
   voltam para ele. Passou no `game/testes/teste_mapa.gd`, mas ninguém jogou. Observar:
@@ -403,11 +403,20 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     na altura da volta. O chapéu volta reto até a nadadeira, ele pega ali, põe na cabeça e só
     então volta para a linha d'água (`sem_chapeu` e `pega_chapeu` novas no gerador). Ver se a
     pega fica natural e se dá para ler a altura da volta pela nadadeira esticada;
-  - **Normal:** o chapéu vai sempre baixo (pular) e volta alto (abaixar)
-    (`chance_chapeu_invertido_normal` = 0). O jato agora vem sempre baixo nos dois níveis (ver
-    "Ajustes do Arthur" abaixo). O aviso do
-    jato, do salto por cima e do rasante tem 0,3 s a mais (`aviso_extra_normal`). O Expert ficou
-    como estava;
+  - **Normal:** o aviso do salto por cima e do rasante tem 0,3 s a mais (`aviso_extra_normal`);
+  - **Normal sem o jato, com combos novos e chapéu invertendo** (pedidos do Eduardo). No Expert
+    nada mudou. Passou no teste das lutas, mas ninguém jogou:
+    - só beijos, chapéu e salto (o jato continua no Expert);
+    - os combos do Normal (beijos+jato e salto+jato) saíram junto com o jato. No lugar,
+      **salto+beijos** e **beijos+chapéu**, os mesmos do Expert, com os números de antes do
+      Normal: 0,6 s entre os dois e 20% de chance (`Fase_normal1` no `boto.tres`). **A escolha dos
+      dois combos não foi combinada;**
+    - o chapéu agora pode inverter no Normal também (vai alto e volta baixo), com 50% como no
+      Expert (`chance_chapeu_invertido_normal`; era 0);
+    - o `verificar_desvio.gd` diz "FALHOU" nos dois combos novos, mas também nos beijos sozinhos
+      e nos combos com beijos do Expert: o robô não atira e trata os corações como sólidos. Ver no
+      F6 se salto+beijos e beijos+chapéu dão para escapar; se não, subir o `atraso` deles;
+    - o GDD e o TDD (já entregues) ainda têm o jato e a ordem fixa do chapéu no Normal;
   - **vida:** 1200 no Normal e 1600 no Expert (`vida_extra_expert` = 400), como a Mula. O GDD e o
     TDD (já entregues) ainda dizem 2000. O painel do mapa agora mostra "mais vida" no Expert.
 - **Expert com uma fase só (F6 em `level1..3`, no Expert)**, pedido do Eduardo. Cuca e Boto
@@ -589,13 +598,62 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     - desenho no gerador: `troncoSomeObjeto` e `redemoinhoTroncoPx` em `mapa_px.js` (20 quadros a
       12 fps, `QUADROS_TRONCO_SOME`); as falas em `dados/mapa/conversa_saci_entrega.tres`. Antes de
       sumir, o tronco bloqueia um polígono (`TRONCO_TRILHA_POLI`), e não mais a máscara do chão.
-  - **Treino (F6 em `scenes/tutorial.tscn`):** 11 lições em sequência: andar, pular (tronco e
-    cupinzeiro), atirar, mirar para cima, diagonal (garrafa em cima dos espinhos), agachar, dash
-    (espinheiro alto), pulo com dash (barranco), trava de mira (garrafa na vala), especial
-    (garrafão) e a placa de saída, que volta ao mapa na frente do Saci. O Saci some num redemoinho
-    e aparece em cada lição, fala num balão e a dica dos botões fica no alto. Espinho e barranco
-    só mandam de volta para o começo da lição. Conferir em cada lição se dá para fazer, se a fala
-    dá tempo de ler e se o balão não sai da tela no começo e no fim da fase.
+  - **Treino refeito, com luta no fim (F6 em `scenes/tutorial.tscn`)**, pedidos do Eduardo. Passou
+    no `teste_tutorial.gd` (refeito) e foi visto em print, mas ninguém jogou:
+    - **ordem nova** (a trava de mira veio para antes): andar, pular, atirar, mirar para cima,
+      **travar a mira** (garrafa no galho em cima dos espinhos, mira na diagonal), agachar, dash,
+      pulo com dash, mirar para baixo com a trava (garrafa na vala), especial, luta e placa;
+    - **menos texto:** uma fala curta por lição, o Saci fala "você", e a dica do alto é só o botão
+      e a ação (`{aim_lock} travar · {diagonal} mirar`). O "cumpriu" quase não aparece mais;
+    - **falas mais demoradas** (pedido do Eduardo: "ainda tão muito rápidas"): cada fala fica no
+      mínimo 3,5 s (era 2,2) e mais 0,085 s por letra (era 0,055), e as letras aparecem a 30 por
+      segundo (eram 40). `tempo_fala_min` e `tempo_por_letra` no `tutorial.tres`;
+    - **o balão não some mais** (pedido do Eduardo: "se tu se afasta dele essas falas somem"): com o
+      Saci fora da câmera, o balão fica preso na borda da tela do lado dele. E a fala que está no
+      balão termina mesmo se o Curupira chegar na lição seguinte: o Saci viaja falando e só depois
+      fala a nova. Ver se o balão na borda não confunde (não tem rabinho apontando para ele).
+      Preso na borda, ele tremia com o Curupira andando (achado pelo Eduardo): lia a tela um quadro
+      atrasado. Agora a borda vem da própria câmera; num print quadro a quadro andando, ficou parado
+      a 24 px da borda;
+    - **a dica volta com a lição:** voltando para uma lição já feita, a dica dela aparece de novo;
+    - **garrafa inteira não passa:** passando da barreira da lição com a garrafa inteira, um
+      redemoinho pega o Curupira e leva de volta (0,8 s, `tempo_puxar`), e o Saci fala bravo "Não se
+      deixa nenhuma garrafa inteira, Curupira!" (animação `bravo` nova). A barreira é o começo da
+      lição seguinte (`barreira` em `TUT.estacoes`). Ver se não pega quem só deu um passo a mais;
+    - **garrafas âmbar** com rótulo creme (antes verdes no fundo verde), com um brilho pulsando até
+      levar o primeiro tiro. Ver se aparecem bem na mata;
+    - **espinheiro do dash:** agora vai do chão até as copas (não dá para pular) e a caixa ficou
+      fina (14 px da arte, era larga). Levar dano nele manda de volta, não deixa passar;
+    - **luta com o Saci** na clareira do fim (uma tela, a câmera trava e uma parede fecha atrás).
+      600 de vida (`saci.tres`; pedido do Eduardo, era 800). Três ataques, um por vez, sem combo:
+      redemoinho rasteiro (pular), redemoinho no ar (abaixar) e a **travessia**, em que ele vira um
+      redemoinho grande e atravessa a clareira (só passa de dash). Na segunda rodada ficou mais
+      lento (pedido do Eduardo: "rápidos até pro tutorial, principalmente o que atravessa"). **Os
+      números não foram combinados** (`saci_data.gd`): aviso dos redemoinhos 1,1 s (era 0,75),
+      redemoinho a 450 px/s (era 650), o do ar a 110 px do chão, travessia a 650 px/s (era 1300)
+      com aviso de 1,4 s (era 0,9; o funil sobe e fica girando parado até sair), pausa de 1,8 s
+      entre ataques (era 1,3). Ver se dá para ler cada aviso pela pose e se não ficou lento demais;
+    - **o Saci ensina na luta:** quando um ataque pega, ele fala o desvio com o ícone do botão no
+      balão ("Esse vem rasteiro: pula!", "Esse vem alto: abaixa!", "Usa o dash pra desviar!"). Se a
+      travessia pegar, ele espera 1,6 s e faz a travessia de novo, até passar de dash
+      (`pausa_repetir_travessia`). Quando a barra do especial enche, ele avisa. As falas estão no
+      `tutorial.tres`;
+    - **perder** não abre a carta de derrota: ele fala "Você não tá perdendo no tutorial, né?" e a
+      luta recomeça, com o Curupira e o Saci de vida cheia. **Vencer:** ele fica tonto (estrelas,
+      animação `tonto`) e fala "Até que você conseguiu me fazer uma cosquinha! Vai lá enfrentar
+      esses bichos de olhos vermelhos." A placa só leva ao mapa depois de vencer;
+    - na luta ele não tem música própria (continua a do mapa);
+    - **sons dos ataques** (lote 9 do gerador de áudio, pedido do Eduardo): `saci_aviso_redemoinho`
+      (vento juntando na mão), `saci_redemoinho` (o redemoinho saindo, com um assobio curto do
+      Saci), `saci_aviso_travessia` (o funil subindo, ronco e assobio longo) e `saci_travessia`
+      (rajada forte). **Fui eu que escolhi a opção B (natural) dos quatro, ninguém ouviu.** Para
+      ouvir as três opções: `python3 art/audio/gerador/gerar.py 9 <pasta>` e abrir a página; para
+      trocar: `gerar.py exportar <som> <A|B|C> game/assets/audio/efeitos/<som>.wav 9`;
+    - as caixas de dano dos redemoinhos (`redemoinho_saci_baixo.tscn` 64×96 e `_alto.tscn`
+      72×120) e as do Saci (acompanham a pose, `fracao_hurtbox` e `fracao_contato` no `saci.tres`)
+      são placeholder. Na travessia o contato pega o redemoinho grande inteiro;
+    - conferir em cada lição se a fala dá tempo de ler e se o balão não sai da tela, e na luta se o
+      balão em cima do Saci não tapa os redemoinhos.
   - O chão, os obstáculos, os espinhos e as caixas de dano das garrafas são montados por código a
     partir do `assets/pixel/tutorial/dados.json` do gerador (como o mapa). Para mudar, mexer em
     `TUT` no `tutorial_px.js` e exportar de novo. Os textos e quantos tiros cada garrafa aguenta
@@ -617,8 +675,9 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
     no tom da mata. Ver se o fundo não fica cheio demais atrás do Curupira e das garrafas.
   - **Espinheiros de palmeira espinhenta** (murumuru, tucumã, jacitara): estipes de fibra marrom com
     agulhas pretas compridas e exageradas (até 22 px da arte) de ponta clara. O alto é uma touceira
-    de três estipes com folhas em cima; o baixo, um estipe caído com brotos. A moita da frente abaixa
-    atrás deles (clareira) para as agulhas não sumirem. As caixas de dano não mudaram: as agulhas
+    de três estipes com folhas em cima (agora uma cortina de cipós de jacitara do chão até as copas,
+    ver "Treino refeito"); o baixo, um estipe caído com brotos. A moita da frente abaixa
+    atrás deles (clareira) para as agulhas não sumirem. A caixa do baixo não mudou: as agulhas
     passam um pouco da caixa (mais justo para quem pula rente). Ver se fica claro que machuca.
 - **Ícone do botão nas dicas** (pedido do Eduardo). O autoload `Controles` vê se a pessoa está no
   teclado ou no controle (troca na hora, pela última coisa apertada) e qual controle: Xbox,
@@ -706,20 +765,53 @@ no mesmo commit. Quem deixar algo pendente para o outro, anota aqui.
 
 - **Menu, Opções e Créditos (F6 em `main_menu`, `options_menu` e `creditos`)**, o que faltava do
   GDD. Passou no `teste_opcoes.gd` e foi visto em print, mas ninguém mexeu:
-  - **menu inicial:** faixa embaixo com o botão de cada ação (andar, pular, atirar, especial, dash,
-    travar mira). Ver se troca sozinha entre teclado e controle e se segue as teclas trocadas em
-    Opções > Controles;
+  - **guia dos controles na pausa:** a faixa com o botão de cada ação (andar, pular, atirar,
+    especial, dash, travar mira) saiu do menu inicial e agora aparece embaixo das duas pausas
+    (Esc / Start na luta e no mapa; `faixa_controles.tscn`). Some enquanto as Opções estão abertas.
+    Ver se troca sozinha entre teclado e controle e se segue as teclas trocadas em Opções > Controles;
   - **Opções:** saiu o aviso "Ainda não há música..." e entrou "Tela cheia" (A liga e desliga).
     Desligada, o jogo vira uma janela com 3/4 da tela, no meio. Fica no `configuracoes.cfg` e vale
     ao abrir de novo. Não aparece no R36S. Ver se não briga com a janela embutida do editor;
-  - **Créditos:** sobem sozinhos depois de 2 s (↑/↓ rolam na mão), com equipe, arte, áudio,
-    ferramentas, agradecimentos e a licença MIT do Godot (obrigatória no jogo distribuído; vem do
-    próprio motor). O texto está em `dados/creditos.tres` (`# título`, `> texto menor`) e igual
-    no `CREDITS.md` da raiz: mudar os dois juntos. Conferir os agradecimentos, se "Claude Code" fica
-    em Ferramentas e quem desenhou as folhas do dash (`assets/efeitos/folha.png`, marcada
+  - **Créditos:** sobem sozinhos depois de 2 s (↑/↓ rolam na mão). Enxutos (pedido do Eduardo):
+    só a equipe, os agradecimentos e a licença MIT do Godot. Saíram arte, áudio e ferramentas (o
+    "como foi feito" continua no `CREDITS.md`). A licença ficou porque é obrigatória no jogo
+    distribuído (vem do próprio motor). O texto está em `dados/creditos.tres` (`# título`,
+    `> texto menor`). Conferir quem desenhou as folhas do dash (`assets/efeitos/folha.png`, marcada
     "confirmar" no `CREDITS.md`);
   - **TDD diverge:** a tela cheia fica no `configuracoes.cfg`, não no `save.cfg` (14.2), e o
     `CreditosData` tem um texto só em vez de uma lista de linhas (15.4).
+
+- **Menu inicial novo (F6 em `main_menu`)**, pedido do Eduardo. Visto em print, mas ninguém mexeu:
+  - **logo** em pixel art no estilo da antiga (`art/antiga/titulo.png`): "CURUPIRA" em tábuas de
+    madeira pregadas, tortas, com espinhos de pau no C, musgo, cipó trançado no pé das letras,
+    cogumelos verdes e laranja brilhando, e a tábua de baixo com "O PROTETOR DA FLORESTA"
+    entalhado (`tituloPx` em `menu_px.js`). Ver se lê bem de longe;
+  - **fundo de mata fechada** (`mataMenuPx` em `menu_px.js`): fileiras de troncos cada vez mais
+    claras, açaís, cipós, feixes de luz, troncos grandes nas beiras, folhas caindo e vaga-lumes. Vale
+    para o menu, as Opções e os Créditos. As brasas laranja do `fundo_menu.tscn` viraram vaga-lumes;
+  - **menu no meio e maior:** logo em cima, botões de 760 × 96 com letra 48, o Curupira de lado.
+  - **faixa cinza na direita** (achado pelo Eduardo, na janela do editor e depois de sair da tela
+    cheia): com o `aspect = expand`, uma janela que não é 16:9 deixa a tela mais larga ou mais alta
+    que 1920×1080, e o fundo tinha tamanho fixo. Agora o fundo cresce até cobrir a tela inteira
+    (corta um pouco das beiras) e o Curupira acompanha o chão (`fundo_menu.gd`). Vale para o menu,
+    as Opções e os Créditos. Visto em print com 1920×1016, 1920×1200 e 2560×1080. Ver no F6 em
+    janela, redimensionando, e em tela cheia.
+- **Placas nas entradas das arenas (F6 em `scenes/mapa.tscn`)**, pedido do Eduardo. Passou no
+  `teste_mapa.gd` e foi visto em print, mas ninguém andou:
+  - uma tábua em dois postes com o desenho do ser e duas tochas piscando, do lado de cada entrada:
+    Mula (fim da trilha na queimada), Cuca (do lado do caldeirão; abre um pouco a copa em cima dela,
+    então a janelinha do caldeirão ficou maior) e Boto (na praia). A Máquina não tem: a entrada é a
+    porta do prédio (`PLACAS_ENTRADA` e `placaEntradaMapa` em `mapa_px.js`);
+  - **raio de entrada maior:** Mula 44 (era 22), Boto 44 (era 38), Cuca 34 (era 22) e Máquina 28
+    (era 20), em pixels da arte (`ENTRADAS`). A Cuca ficou menor porque a Cuca libertada fica do
+    lado e precisa sobrar lugar para conversar com ela. Ver se, depois de vencer, ainda dá para
+    conversar com a Cuca e com o Boto sem cair no "entrar".
+- **Som de um lado só no fone (executável na faculdade).** Medido no motor (Godot 4.7.1, saída
+  real pelo PulseAudio, gravando o barramento Master): música e efeitos saem **iguais nos dois
+  lados**. Todos os `.wav` são mono, e o Godot põe som mono no meio. Então foi o fone ou a entrada
+  do PC (plugue mal encaixado, fone de celular com 4 contatos numa entrada de 3, ou o balanço /
+  "áudio mono" do Windows). Nada mudou no jogo. Se acontecer de novo, testar outro fone no mesmo
+  PC e o mesmo fone com outro programa.
 
 - **Ajustes do Arthur depois de jogar (F6 em `level4`, `level3` e `level1`).** Passou no teste
   das lutas e no `verificar_desvio.gd`, mas ninguém jogou:

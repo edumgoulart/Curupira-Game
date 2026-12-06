@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SaciData" format=3]
+
+[ext_resource type="Script" path="res://scripts/saci_data.gd" id="1_dados"]
+[ext_resource type="Script" path="res://scripts/fase_chefe.gd" id="fase_chefe"]
+
+[sub_resource type="Resource" id="Fase_treino"]
+script = ExtResource("fase_chefe")
+comeca_com_vida = 1.0
+ataques = Array[StringName]([&"redemoinho_baixo", &"redemoinho_alto", &"travessia"])
+chance_combo = 0.0
+fator_pausa = 1.0
+
+[resource]
+script = ExtResource("1_dados")
+nome = "Saci-Pererê"
+artigo = "o"
+vida = 600
+pausa_entre_ataques = 1.8
+golpes_contato = 1
+fracao_hurtbox = Vector2(0.8, 0.85)
+fracao_contato = Vector2(0.6, 0.8)
+fases_normal = Array[ExtResource("fase_chefe")]([SubResource("Fase_treino")])

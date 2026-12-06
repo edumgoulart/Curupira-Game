@@ -37,6 +37,14 @@ func _ligar_curupira() -> void:
 	_ao_mudar_carga(carga.atual, carga.maximo)
 
 
+## Liga a barra a um chefe que entrou depois (o Saci, no fim do treino). Chamar de novo com
+## outro chefe (a luta recomeçou) enche a barra outra vez.
+func ligar_chefe(novo: Chefe) -> void:
+	chefe = novo
+	barra_chefe.modulate.a = 1.0
+	_ligar_chefe()
+
+
 func _ligar_chefe() -> void:
 	if chefe == null:
 		if sem_chefe:

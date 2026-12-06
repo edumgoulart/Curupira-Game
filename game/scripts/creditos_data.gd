@@ -1,7 +1,7 @@
 class_name CreditosData
 extends Resource
 ## Texto da tela de créditos (creditos.tscn), para trocar pelo inspetor sem mexer em código.
-## Atualizar junto com o CREDITS.md da raiz do repositório, que tem o mesmo conteúdo.
+## É a versão curta do CREDITS.md da raiz (lá fica o detalhe de cada asset).
 ##
 ## Uma linha por linha da tela:
 ##   "# Título"        título de seção (amarelo, com um espaço antes)

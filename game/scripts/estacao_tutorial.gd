@@ -4,8 +4,8 @@ extends Resource
 ## fica, para onde o Curupira volta e o objetivo) vem do dados.json do gerador, pelo id; aqui
 ## ficam só os textos, para trocar pelo inspetor.
 
-## Id da lição no dados.json (andar, pular, atirar, mirar_cima, diagonal, agachar, dash,
-## pulo_dash, travar_mira, especial, fim).
+## Id da lição no dados.json (andar, pular, atirar, mirar_cima, travar_mira, agachar, dash,
+## pulo_dash, mirar_baixo, especial, luta, fim).
 @export var id: String = ""
 ## O que o Saci fala quando a lição começa, uma fala por vez no balão.
 @export var falas: Array[String] = []

@@ -13,8 +13,8 @@ extends Chefe
 ##             (aviso) e manda N corações que perseguem o Curupira ondulando; um
 ##             tiro estoura cada um. O que encosta, além do golpe, encanta: puxa o Curupira
 ##             para o lado do Boto por um tempo (CoracaoBoto, curupira.gd);
-##   chapeu  — sorteia a ordem: vai baixo e volta alto, ou vai alto e volta baixo (no Normal,
-##             sempre baixo e alto). No aviso, tira o chapéu da cabeça, puxa o braço para trás e
+##   chapeu  — sorteia a ordem: vai baixo e volta alto, ou vai alto e volta baixo (as
+##             chances ficam no boto_data.gd, uma por dificuldade). No aviso, tira o chapéu da cabeça, puxa o braço para trás e
 ##             segura; ao mesmo tempo afunda até a nadadeira ficar na altura da ida. Quem mostra a
 ##             altura é ele, sem marca na tela. Arremessa: o chapéu sai da nadadeira e vai reto.
 ##             Enquanto ele vai, o Boto estica a nadadeira para a frente e sobe (ou afunda) até
@@ -245,8 +245,8 @@ func _beijos() -> void:
 
 
 func _chapeu() -> void:
-	# Ordem normal: vai baixo (pula-se) e volta alto (abaixa-se). Invertida: o contrário. No Normal,
-	# sempre a ordem normal.
+	# Ordem normal: vai baixo (pula-se) e volta alto (abaixa-se). Invertida: o contrário. A chance
+	# de inverter é uma por dificuldade (boto_data.gd).
 	var invertido: bool = _sorteio.randf() < (_d.chance_chapeu_invertido if _expert() else _d.chance_chapeu_invertido_normal)
 	var altura_ida: float = _d.altura_alta_chapeu if invertido else _d.altura_baixa_chapeu
 	var altura_volta: float = _d.altura_baixa_chapeu if invertido else _d.altura_alta_chapeu

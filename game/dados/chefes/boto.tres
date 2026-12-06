@@ -11,20 +11,20 @@
 
 [sub_resource type="Resource" id="Combo_normal1_1"]
 script = ExtResource("combo_chefe")
-primeiro = &"beijos"
-segundo = &"jato"
+primeiro = &"salto"
+segundo = &"beijos"
 atraso = 0.6
 
 [sub_resource type="Resource" id="Combo_normal1_2"]
 script = ExtResource("combo_chefe")
-primeiro = &"salto"
-segundo = &"jato"
+primeiro = &"beijos"
+segundo = &"chapeu"
 atraso = 0.6
 
 [sub_resource type="Resource" id="Fase_normal1"]
 script = ExtResource("fase_chefe")
 comeca_com_vida = 1.0
-ataques = Array[StringName]([&"jato", &"beijos", &"chapeu", &"salto"])
+ataques = Array[StringName]([&"beijos", &"chapeu", &"salto"])
 combos = Array[ExtResource("combo_chefe")]([SubResource("Combo_normal1_1"), SubResource("Combo_normal1_2")])
 chance_combo = 0.2
 fator_pausa = 1.0

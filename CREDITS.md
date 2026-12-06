@@ -2,8 +2,8 @@
 
 **Curupira: O Protetor da Floresta**
 
-A tela de créditos do jogo mostra o mesmo conteúdo, a partir de `game/dados/creditos.tres`.
-Ao mudar um, mudar o outro.
+A tela de créditos do jogo mostra só uma versão curta (equipe, agradecimentos e a licença do
+Godot), a partir de `game/dados/creditos.tres`. Este arquivo guarda o detalhe de cada asset.
 
 ## Equipe
 

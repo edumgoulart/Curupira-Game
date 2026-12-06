@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/pausa_mapa.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://0ukwsfegmodb" path="res://dados/tema_menus.tres" id="t_tema"]
+[ext_resource type="PackedScene" path="res://scenes/faixa_controles.tscn" id="t_faixa"]
 
 [node name="PausaMapa" type="CanvasLayer"]
 process_mode = 3
@@ -59,6 +60,9 @@ text = "Opções"
 custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 text = "Menu principal"
+
+[node name="FaixaControles" parent="." instance=ExtResource("t_faixa")]
+unique_name_in_owner = true
 
 [connection signal="pressed" from="Painel/Caixa/Continuar" to="." method="_on_continuar_pressed"]
 [connection signal="pressed" from="Painel/Caixa/Opcoes" to="." method="_on_opcoes_pressed"]

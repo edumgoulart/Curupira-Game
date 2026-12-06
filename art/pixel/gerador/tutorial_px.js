@@ -1,20 +1,23 @@
 /* tutorial_px.js — o percurso de treino do Saci (tutorial), visto de lado e rolando para a direita,
-   como o tutorial do Cuphead. Uma faixa de mata de 2720×270 (5,7 telas) com os obstáculos de cada
+   como o tutorial do Cuphead. Uma faixa de mata de 3180×270 (6,6 telas) com os obstáculos de cada
    lição desenhados no fundo; o que tem colisão sai também em TUT (dados.json), para o Godot montar
    o chão, os perigos e os alvos nos mesmos lugares do desenho.
 
    As lições, da esquerda para a direita (x em pixels da arte; o chão fica em y = 220):
      andar · pular (tronco baixo e cupinzeiro alto) · atirar (garrafa no toco) · mirar para cima
-     (garrafa pendurada no cipó) · diagonal (garrafa no galho, em cima dos espinhos baixos) ·
-     agachar (garrafa deitada no chão) · dash (espinheiro alto) · pulo + dash no ar (barranco) ·
-     travar a mira (garrafa no fundo da vala) · especial (garrafão) · saída para o mapa.
-   No folclore o Saci odeia garrafa (é nela que prendem ele): o treino é quebrar as garrafas.
+     (garrafa pendurada no cipó) · travar a mira (garrafa no galho, em cima dos espinhos baixos) ·
+     agachar (garrafa deitada no chão) · dash (cortina de espinhos da copa até o chão) · pulo + dash
+     no ar (barranco) · mirar para baixo (garrafa no fundo da vala) · especial (garrafão) · luta com
+     o Saci na clareira do fim (uma tela, câmera parada) · saída para o mapa.
+   No folclore o Saci odeia garrafa (é nela que prendem ele): o treino é quebrar as garrafas, e ele
+   não deixa passar quem deixa uma inteira ("barreira": passou dali com a garrafa inteira, um
+   redemoinho leva o Curupira de volta).
 
    Números do Curupira usados para medir (MovimentoData): pulo cheio sobe 54 px e anda ~118 px;
    o dash anda 75 px; a mão fica a 19 px do chão no tiro reto, 6 px agachado e 8 px na diagonal
    para baixo. */
 
-const TUT_W = 2720, TUT_H = 270, TUT_CHAO = 220;
+const TUT_W = 3180, TUT_H = 270, TUT_CHAO = 220;
 const TUT = {
   inicio: 70,
   // chão, paredes e obstáculos que seguram o Curupira: [x0, y0, x1, y1]
@@ -22,15 +25,17 @@ const TUT = {
     [0, 220, 2060, 290],          // chão até o barranco
     [2200, 220, 2330, 290],       // do barranco até a vala
     [2330, 256, 2410, 290],       // fundo da vala
-    [2410, 220, 2720, 290],       // depois da vala até o fim
+    [2410, 220, 3180, 290],       // depois da vala até o fim (com a clareira da luta)
     [470, 206, 500, 220],         // tronco caído (14 px: pulinho)
     [641, 180, 667, 220],         // cupinzeiro (40 px: pulo cheio)
     [891, 207, 909, 220]          // toco da primeira garrafa: baixo, para a garrafa ficar na altura do tiro de pé (mão a 19 px do chão)
   ],
   // perigos: encostar tira um golpe e o Curupira volta para o começo da lição
+  // o espinheiro do dash vai da copa até o chão (não dá para pular) e a caixa é fina (14 px; o dash
+  // anda 75): só passa de dash
   perigos: [
     { id: 'espinhos', ret: [1362, 211, 1438, 220] },
-    { id: 'espinheiro', ret: [1884, 150, 1926, 220] }
+    { id: 'espinheiro', ret: [1899, 0, 1913, 220] }
   ],
   // abaixo desta linha (caiu no barranco) volta para o começo da lição
   queda_y: 285,
@@ -45,21 +50,26 @@ const TUT = {
   ],
   // lições: começa quando o Curupira passa do gatilho; o Saci aparece em "saci" e o Curupira
   // volta para "volta" se cair ou se espetar. Objetivo: passar de um x ou quebrar um alvo.
+  // barreira: com o alvo da lição ainda inteiro, passar daqui faz o redemoinho do Saci levar o
+  // Curupira de volta. luta: a lição é a luta com o Saci (só termina vencendo); "fim" começa depois.
   estacoes: [
     { id: 'andar', gatilho: 0, saci: 236, volta: 70, passar: 380 },
     { id: 'pular', gatilho: 380, saci: 418, volta: 400, passar: 700 },
-    { id: 'atirar', gatilho: 700, saci: 760, volta: 720, quebrar: 'garrafa_toco' },
-    { id: 'mirar_cima', gatilho: 960, saci: 1010, volta: 980, quebrar: 'garrafa_cipo' },
-    { id: 'diagonal', gatilho: 1190, saci: 1236, volta: 1300, quebrar: 'garrafa_galho' },
-    { id: 'agachar', gatilho: 1480, saci: 1530, volta: 1500, quebrar: 'garrafa_chao' },
+    { id: 'atirar', gatilho: 700, saci: 760, volta: 720, quebrar: 'garrafa_toco', barreira: 960 },
+    { id: 'mirar_cima', gatilho: 960, saci: 1010, volta: 980, quebrar: 'garrafa_cipo', barreira: 1190 },
+    { id: 'travar_mira', gatilho: 1190, saci: 1236, volta: 1300, quebrar: 'garrafa_galho', barreira: 1480 },
+    { id: 'agachar', gatilho: 1480, saci: 1530, volta: 1500, quebrar: 'garrafa_chao', barreira: 1760 },
     { id: 'dash', gatilho: 1760, saci: 1800, volta: 1836, passar: 1950 },
     { id: 'pulo_dash', gatilho: 1950, saci: 1996, volta: 2016, passar: 2214 },
-    { id: 'travar_mira', gatilho: 2214, saci: 2252, volta: 2240, quebrar: 'garrafa_vala' },
-    { id: 'especial', gatilho: 2430, saci: 2470, volta: 2450, quebrar: 'garrafao' },
-    { id: 'fim', gatilho: 2600, saci: 2640, volta: 2620, passar: 2700 }
+    { id: 'mirar_baixo', gatilho: 2214, saci: 2252, volta: 2240, quebrar: 'garrafa_vala', barreira: 2430 },
+    { id: 'especial', gatilho: 2430, saci: 2470, volta: 2450, quebrar: 'garrafao', barreira: 2700 },
+    { id: 'luta', gatilho: 2716, saci: 3080, volta: 2740, luta: true },
+    { id: 'fim', gatilho: 2716, saci: 3080, volta: 2740 }
   ],
+  // a clareira da luta com o Saci: uma tela (480 px), da parede de trás (x0) até o fim da fase
+  luta: { x0: 2700, x1: 3180 },
   // passando daqui o Curupira volta para o mapa
-  saida: 2700
+  saida: 3156
 };
 
 /* ---------- paleta ---------- */
@@ -89,8 +99,10 @@ const PTU = {
   agulha: '#15110C', agulhaL: '#7A6A54', agulhaP: '#E2D6A4',
   fronde: '#5A9A3E', frondeS: '#2E5E28', frondeL: '#8CC456',
   placa: '#9C6A3C', placaS: '#6E4626', placaL: '#C08A52',
-  vidro: '#3E8A4A', vidroS: '#245A30', vidroL: '#7CC88A', vidroLL: '#D8F4D0', rolha: '#B88A54', rolhaS: '#8A6236',
-  palha: '#C8A060', palhaS: '#9A7440', palhaL: '#E4C484', liquido: '#9AD86A'
+  // vidro âmbar (garrafa de cachaça): verde sumia na mata; o rótulo claro ajuda a ler de longe
+  vidro: '#C46A1A', vidroS: '#7E3A0E', vidroL: '#F0A040', vidroLL: '#FFE8B4', rolha: '#B88A54', rolhaS: '#8A6236',
+  rotulo: '#F2E6C4', rotuloS: '#C9B88C', rotuloM: '#B8282A',
+  palha: '#C8A060', palhaS: '#9A7440', palhaL: '#E4C484', liquido: '#F0B050'
 };
 
 const ruidoTut = (x, y, e, sem = 0) => {
@@ -507,7 +519,37 @@ function tutEspinheiro(cam, ret, sem) {
       prev = q;
     }
   };
-  if (alto) {
+  if (y0 <= 0) {
+    // Cortina: jacitara, a palmeira que sobe nas árvores como cipó, toda espinhenta. Três cipós
+    // grossos descem da copa até o chão, trançando, com agulhas compridas para os dois lados e as
+    // folhas com gancho; no pé, um bolo de cipó e folha seca. A caixa de dano (14 px) é só o miolo:
+    // as agulhas passam dela (justo para quem dá o dash rente).
+    const cx = (x0 + x1) / 2;
+    const FIOS = [[-4, 1, 0], [1, 1.35, 2.1], [5, 0.75, 4.3]];
+    for (const [dx, f, fase] of FIOS) {
+      const xs = y => cx + dx + Math.sin(y * 0.045 * f + fase) * 2.6;
+      let prev = pt(xs(-3), -3);
+      for (let y = 0; y <= TUT_CHAO; y += 3) {
+        const q = pt(xs(y), Math.min(y, TUT_CHAO - 1));
+        estipe(prev, q, 3);
+        prev = q;
+      }
+      // anéis escuros do cipó
+      for (let y = 2 + Math.round(fase); y < TUT_CHAO; y += 6) corpo.traco([pt(xs(y) - 1.5, y), pt(xs(y) + 1.5, y)], 1, PTU.estipeD);
+      // agulhas soltas para os lados, mais compridas no meio da altura (onde o pulo passaria)
+      for (let y = 3 + rnd() * 3; y < TUT_CHAO - 2; y += 2 + rnd() * 2.2) {
+        const lado = rnd() < 0.5 ? -1 : 1, g = (rnd() - 0.5) * 90 + (y / TUT_CHAO - 0.5) * 40;
+        const ang = lado > 0 ? rad(g) : Math.PI - rad(g);
+        const meio = Math.sin(Math.PI * y / TUT_CHAO);
+        agulha(rnd() < 0.5 ? tras : frente, xs(y) + lado * 1.5, y, ang, Math.round(mix(4, 9 + meio * 5, Math.pow(rnd(), 0.7))));
+      }
+      // folhas com gancho, de vez em quando, caindo para os lados
+      for (let y = 40 + rnd() * 20; y < TUT_CHAO - 40; y += 36 + rnd() * 30) fronde(pt(xs(y), y), rad(rnd() < 0.5 ? -35 : -145), 11 + rnd() * 4);
+    }
+    // o bolo de cipó e folha seca no pé
+    for (let k = 0; k < 9; k++) { const x = cx - 14 + rnd() * 28; for (let i = 0; i < 7; i++) corpo.set(x + i, TUT_CHAO - 1 - (i % 3 === 1 ? 1 : 0), i % 2 ? '#8A6A3A' : '#6E522C'); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) agulha(frente, cx + s * (4 + i * 3), TUT_CHAO - 2, rad(s > 0 ? -40 - i * 10 : -140 + i * 10), 5 + i);
+  } else if (alto) {
     const cx = (x0 + x1) / 2;
     // três estipes juntos, o do meio mais alto, os de fora inclinados para fora
     const EST = [[-10, 0.32, -1], [0, 0.04, 0], [10, 0.2, 1]];
@@ -579,8 +621,8 @@ function tutFundo() {
   // árvores grandes do fundo (fora dos lugares das lições que usam tronco próprio)
   tutSamauma(cam, 210);
   for (const [x, w, s] of [[560, 14, 3], [800, 18, 4], [1060, 22, 5], [1300, 14, 6], [1470, 20, 7],
-    [1650, 16, 8], [1840, 18, 9], [2120, 24, 10], [2300, 16, 11], [2520, 20, 12], [2690, 18, 13]]) tutArvore(cam, x, w, s * 7.3);
-  for (const [x, y1, s] of [[620, 110, 3], [940, 80, 4], [1180, 70, 5], [1560, 100, 6], [1990, 90, 7], [2440, 110, 8], [2620, 70, 9]]) tutCipo(cam, x, 0, y1, s);
+    [1650, 16, 8], [1840, 18, 9], [2120, 24, 10], [2300, 16, 11], [2520, 20, 12], [2690, 18, 13], [3172, 22, 14]]) tutArvore(cam, x, w, s * 7.3);
+  for (const [x, y1, s] of [[620, 110, 3], [940, 80, 4], [1180, 70, 5], [1560, 100, 6], [1990, 90, 7], [2440, 110, 8], [2620, 70, 9], [2850, 60, 10], [3050, 90, 11]]) tutCipo(cam, x, 0, y1, s);
   tutChao(cam);
   tutMoitas(cam);
   tutTronco(cam);
@@ -601,9 +643,9 @@ function tutFundo() {
 function garrafaPx(cam, x, y, racha = 0, deitada = false) {
   const g = nova();
   const linhas = [
-    '..rr..', '..RR..', '..vv..', '..vv..', '.vvvv.', 'vvvvvv', 'vlvvvv', 'vlvvvv', 'vlvvvv', 'vlvvvv', 'vlvvvs', 'vlvvvs', 'vvvvvs', 'vvvvvs', 'vvvvss', '.ssss.'
+    '..rr..', '..RR..', '..vv..', '..vv..', '.vvvv.', 'vvvvvv', 'vlvvvv', 'bbbbbB', 'bmmmmB', 'bbbbbB', 'vlvvvs', 'vlvvvs', 'vvvvvs', 'vvvvvs', 'vvvvss', '.ssss.'
   ];
-  const mapa = { r: PTU.rolha, R: PTU.rolhaS, v: PTU.vidro, l: PTU.vidroL, s: PTU.vidroS };
+  const mapa = { r: PTU.rolha, R: PTU.rolhaS, v: PTU.vidro, l: PTU.vidroL, s: PTU.vidroS, b: PTU.rotulo, B: PTU.rotuloS, m: PTU.rotuloM };
   linhas.forEach((l, j) => [...l].forEach((ch, i) => {
     if (!mapa[ch]) return;
     if (deitada) g.set(x - 8 + (15 - j), y - 6 + i, mapa[ch]);
@@ -633,7 +675,9 @@ function garrafaoPx(cam, x, y) {
     else if (dx > 6) g.set(px, py, PTU.vidroS);
   }
   for (let i = -r; i <= r; i++) g.set(x + i, cy - 2, PTU.palhaS);
-  for (const [dx, dy] of [[-6, -8], [-5, -9], [-4, -7]]) g.set(x + dx, cy + dy, PTU.vidroLL);
+  // rótulo claro no peito do garrafão
+  for (let yy = cy - 9; yy <= cy - 5; yy++) for (let i = -5; i <= 5; i++) if (g.get(x + i, yy)) g.set(x + i, yy, yy === cy - 7 && Math.abs(i) < 4 ? PTU.rotuloM : i > 3 ? PTU.rotuloS : PTU.rotulo);
+  for (const [dx, dy] of [[-8, -11], [-7, -12], [-6, -10]]) g.set(x + dx, cy + dy, PTU.vidroLL);
   g.contornar(PTU.contorno);
   cam.colar(g);
 }
@@ -673,5 +717,12 @@ function exportarTutorial() {
     ['garrafao', [base((c, x, y) => garrafaoPx(c, x, y))], 1, false, 'só quebra com o especial'],
     ['garrafao_quebra', [0, 0.08, 0.16, 0.26, 0.38, 0.5, 0.64, 0.8, 0.94].map(u => base((c, x, y) => quebraGarrafaPx(c, x, y, u, 2.2))), 16, false]
   ]);
+  // redemoinhos do Saci (saci_px.js): os dois da luta (rasteiro, para pular; no ar, para abaixar)
+  // e o que pega o Curupira que deixou garrafa inteira. A base fica no centro de baixo.
+  // os da luta mais cheios (perigo tem que se ler de longe); o que pega o Curupira deixa ele aparecer
+  const giro = (forca, poeira, cheio) => Array.from({ length: 8 }, (_, k) => base((c, x, y) => redemoinhoInteiroPx(c, x, y, k / 12, forca, poeira, cheio)));
+  efeito('tutorial', 'redemoinho_baixo', giro(0.42, true, 0.85), 12, true, [C0.x, C0.y], 'luta do Saci: rasteiro, o Curupira pula');
+  efeito('tutorial', 'redemoinho_alto', giro(0.5, false, 0.85), 12, true, [C0.x, C0.y], 'luta do Saci: no ar, o Curupira abaixa');
+  efeito('tutorial', 'redemoinho_puxa', giro(1.15, true, 0.55), 12, true, [C0.x, C0.y], 'pega o Curupira e leva de volta para a garrafa');
   saida.tutorial = { fundo: png(tutFundo().paraTela()), dados: { tamanho: [TUT_W, TUT_H], chao_y: TUT_CHAO, escala_no_jogo: 4, ...TUT } };
 }

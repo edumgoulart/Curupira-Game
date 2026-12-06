@@ -94,8 +94,9 @@ extends ChefeData
 @export var altura_alta_chapeu: float = 140.0
 ## Chance de inverter a ordem: vai alto (abaixa-se) e volta baixo (pula-se), no Expert. v1.0: 0,5.
 @export_range(0.0, 1.0, 0.05) var chance_chapeu_invertido: float = 0.5
-## A mesma chance no Normal. Pedido do Eduardo: no Normal vai sempre baixo e volta alto: 0.
-@export_range(0.0, 1.0, 0.05) var chance_chapeu_invertido_normal: float = 0.0
+## A mesma chance no Normal. Era 0 (sempre baixo e alto, pedido do Eduardo); agora pode
+## inverter também, com a chance do Expert: 0,5.
+@export_range(0.0, 1.0, 0.05) var chance_chapeu_invertido_normal: float = 0.5
 ## Onde o chapéu vira, medido da parede do outro lado (px). v1.0: 160.
 @export var margem_chapeu: float = 160.0
 ## Golpes do chapéu. v1.0: 1.

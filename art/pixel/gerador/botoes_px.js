@@ -245,7 +245,7 @@ function iconesBotoes() {
     ic[f + '_touchpad'] = touchpadPx();
     for (let n = 1; n <= 4; n++) ic[f + '_p' + n] = gatilhoPx('P' + n, true);
   }
-  const dirs = { cima: ['cima'], baixo: ['baixo'], esquerda: ['esquerda'], direita: ['direita'], lados: ['esquerda', 'direita'], cima_direita: ['cima', 'direita'], todos: ['cima', 'baixo', 'esquerda', 'direita'] };
+  const dirs = { cima: ['cima'], baixo: ['baixo'], esquerda: ['esquerda'], direita: ['direita'], lados: ['esquerda', 'direita'], cima_direita: ['cima', 'direita'], baixo_direita: ['baixo', 'direita'], todos: ['cima', 'baixo', 'esquerda', 'direita'] };
   for (const [nome, acesos] of Object.entries(dirs)) ic['dpad_' + nome] = direcionalPx(acesos);
   return ic;
 }

@@ -8,12 +8,16 @@ extends Node2D
 ## do desenho: os tiros do Curupira já acertam o layer enemy, e acertar a garrafa carrega o
 ## especial como acertar um chefe.
 ## O garrafão (so_especial) não racha com tiro comum: só o especial quebra ele.
+## Até levar o primeiro tiro a garrafa brilha devagar, para chamar o olho no meio da mata.
 
 signal quebrou(alvo: AlvoTutorial)
 
 const PASTA: String = "res://assets/pixel/tutorial/efeitos/"
 ## Tremidinha quando leva um tiro (pixels da tela). Só visual.
 const TREMOR_PX: float = 6.0
+## Brilho de chamar atenção, até o primeiro tiro: cor mais clara e o tempo de uma ida (s). Só visual.
+const COR_BRILHO: Color = Color(1.45, 1.35, 1.15)
+const TEMPO_BRILHO: float = 0.6
 
 var id: String = ""
 var tipo: String = "garrafa"
@@ -25,6 +29,7 @@ var _golpes: int = 0
 var _estados: Array[Texture2D] = []
 var _desenho: Sprite2D
 var _hurtbox: Hurtbox
+var _tween_brilho: Tween
 
 static var _info: Dictionary = {}
 
@@ -47,6 +52,9 @@ func _ready() -> void:
 	_desenho.texture = _estados[0]
 	add_child(_desenho)
 	_montar_hurtbox()
+	_tween_brilho = create_tween().set_loops()
+	_tween_brilho.tween_property(_desenho, "modulate", COR_BRILHO, TEMPO_BRILHO).set_trans(Tween.TRANS_SINE)
+	_tween_brilho.tween_property(_desenho, "modulate", Color.WHITE, TEMPO_BRILHO).set_trans(Tween.TRANS_SINE)
 
 
 ## Hurtbox do tamanho do que está pintado no desenho inteiro (forma provisória: o Arthur pode
@@ -72,6 +80,7 @@ func _ao_levar_golpe(_dano: int, de: Node) -> void:
 	if quebrada:
 		return
 	var do_especial: bool = de is FeixeCanhao or (de is Projetil and (de as Projetil).e_especial)
+	_apagar_brilho()
 	_tremer()
 	if so_especial and not do_especial:
 		return
@@ -100,11 +109,31 @@ func _quebrar() -> void:
 	quebrou.emit(self)
 
 
+func _apagar_brilho() -> void:
+	if _tween_brilho:
+		_tween_brilho.kill()
+		_tween_brilho = null
+		_desenho.modulate = Color.WHITE
+
+
 func _tremer() -> void:
 	var t := create_tween()
 	t.tween_property(_desenho, "position:x", TREMOR_PX, 0.03)
 	t.tween_property(_desenho, "position:x", -TREMOR_PX, 0.05)
 	t.tween_property(_desenho, "position:x", 0.0, 0.03)
+
+
+## Quadros, centro e fps de um efeito do treino (efeitos.json): os redemoinhos do Saci também usam.
+static func quadros_efeito(nome: String) -> Array[Texture2D]:
+	return _quadros(nome)
+
+
+static func centro_efeito(nome: String) -> Vector2:
+	return _centro(nome)
+
+
+static func fps_efeito(nome: String) -> float:
+	return float(_dado(nome).get("fps", 12))
 
 
 static func _quadros(nome: String) -> Array[Texture2D]:

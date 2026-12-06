@@ -3,6 +3,7 @@ extends CanvasLayer
 ## Pausar = get_tree().paused: tudo com process_mode "herdar" para (Curupira, chefe,
 ## projéteis, timers). Este nó usa process_mode "sempre" para continuar ouvindo o
 ## controle e os botões enquanto o resto está parado.
+## Embaixo, a faixa com o botão de cada ação (faixa_controles.tscn), que antes ficava no menu inicial.
 
 ## Fora da luta, o jogo volta para o mapa do mundo (antes era a tela de seleção de fase).
 const CENA_SELECAO: String = "res://scenes/mapa.tscn"
@@ -59,6 +60,7 @@ var _opcoes: Control = null
 
 func _on_opcoes_pressed() -> void:
 	%Painel.visible = false
+	%FaixaControles.visible = false
 	_opcoes = CENA_OPCOES.instantiate()
 	_opcoes.sobreposta = true
 	_opcoes.fechou.connect(_opcoes_fechou)
@@ -72,4 +74,5 @@ func opcoes_abertas() -> bool:
 func _opcoes_fechou() -> void:
 	_opcoes = null
 	%Painel.visible = true
+	%FaixaControles.visible = true
 	%Opcoes.grab_focus()

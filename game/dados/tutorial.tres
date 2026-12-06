@@ -6,87 +6,103 @@
 [sub_resource type="Resource" id="Estacao_andar"]
 script = ExtResource("2_estacao")
 id = "andar"
-falas = Array[String](["Ô de casa! Bem-vindo ao treino do Saci, Curupira.", "Primeiro o básico: anda para a direita, vem."])
+falas = Array[String](["Bem-vindo ao treino, Curupira! Vem."])
 dica = "{mover} andar"
-fala_feito = "Isso! E com o pé virado ainda, hein."
+fala_feito = ""
 
 [sub_resource type="Resource" id="Estacao_pular"]
 script = ExtResource("2_estacao")
 id = "pular"
-falas = Array[String](["Agora pula esse tronco.", "Segura o pulo para ir mais alto: o cupinzeiro é grandinho."])
-dica = "{jump} pular  ·  segure para pular mais alto"
-fala_feito = "Pulou bonito. Quase um saci!"
+falas = Array[String](["Pula o tronco. Segura pra ir mais alto!"])
+dica = "{jump} pular"
+fala_feito = ""
 
 [sub_resource type="Resource" id="Estacao_atirar"]
 script = ExtResource("2_estacao")
 id = "atirar"
-falas = Array[String](["Tá vendo aquela garrafa no toco? Saci odeia garrafa.", "Quebra ela com as tuas folhas!"])
-dica = "{attack_basic} atirar  ·  segure para atirar sem parar"
-fala_feito = "Caco para todo lado. Que delícia!"
+falas = Array[String](["Saci odeia garrafa. Quebra essa!"])
+dica = "{attack_basic} atirar"
+fala_feito = "Caco pra todo lado!"
 
 [sub_resource type="Resource" id="Estacao_mirar_cima"]
 script = ExtResource("2_estacao")
 id = "mirar_cima"
-falas = Array[String](["Essa tá pendurada no cipó.", "Segura para cima e atira."])
-dica = "Segure {aim_up} e atire com {attack_basic}"
+falas = Array[String](["Essa tá no cipó. Mira pra cima!"])
+dica = "{aim_up} + {attack_basic}"
 fala_feito = "Lá se foi!"
-
-[sub_resource type="Resource" id="Estacao_diagonal"]
-script = ExtResource("2_estacao")
-id = "diagonal"
-falas = Array[String](["Essa tá no galho, em cima dos espinhos. Não encosta neles!", "Segura para cima e para a frente juntos: o tiro sai na diagonal."])
-dica = "Segure {diagonal} e atire com {attack_basic}"
-fala_feito = "Mira boa!"
-
-[sub_resource type="Resource" id="Estacao_agachar"]
-script = ExtResource("2_estacao")
-id = "agachar"
-falas = Array[String](["Essa tá deitada no chão. Tiro de pé passa por cima.", "Abaixa e atira rente ao chão."])
-dica = "Segure {crouch} e atire com {attack_basic}"
-fala_feito = "Rente ao chão, igual cobra!"
-
-[sub_resource type="Resource" id="Estacao_dash"]
-script = ExtResource("2_estacao")
-id = "dash"
-falas = Array[String](["Esse espinheiro é alto demais para pular.", "Dá um dash: no dash nada te machuca, nem espinho."])
-dica = "{dash} dash  ·  durante o dash nada te acerta"
-fala_feito = "Passou liso!"
-
-[sub_resource type="Resource" id="Estacao_pulo_dash"]
-script = ExtResource("2_estacao")
-id = "pulo_dash"
-falas = Array[String](["Esse barranco é largo demais para um pulo só.", "Pula e dá o dash lá no alto!"])
-dica = "{jump} pula e, no ar, {dash} dash"
-fala_feito = "Voou, hein!"
 
 [sub_resource type="Resource" id="Estacao_travar_mira"]
 script = ExtResource("2_estacao")
 id = "travar_mira"
-falas = Array[String](["Essa caiu dentro da vala. Daqui de cima, só mirando torto.", "Segura a trava: tu fica parado e mira para qualquer lado. Mira para baixo, na diagonal."])
-dica = "Segure {aim_lock} e mire para qualquer lado  ·  atire com {attack_basic}"
-fala_feito = "Parado e certeiro. Gostei!"
+falas = Array[String](["Não encosta no espinho! Trava e mira torto."])
+dica = "{aim_lock} travar  ·  {diagonal} mirar"
+fala_feito = "Parado e certeiro!"
+
+[sub_resource type="Resource" id="Estacao_agachar"]
+script = ExtResource("2_estacao")
+id = "agachar"
+falas = Array[String](["Essa tá deitada. Abaixa e atira!"])
+dica = "{crouch} abaixar"
+fala_feito = "Rente ao chão!"
+
+[sub_resource type="Resource" id="Estacao_dash"]
+script = ExtResource("2_estacao")
+id = "dash"
+falas = Array[String](["Espinheiro alto. Só de dash!"])
+dica = "{dash} dash"
+fala_feito = ""
+
+[sub_resource type="Resource" id="Estacao_pulo_dash"]
+script = ExtResource("2_estacao")
+id = "pulo_dash"
+falas = Array[String](["Barranco largo: pula e dá dash no ar!"])
+dica = "{jump} + {dash}"
+fala_feito = ""
+
+[sub_resource type="Resource" id="Estacao_mirar_baixo"]
+script = ExtResource("2_estacao")
+id = "mirar_baixo"
+falas = Array[String](["Caiu na vala. Trava e mira pra baixo."])
+dica = "{aim_lock} travar  ·  {diagonal_baixo} mirar"
+fala_feito = "Certeiro!"
 
 [sub_resource type="Resource" id="Estacao_especial"]
 script = ExtResource("2_estacao")
 id = "especial"
-falas = Array[String](["Agora o garrafão! Esse não quebra com folha.", "Toma: enchi a tua barra do especial. Solta nele!", "Na luta, a barra enche quando os teus tiros acertam o chefe."])
-dica = "{attack_special} especial (com a barra cheia)"
-fala_feito = "Pá! Nunca mais me prendem numa garrafa!"
+falas = Array[String](["Garrafão! Enchi sua barra: solta o especial!"])
+dica = "{attack_special} especial"
+fala_feito = "Pá! Nunca mais me prendem!"
+
+[sub_resource type="Resource" id="Estacao_luta"]
+script = ExtResource("2_estacao")
+id = "luta"
+falas = Array[String](["Agora me pega, se for capaz!"])
+dica = ""
+fala_feito = ""
 
 [sub_resource type="Resource" id="Estacao_fim"]
 script = ExtResource("2_estacao")
 id = "fim"
-falas = Array[String](["Tá pronto! Tu aguenta quatro golpes, então usa o dash e não para de atirar.", "Vai lá libertar os bichos. Passa da placa para voltar ao mapa."])
-dica = "Passe da placa para voltar ao mapa"
+falas = Array[String](["Até que você conseguiu me fazer uma cosquinha! Vai lá enfrentar esses bichos de olhos vermelhos."])
+dica = "Passe da placa"
 fala_feito = ""
 
 [resource]
 script = ExtResource("1_dados")
-estacoes = Array[ExtResource("2_estacao")]([SubResource("Estacao_andar"), SubResource("Estacao_pular"), SubResource("Estacao_atirar"), SubResource("Estacao_mirar_cima"), SubResource("Estacao_diagonal"), SubResource("Estacao_agachar"), SubResource("Estacao_dash"), SubResource("Estacao_pulo_dash"), SubResource("Estacao_travar_mira"), SubResource("Estacao_especial"), SubResource("Estacao_fim")])
+estacoes = Array[ExtResource("2_estacao")]([SubResource("Estacao_andar"), SubResource("Estacao_pular"), SubResource("Estacao_atirar"), SubResource("Estacao_mirar_cima"), SubResource("Estacao_travar_mira"), SubResource("Estacao_agachar"), SubResource("Estacao_dash"), SubResource("Estacao_pulo_dash"), SubResource("Estacao_mirar_baixo"), SubResource("Estacao_especial"), SubResource("Estacao_luta"), SubResource("Estacao_fim")])
 golpes_garrafa = 3
-fala_espinho = "Ai! Espinho dói. Volta e tenta de novo."
-fala_queda = "Caiu? Sem problema, volta aqui."
-fala_recarga = "Gastou à toa? Toma mais um."
-tempo_fala_min = 2.2
-tempo_por_letra = 0.055
+fala_espinho = "Ai! Volta e tenta de novo."
+fala_queda = "Caiu? Volta aqui."
+fala_recarga = "Toma mais um."
+tempo_fala_min = 3.5
+tempo_por_letra = 0.085
 recarga_especial = 1.5
+tempo_puxar = 0.8
+fala_garrafa = "Não se deixa nenhuma garrafa inteira, Curupira!"
+fala_luta_pular = "Esse vem rasteiro: pula! {jump}"
+fala_luta_abaixar = "Esse vem alto: abaixa! {crouch}"
+fala_luta_dash = "Usa o dash pra desviar! {dash}"
+fala_especial_cheio = "Sua barra encheu! Solta o especial! {attack_special}"
+fala_derrota_luta = "Você não tá perdendo no tutorial, né?"
+espera_derrota_luta = 1.2
+espera_vitoria_luta = 1.0

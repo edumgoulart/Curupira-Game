@@ -1155,6 +1155,105 @@ def tronco_quebra_c():
     return misturar(*[(ganho(x, 0.8), t_) for x, t_ in _estalos(5, 0.0, 0.04, 324)], (_dec(tom("seno", 140, 60, 0.3), 0.06), 0.04))
 
 
+# =========================================================================== SACI (treino)
+# Luta no fim do treino (pedido do Eduardo: "adiciona som nos ataques dele"). Redemoinhos de
+# vento e o assobio do Saci.
+
+def _giro(dur, f0, f1, vel_giro, semente, largura=0.35, ressonancia=0.7):
+    """Vento girando: ruído numa faixa estreita cujo centro sobe e desce (o giro) e escorrega de
+    f0 a f1, com o volume pulsando junto."""
+    n = amostras(dur)
+    base = curva(f0, f1, n, "exp")
+    centro = [b * (1 + largura * math.sin(2 * math.pi * vel_giro * i / 44100)) for i, b in enumerate(base)]
+    r = passa_banda(ruido(dur, semente=semente), centro, ressonancia)
+    return vezes(r, [0.65 + 0.35 * math.sin(2 * math.pi * vel_giro * i / 44100 + 1.2) for i in range(n)])
+
+
+def _assobio(notas, passo, dur_nota, vibrato=0.012):
+    """Assobio do Saci: seno puro com um pouco de sopro, uma nota escorregando para a outra."""
+    faixas = []
+    for k, (f0, f1) in enumerate(notas):
+        t = _env(tom("seno", f0, f1, dur_nota, vibrato=vibrato, vel_vibrato=7), ataque=0.03, soltar=0.06)
+        sopro = _env(passa_banda(ruido(dur_nota, semente=400 + k), (f0 + f1) / 2, 0.8), ataque=0.03, soltar=0.06)
+        faixas.append((misturar(t, ganho(sopro, 0.25)), k * passo))
+    return misturar(*faixas)
+
+
+def saci_aviso_redemoinho_a():
+    n = amostras(0.8)
+    s = esmagar(_env(_giro(0.8, 500, 1600, 7, 401), ataque=0.6, soltar=0.08), bits=5)
+    sobe = _env(tom("quadrada", 220, 660, 0.8, duty=0.25), ataque=0.6, soltar=0.08)
+    return misturar(ganho(s, 1.2), ganho(sobe, 0.15))
+
+
+def saci_aviso_redemoinho_b():  # a mão girando e o vento juntando, cada vez mais rápido
+    n = amostras(0.85)
+    vento = _env(_giro(0.85, 450, 1400, 6, 402), ataque=0.65, soltar=0.06)
+    poeira = _env(passa_alta(ruido(0.85, semente=403), 3500), ataque=0.7, soltar=0.06)
+    return misturar(ganho(vento, 1.5), ganho(poeira, 0.12))
+
+
+def saci_aviso_redemoinho_c():
+    vento = _env(_giro(0.8, 600, 1500, 8, 404, largura=0.25), ataque=0.6, soltar=0.08)
+    return misturar(ganho(vento, 1.3), (ganho(_assobio([(1400, 1900)], 0, 0.5), 0.25), 0.25))
+
+
+def saci_redemoinho_a():
+    varre = _env(tom("quadrada", 900, 300, 0.35, duty=0.4), ataque=0.005, soltar=0.15)
+    chiado = esmagar(_env(_giro(0.4, 1800, 700, 12, 405), ataque=0.01, soltar=0.25), bits=5)
+    return misturar(ganho(varre, 0.35), ganho(chiado, 1.1))
+
+
+def saci_redemoinho_b():  # o redemoinho sai girando: "fuuu" de vento e o assobio curto do Saci
+    vento = _env(_giro(0.5, 1500, 600, 11, 406), ataque=0.01, soltar=0.3)
+    folhas = [(_dec(passa_alta(ruido(0.04, semente=410 + k), 4000), 0.008), 0.04 + k * 0.05) for k in range(5)]
+    fiu = _assobio([(1500, 2300)], 0, 0.16)
+    return misturar(ganho(vento, 1.5), *[(ganho(f, 0.3), t_) for f, t_ in folhas], (ganho(fiu, 0.3), 0.0))
+
+
+def saci_redemoinho_c():
+    vento = _env(_giro(0.45, 1300, 600, 10, 407), ataque=0.01, soltar=0.25)
+    return misturar(ganho(vento, 1.3), ganho(_env(tom("quadrada", 1500, 2200, 0.12, duty=0.25), soltar=0.04), 0.15))
+
+
+def saci_aviso_travessia_a():
+    s = esmagar(_env(_giro(1.2, 200, 900, 5, 420), ataque=0.9, soltar=0.1), bits=5)
+    sobe = _env(tom("quadrada", 110, 440, 1.2, duty=0.25), ataque=0.9, soltar=0.1)
+    return misturar(ganho(s, 1.3), ganho(sobe, 0.2))
+
+
+def saci_aviso_travessia_b():  # o redemoinho grande subindo em volta dele: ronco e assobio longo
+    n = amostras(1.25)
+    ronco = _env(passa_baixa(ruido(1.25, semente=421), curva(120, 400, n, "exp")), ataque=0.8, soltar=0.08)
+    vento = _env(_giro(1.25, 250, 1000, 4, 422, largura=0.45), ataque=0.9, soltar=0.08)
+    fiu = _assobio([(1200, 1700), (1700, 2400)], 0.45, 0.5)
+    return misturar(ganho(ronco, 1.3), ganho(vento, 1.2), (ganho(fiu, 0.22), 0.2))
+
+
+def saci_aviso_travessia_c():
+    vento = _env(_giro(1.2, 300, 1100, 5, 423), ataque=0.9, soltar=0.1)
+    ronco = _env(ruido(1.2, passo_hz=250, semente=424), ataque=0.9, soltar=0.1)
+    return misturar(ganho(vento, 1.3), ganho(ronco, 0.4))
+
+
+def saci_travessia_a():
+    s = esmagar(_env(_giro(1.3, 900, 300, 9, 430), ataque=0.02, soltar=0.6), bits=5)
+    return misturar(ganho(s, 1.3), ganho(_env(ruido(1.3, passo_hz=500, semente=431), ataque=0.02, soltar=0.7), 0.35))
+
+
+def saci_travessia_b():  # o redemoinho grande atravessando a clareira: rajada forte que passa
+    n = amostras(1.4)
+    vento = _env(_giro(1.4, 800, 350, 7, 432, largura=0.4), ataque=0.03, soltar=0.7)
+    ronco = _env(passa_baixa(ruido(1.4, semente=433), curva(400, 120, n, "exp")), ataque=0.03, soltar=0.8)
+    folhas = [(_dec(passa_alta(ruido(0.05, semente=440 + k), 3500), 0.01), 0.05 + k * 0.09) for k in range(10)]
+    return misturar(ganho(vento, 1.4), ganho(ronco, 1.1), *[(ganho(f, 0.25), t_) for f, t_ in folhas])
+
+
+def saci_travessia_c():
+    vento = _env(_giro(1.3, 900, 400, 8, 434), ataque=0.03, soltar=0.6)
+    return misturar(ganho(vento, 1.4), (ganho(_assobio([(2200, 1500)], 0, 0.3), 0.2), 0.0))
+
+
 LOTES = {
     "1": {
         "titulo": "Interface e Curupira (movimento)",
@@ -1264,6 +1363,15 @@ LOTES = {
             ("cuca_nota_" + n.lower(), f"Nota {n} da canção de ninar",
              [lambda n=n: _nota_ninar_a(n), lambda n=n: _nota_ninar_b(n), lambda n=n: _nota_ninar_c(n)])
             for n in NOTAS_NINAR
+        ],
+    },
+    "9": {
+        "titulo": "Saci: redemoinhos da luta do treino",
+        "sons": [
+            ("saci_aviso_redemoinho", "Aviso: a mão girando e o vento juntando", [saci_aviso_redemoinho_a, saci_aviso_redemoinho_b, saci_aviso_redemoinho_c]),
+            ("saci_redemoinho", "O redemoinho pequeno saindo (com o assobio)", [saci_redemoinho_a, saci_redemoinho_b, saci_redemoinho_c]),
+            ("saci_aviso_travessia", "Aviso: o redemoinho grande subindo em volta dele", [saci_aviso_travessia_a, saci_aviso_travessia_b, saci_aviso_travessia_c]),
+            ("saci_travessia", "O redemoinho grande atravessando a clareira", [saci_travessia_a, saci_travessia_b, saci_travessia_c]),
         ],
     },
 }

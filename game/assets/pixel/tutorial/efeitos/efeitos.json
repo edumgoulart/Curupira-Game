@@ -49,5 +49,32 @@
   "tamanho": [82, 41],
   "centro": [39, 38],
   "quadros": 9
+ },
+ "redemoinho_baixo": {
+  "nome": "redemoinho_baixo",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [30, 30],
+  "centro": [15, 28],
+  "nota": "luta do Saci: rasteiro, o Curupira pula",
+  "quadros": 8
+ },
+ "redemoinho_alto": {
+  "nome": "redemoinho_alto",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [30, 36],
+  "centro": [14, 34],
+  "nota": "luta do Saci: no ar, o Curupira abaixa",
+  "quadros": 8
+ },
+ "redemoinho_puxa": {
+  "nome": "redemoinho_puxa",
+  "fps": 12,
+  "loop": true,
+  "tamanho": [58, 82],
+  "centro": [29, 80],
+  "nota": "pega o Curupira e leva de volta para a garrafa",
+  "quadros": 8
  }
 }

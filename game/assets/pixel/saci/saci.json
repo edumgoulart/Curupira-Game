@@ -1,7 +1,7 @@
 {
  "imagem": "saci.png",
- "celula": [52, 74],
- "ancora": [25, 70],
+ "celula": [68, 90],
+ "ancora": [33, 87],
  "escala_no_jogo": 4,
  "animacoes": [
   {
@@ -106,8 +106,213 @@
    "nota": "o some de trás para frente"
   },
   {
-   "nome": "idle_gorro",
+   "nome": "bravo",
    "linha": 5,
+   "quadros": 6,
+   "fps": 10,
+   "loop": true,
+   "caixa": [
+    -10,
+    -49,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -43],
+     [3, -46],
+     [3, -41],
+     [3, -43],
+     [3, -46],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "tonto",
+   "linha": 6,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -12,
+    -52,
+    19,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -43],
+     [5, -43],
+     [6, -43],
+     [5, -43],
+     [3, -43],
+     [1, -43],
+     [1, -43],
+     [1, -43]
+    ]
+   },
+   "nota": "luta perdida (é a \"derrota\" do chefe) e a fala do fim"
+  },
+  {
+   "nome": "dano",
+   "linha": 7,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -10,
+    -48,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -45],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_baixo",
+   "linha": 8,
+   "quadros": 8,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -10,
+    -43,
+    28,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40]
+    ]
+   },
+   "nota": "segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "joga_baixo",
+   "linha": 9,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -9,
+    -46,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [4, -41],
+     [4, -41],
+     [4, -43],
+     [4, -43]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_alto",
+   "linha": 10,
+   "quadros": 8,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -10,
+    -60,
+    33,
+    -1
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46]
+    ]
+   },
+   "nota": "segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "joga_alto",
+   "linha": 11,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -9,
+    -49,
+    15,
+    1
+   ],
+   "pontos": {
+    "cabeca": [
+     [4, -46],
+     [4, -46],
+     [4, -44],
+     [4, -44]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_travessia",
+   "linha": 12,
+   "quadros": 10,
+   "fps": 14,
+   "loop": false,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ],
+   "nota": "o redemoinho sobe em volta; segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "travessia",
+   "linha": 13,
+   "quadros": 6,
+   "fps": 16,
+   "loop": true,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ],
+   "nota": "girando dentro do redemoinho; o jogo leva ele de um lado ao outro"
+  },
+  {
+   "nome": "fim_travessia",
+   "linha": 14,
+   "quadros": 10,
+   "fps": 14,
+   "loop": false,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ]
+  },
+  {
+   "nome": "idle_gorro",
+   "linha": 15,
    "quadros": 8,
    "fps": 8,
    "loop": true,
@@ -132,7 +337,7 @@
   },
   {
    "nome": "falar_gorro",
-   "linha": 6,
+   "linha": 16,
    "quadros": 8,
    "fps": 8,
    "loop": true,
@@ -157,7 +362,7 @@
   },
   {
    "nome": "acenar_gorro",
-   "linha": 7,
+   "linha": 17,
    "quadros": 6,
    "fps": 10,
    "loop": true,
@@ -180,7 +385,7 @@
   },
   {
    "nome": "some_gorro",
-   "linha": 8,
+   "linha": 18,
    "quadros": 12,
    "fps": 16,
    "loop": false,
@@ -194,7 +399,7 @@
   },
   {
    "nome": "aparece_gorro",
-   "linha": 9,
+   "linha": 19,
    "quadros": 12,
    "fps": 16,
    "loop": false,
@@ -205,6 +410,211 @@
     2
    ],
    "nota": "o some de trás para frente"
+  },
+  {
+   "nome": "bravo_gorro",
+   "linha": 20,
+   "quadros": 6,
+   "fps": 10,
+   "loop": true,
+   "caixa": [
+    -15,
+    -58,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -43],
+     [3, -46],
+     [3, -41],
+     [3, -43],
+     [3, -46],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "tonto_gorro",
+   "linha": 21,
+   "quadros": 8,
+   "fps": 8,
+   "loop": true,
+   "caixa": [
+    -17,
+    -55,
+    19,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -43],
+     [5, -43],
+     [6, -43],
+     [5, -43],
+     [3, -43],
+     [1, -43],
+     [1, -43],
+     [1, -43]
+    ]
+   },
+   "nota": "luta perdida (é a \"derrota\" do chefe) e a fala do fim"
+  },
+  {
+   "nome": "dano_gorro",
+   "linha": 22,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -15,
+    -57,
+    14,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -41],
+     [3, -45],
+     [3, -45],
+     [3, -41]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_baixo_gorro",
+   "linha": 23,
+   "quadros": 8,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -15,
+    -52,
+    28,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40],
+     [3, -40]
+    ]
+   },
+   "nota": "segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "joga_baixo_gorro",
+   "linha": 24,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -14,
+    -55,
+    15,
+    2
+   ],
+   "pontos": {
+    "cabeca": [
+     [4, -41],
+     [4, -41],
+     [4, -43],
+     [4, -43]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_alto_gorro",
+   "linha": 25,
+   "quadros": 8,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -16,
+    -60,
+    33,
+    -1
+   ],
+   "pontos": {
+    "cabeca": [
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46],
+     [3, -46]
+    ]
+   },
+   "nota": "segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "joga_alto_gorro",
+   "linha": 26,
+   "quadros": 4,
+   "fps": 12,
+   "loop": false,
+   "caixa": [
+    -15,
+    -58,
+    15,
+    1
+   ],
+   "pontos": {
+    "cabeca": [
+     [4, -46],
+     [4, -46],
+     [4, -44],
+     [4, -44]
+    ]
+   }
+  },
+  {
+   "nome": "aviso_travessia_gorro",
+   "linha": 27,
+   "quadros": 10,
+   "fps": 14,
+   "loop": false,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ],
+   "nota": "o redemoinho sobe em volta; segura o último quadro até o fim do aviso"
+  },
+  {
+   "nome": "travessia_gorro",
+   "linha": 28,
+   "quadros": 6,
+   "fps": 16,
+   "loop": true,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ],
+   "nota": "girando dentro do redemoinho; o jogo leva ele de um lado ao outro"
+  },
+  {
+   "nome": "fim_travessia_gorro",
+   "linha": 29,
+   "quadros": 10,
+   "fps": 14,
+   "loop": false,
+   "caixa": [
+    -32,
+    -86,
+    32,
+    2
+   ]
   }
  ]
 }

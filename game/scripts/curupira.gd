@@ -281,6 +281,24 @@ func _atualizar_invencibilidade(delta: float) -> void:
 		sprite.visible = true
 
 
+## Volta inteiro, parado e sem a invencibilidade de depois do golpe (o treino do Saci usa ao
+## mandar ele de volta para o começo da lição e ao recomeçar a luta com o Saci). Sem isto ele
+## voltava piscando e atravessava o espinheiro andando.
+func recomecar() -> void:
+	estado = Estado.PARADO
+	velocity = Vector2.ZERO
+	_tempo_invencivel = 0.0
+	_tempo_dano = 0.0
+	_tempo_dash = 0.0
+	_tempo_encanto = 0.0
+	_tempo_especial = 0.0
+	_usar_formas(false)
+	sprite.visible = true
+	vida.configurar(dados_vida.golpes)
+	hurtbox.ligada = true
+	_tocar(&"idle")
+
+
 func _ao_zerar_vida() -> void:
 	estado = Estado.DERROTADO
 	_tempo_invencivel = 0.0

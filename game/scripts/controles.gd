@@ -48,6 +48,7 @@ const ICONE_DIRECIONAL: Dictionary = {
 const COMBINADAS: Dictionary = {
 	"mover": {"acoes": ["move_left", "move_right"], "controle": "dpad_lados", "junta": ""},
 	"diagonal": {"acoes": ["aim_up", "move_right"], "controle": "dpad_cima_direita", "junta": "+"},
+	"diagonal_baixo": {"acoes": ["crouch", "move_right"], "controle": "dpad_baixo_direita", "junta": "+"},
 }
 ## Apelidos usados nos textos.
 const APELIDOS: Dictionary = {"confirmar": "jump", "voltar": "ui_cancel"}
@@ -99,7 +100,7 @@ static func familia_pelo_nome(nome: String) -> String:
 ## Troca os {acao} do texto pelos ícones (BBCode para RichTextLabel). escala = quantas vezes
 ## ampliar o ícone; use a mesma da fonte (tamanho da fonte / 12) para os pixels baterem.
 ## Ex.: "{jump} pular" -> "[img=39x39]res://.../xbox_0.png[/img] pular".
-## Aceita ações do Input Map, as combinadas (mover, diagonal) e os apelidos (confirmar, voltar).
+## Aceita ações do Input Map, as combinadas (mover, diagonal, diagonal_baixo) e os apelidos (confirmar, voltar).
 func bbcode(modelo: String, escala: int = 3) -> String:
 	var saida: String = ""
 	var i: int = 0

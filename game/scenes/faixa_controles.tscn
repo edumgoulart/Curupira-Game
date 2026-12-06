@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" uid="uid://0ukwsfegmodb" path="res://dados/tema_menus.tres" id="t_tema"]
+[ext_resource type="Script" uid="uid://ubvj7u3ve0dy" path="res://scripts/dica_botoes.gd" id="t_dica"]
+
+[node name="FaixaControles" type="PanelContainer"]
+texture_filter = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_top = -108.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("t_tema")
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 8
+
+[node name="Botoes" type="RichTextLabel" parent="Margem"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 36
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+script = ExtResource("t_dica")
+modelo = "{mover} andar    {jump} pular    {attack_basic} atirar    {attack_special} especial    {dash} dash    {aim_lock} travar mira"

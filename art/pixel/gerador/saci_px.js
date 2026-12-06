@@ -35,6 +35,11 @@ EXPR.saci = { boca: 'convencido', sob: { ang: -12, dy: -0.03 } };
 EXPR.saci_oba = { boca: 'oba', sob: { ang: -12, dy: -0.03 } };
 EXPR.saci_o = { boca: 'o', sob: { ang: -12, dy: -0.03 } };
 EXPR.saci_rindo = { olho: 'feliz', boca: 'risada', sob: { ang: -14, dy: -0.06 }, rubor: true };
+// bravo (quem deixou garrafa inteira), maroto (avisos da luta), susto (levou tiro) e tonto (perdeu)
+EXPR.saci_bravo = { sup: 0.36, supAng: 24, pupila: 0.8, boca: 'dentes', sob: { ang: 30, dy: 0.08, curva: -0.01, grossa: 1.3 }, veia: true };
+EXPR.saci_maroto = { sup: 0.3, supAng: 10, pupila: 0.9, boca: 'convencido', sob: { ang: 16, dy: 0.04, curva: 0.01, grossa: 1.15 } };
+EXPR.saci_susto = { olho: 'arregalado', pupila: 0.7, boca: 'o', sob: { ang: -6, dy: -0.12, curva: 0.08 } };
+EXPR.saci_tonto = { olho: 'espiral', boca: 'tonto', sob: { ang: -10, dy: -0.04, curva: 0.05 }, estrelas: true };
 
 // pose parada: pulando num pé só, devagar (t em segundos; um pulinho a cada 0,5 s)
 function saciBase(t) {
@@ -117,7 +122,7 @@ function calcaoSaciPx(cam, q) {
    e o gorro. Desenha com o pé em (R.X, R.Y). */
 function saciPose(R, t) {
   const U = 1 / SM, sobe = R.pulo * U, aperta = R.aperta ? 1 : 0;
-  const q0 = pt(0, -51 + aperta * 6 - sobe), inc = 4, o = ombrosDe(q0, inc);
+  const q0 = pt(R.dx || 0, -51 + aperta * 6 + (R.agacha || 0) - sobe), inc = 4 + (R.inclina || 0), o = ombrosDe(q0, inc);
   const W = d => soma(q0, rot(d, inc));
   const pes = [pe(2, -sobe, sobe > 2 ? 12 : 0), pe(2, -sobe, sobe > 2 ? 12 : 0)];
   let maos = [pendura(o.longe, -0.15, 40), pendura(o.perto, 0.25, 40)], forma = ['punho', 'punho'], cot = [1, 1];
@@ -125,10 +130,21 @@ function saciPose(R, t) {
   if (R.braco === 'fala') { const g = Math.sin(t * 7) * 4; maos[1] = soma(o.perto, pt(34, 12 + g)); forma = ['punho', 'palma']; cot = [1, -1]; }
   if (R.braco === 'aceno') { const g = Math.sin(t * 14) * 6; maos[1] = soma(o.perto, pt(45, -6 + g)); forma = ['punho', 'palma']; cot = [1, -1]; }
   if (R.braco === 'aponta') { maos[1] = soma(o.perto, pt(42, -2)); cot = [1, -1]; }
+  // luta: mão girando o redemoinho perto do chão, erguida, apontando para baixo; as duas na cintura
+  // (bravo) e os braços balançando moles (tonto)
+  if (R.braco === 'gira_baixo') { const a = t * 20; maos[1] = soma(o.perto, pt(30 + Math.cos(a) * 3, 32 + Math.sin(a) * 2)); forma = ['punho', 'palma']; cot = [1, -1]; }
+  if (R.braco === 'gira_alto') { const a = t * 20; maos[1] = soma(o.perto, pt(36 + Math.cos(a) * 3, -10 + Math.sin(a) * 2)); forma = ['punho', 'palma']; cot = [1, -1]; }
+  if (R.braco === 'aponta_baixo') { maos[1] = soma(o.perto, pt(40, 20)); forma = ['punho', 'palma']; cot = [1, -1]; }
+  if (R.braco === 'aponta_reto') { maos[1] = soma(o.perto, pt(44, -4)); forma = ['punho', 'palma']; cot = [1, -1]; }
+  if (R.braco === 'cintura2') { maos = [W(pt(-8, -5)), W(pt(9, -5))]; cot = [-1, -1]; }
+  if (R.braco === 'mole') { const g = Math.sin(t * 5); maos = [pendura(o.longe, -0.3 + g * 0.25, 40), pendura(o.perto, 0.35 - g * 0.25, 40)]; }
+  if (R.braco === 'susto') { maos = [soma(o.longe, pt(-8, -30)), soma(o.perto, pt(14, -32))]; forma = ['palma', 'palma']; cot = [1, -1]; }
+  if (R.braco === 'abre') { maos = [soma(o.longe, pt(-40, -6)), soma(o.perto, pt(40, -6))]; forma = ['palma', 'palma']; cot = [1, -1]; }
   let ex = 'saci';
   if (R.olho === 'feliz') ex = 'saci_rindo';
   else if (R.fala > 0.5) ex = 'saci_oba';
   else if (R.fala > 0) ex = 'saci_o';
+  if (R.cara) ex = R.cara;
   return { quadril: q0, inclina: inc, pes, maos, formaMao: forma, cotovelo: cot, cabeca: { dy: aperta * 2 }, ex, olhar: R.olhar || 0 };
 }
 function saciPx(cam, R, t) {
@@ -213,7 +229,7 @@ function espelharSaci(cam, X) {
 
 // redemoinho de poeira e folhas em volta de (X, Y): forca 0..1 é a altura e a largura do funil;
 // parte 'tras' ou 'frente' (o Saci fica no meio)
-function redemoinhoSaciPx(cam, X, Y, t, forca, parte) {
+function redemoinhoSaciPx(cam, X, Y, t, forca, parte, poeira = true, cheio = 0.55) {
   if (forca <= 0) return;
   const H = Math.round(64 * forca);
   for (let k = 0; k < H; k++) {
@@ -222,7 +238,7 @@ function redemoinhoSaciPx(cam, X, Y, t, forca, parte) {
     for (let i = 0; i < n; i++) {
       const a = giro + i / n * TAU, frente = Math.sin(a) > 0;
       if ((parte === 'frente') !== frente) continue;
-      if (hash(i * 7.3 + k * 1.7 + Math.floor(t * 12)) > 0.55) continue;
+      if (hash(i * 7.3 + k * 1.7 + Math.floor(t * 12)) > cheio) continue;
       const x = X + Math.cos(a) * r, yy = y + Math.sin(a) * r * 0.22;
       const cor = hash(i + k * 3.1) > 0.92 ? PSA.folha : frente ? (k % 5 === 0 ? PSA.poeiraL : PSA.poeira) : PSA.poeiraS;
       cam.set(x, yy, cor);
@@ -234,7 +250,12 @@ function redemoinhoSaciPx(cam, X, Y, t, forca, parte) {
     cam.carimbo(['fF', 'Ff'], Math.round(X + Math.cos(a) * r), Math.round(Y - k), { f: PSA.folha, F: PSA.folhaS });
   }
   // poeira levantando no chão
-  for (let i = -10; i <= 10; i++) if (hash(i * 3.3 + Math.floor(t * 10)) < 0.5 * forca) cam.set(X + i * (1 + forca), Y - (Math.abs(i) < 4 ? 1 : 0), PSA.poeiraS);
+  if (poeira) for (let i = -10; i <= 10; i++) if (hash(i * 3.3 + Math.floor(t * 10)) < 0.5 * forca) cam.set(X + i * (1 + forca), Y - (Math.abs(i) < 4 ? 1 : 0), PSA.poeiraS);
+}
+// o redemoinho inteiro (atrás e na frente) num quadro só: os da luta e o que pega o Curupira
+function redemoinhoInteiroPx(cam, X, Y, t, forca, poeira = true, cheio = 0.55) {
+  redemoinhoSaciPx(cam, X, Y, t, forca, 'tras', poeira, cheio);
+  redemoinhoSaciPx(cam, X, Y, t, forca, 'frente', poeira, cheio);
 }
 
 // some (u de 0 a 1): o redemoinho sobe em volta, o Saci gira e some dentro dele, e o funil vai
@@ -282,6 +303,47 @@ function exportarSaci() {
     const some = Array.from({ length: 12 }, (_, k) => { const u = k / 11, t = k / 16, cam = nova(); saciRedemoinhoPx(cam, { ...saciBase(0), gorro }, t, u); return { cam }; });
     anims.push({ nome: 'some' + suf, fps: 16, loop: false, quadros: some, nota: 'redemoinho sobe, o Saci gira e some; o último quadro fica vazio' });
     anims.push({ nome: 'aparece' + suf, fps: 16, loop: false, quadros: some.slice().reverse(), nota: 'o some de trás para frente' });
+    // bravo: as duas mãos na cintura, batendo o pé (pulinhos curtos e duros)
+    anims.push({ nome: 'bravo' + suf, fps: 10, loop: true, quadros: Array.from({ length: 6 }, (_, k) => { const t = k / 10; return quadro({ ...saciBase(0), gorro, braco: 'cintura2', cara: 'saci_bravo', pulo: [0, 3, 0, 0, 3, 0][k], aperta: k % 3 === 2 ? 1 : 0 }, t); }) });
+    // tonto (perdeu a luta): balança de um lado para o outro, braços moles, estrelinhas
+    const tonto = Array.from({ length: 8 }, (_, k) => { const t = k / 8; return quadro({ ...saciBase(0), gorro, braco: 'mole', cara: 'saci_tonto', pulo: 0, aperta: 0, dx: Math.round(Math.sin(k / 8 * TAU) * 2), inclina: Math.sin(k / 8 * TAU) * 6 }, t); });
+    anims.push({ nome: 'tonto' + suf, fps: 8, loop: true, quadros: tonto, nota: 'luta perdida (é a "derrota" do chefe) e a fala do fim' });
+    // susto ao levar tiro, parado entre ataques
+    anims.push({ nome: 'dano' + suf, fps: 12, loop: false, quadros: [0, 1, 1, 0].map((s2, k) => quadro({ ...saciBase(0), gorro, braco: 'susto', cara: 'saci_susto', pulo: s2 * 4, dx: -s2 }, k / 12)) });
+    // redemoinho rasteiro: agacha e gira a mão perto do chão, com um redemoinho pequeno crescendo
+    // na frente, e aponta para baixo quando joga (o redemoinho sai dali, rente ao chão)
+    const N_AVISO = 8;
+    anims.push({ nome: 'aviso_baixo' + suf, fps: 12, loop: false, quadros: Array.from({ length: N_AVISO }, (_, k) => {
+      const t = k / 12, u = k / (N_AVISO - 1), cam = nova();
+      const r = saciPx(cam, { ...saciBase(0), gorro, braco: 'gira_baixo', cara: 'saci_maroto', pulo: 0, aperta: 1, agacha: 4 }, t);
+      redemoinhoInteiroPx(cam, 240 + 16, CHAO_PX, t, mix(0.1, 0.36, u));
+      return { cam, pontos: { cabeca: r.cabeca } };
+    }), nota: 'segura o último quadro até o fim do aviso' });
+    anims.push({ nome: 'joga_baixo' + suf, fps: 12, loop: false, quadros: [0, 1, 2, 3].map(k => quadro({ ...saciBase(0), gorro, braco: 'aponta_baixo', cara: 'saci_maroto', pulo: 0, aperta: k < 2 ? 1 : 0, dx: k < 2 ? 2 : 1 }, k / 12)) });
+    // redemoinho alto: na ponta do pé, gira a mão na altura do peito com o redemoinho crescendo no
+    // ar na frente dele, e joga reto
+    anims.push({ nome: 'aviso_alto' + suf, fps: 12, loop: false, quadros: Array.from({ length: N_AVISO }, (_, k) => {
+      const t = k / 12, u = k / (N_AVISO - 1), cam = nova();
+      const r = saciPx(cam, { ...saciBase(0), gorro, braco: 'gira_alto', cara: 'saci_maroto', pulo: 3, aperta: 0 }, t);
+      redemoinhoInteiroPx(cam, 240 + 20, CHAO_PX - 30, t, mix(0.12, 0.46, u), false);
+      return { cam, pontos: { cabeca: r.cabeca } };
+    }), nota: 'segura o último quadro até o fim do aviso' });
+    anims.push({ nome: 'joga_alto' + suf, fps: 12, loop: false, quadros: [0, 1, 2, 3].map(k => quadro({ ...saciBase(0), gorro, braco: 'aponta_reto', cara: 'saci_maroto', pulo: k < 2 ? 3 : 1, aperta: 0, dx: k < 2 ? 2 : 1 }, k / 12)) });
+    // travessia: abre os braços e o redemoinho grande sobe em volta dele (aviso); depois gira lá
+    // dentro, atravessando a arena (laço); no fim o redemoinho baixa e ele para
+    const FORCA_TRAVESSIA = 1.25;
+    const giroSaci = (t, forca, k, girando) => {
+      const cam = nova(), base = { ...saciBase(0), gorro, braco: 'abre', cara: 'saci_rindo', olho: 'feliz', pulo: 4, aperta: 0 };
+      redemoinhoSaciPx(cam, 240, CHAO_PX, t, forca, 'tras');
+      const l = nova(); saciPx(l, base, t);
+      cam.colar(girando && k % 2 ? espelharSaci(l, 240) : l);
+      redemoinhoSaciPx(cam, 240, CHAO_PX, t, forca, 'frente');
+      return { cam };
+    };
+    const avisoTrav = Array.from({ length: 10 }, (_, k) => giroSaci(k / 16, FORCA_TRAVESSIA * suave(k / 9), k, k > 4));
+    anims.push({ nome: 'aviso_travessia' + suf, fps: 14, loop: false, quadros: avisoTrav, nota: 'o redemoinho sobe em volta; segura o último quadro até o fim do aviso' });
+    anims.push({ nome: 'travessia' + suf, fps: 16, loop: true, quadros: Array.from({ length: 6 }, (_, k) => giroSaci(k / 16, FORCA_TRAVESSIA, k, true)), nota: 'girando dentro do redemoinho; o jogo leva ele de um lado ao outro' });
+    anims.push({ nome: 'fim_travessia' + suf, fps: 14, loop: false, quadros: avisoTrav.slice().reverse() });
   }
   montarFolha('saci', ancora, anims);
 }

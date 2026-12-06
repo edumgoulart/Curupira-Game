@@ -124,8 +124,9 @@ var _timer_lentidao: Timer
 
 
 func _ready() -> void:
-	if dados:
-		Audio.tocar_trilha(TRILHA_DA_LUTA.get(dados.id_progresso, &""))
+	# Sem trilha própria (o Saci do treino) continua a música que já estava tocando.
+	if dados and TRILHA_DA_LUTA.has(dados.id_progresso):
+		Audio.tocar_trilha(TRILHA_DA_LUTA[dados.id_progresso])
 	add_to_group("chefes")  # o Feitiço Perseguidor procura alvos neste grupo
 	hurtbox.golpe_recebido.connect(take_damage)
 	hurtbox.efeito_recebido.connect(_ao_receber_efeito)

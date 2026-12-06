@@ -92,13 +92,23 @@ const PREDIO = {
 // o caldeirão fica no fundo da floresta da Cuca: não tem trilha até ele, o Curupira acha pela luz verde
 const CALDEIRAO = pt(232, 196);
 // onde cada área começa (o jogo mostra o nome e abre o painel), e onde o Curupira volta depois da luta
+// Os raios são largos (pedido do Eduardo: "um bom raio em volta"), para não ter que achar o ponto
+// exato. O da Cuca é menor porque a Cuca libertada fica logo ao lado e precisa sobrar lugar para
+// conversar com ela.
 const ENTRADAS = {
-  mula: { centro: pt(286, 691), raio: 22, volta: pt(369, 663) },
-  cuca: { centro: pt(CALDEIRAO.x, CALDEIRAO.y + 14), raio: 22, volta: pt(CALDEIRAO.x, CALDEIRAO.y + 40) },
+  mula: { centro: pt(286, 691), raio: 44, volta: pt(369, 663) },
+  cuca: { centro: pt(CALDEIRAO.x, CALDEIRAO.y + 14), raio: 34, volta: pt(CALDEIRAO.x, CALDEIRAO.y + 40) },
   // a do Boto pega a ponta da praia inteira, até o bico entre os dois rios (pedido do Eduardo)
-  boto: { centro: pt(1192, 584), raio: 38, volta: pt(1104, 638) },
-  maquina: { centro: pt(1230, 282), raio: 20, volta: pt(1230, 312) }
+  boto: { centro: pt(1192, 584), raio: 44, volta: pt(1104, 638) },
+  maquina: { centro: pt(1230, 282), raio: 28, volta: pt(1230, 312) }
 };
+// placa de entrada de cada arena (pedido do Eduardo): uma tábua grande em dois postes com o desenho
+// do ser, ao lado do ponto de entrada. A Máquina não tem: a entrada é a porta do prédio.
+const PLACAS_ENTRADA = [
+  { id: 'mula', pos: pt(266, 678), icone: 'fogo' },
+  { id: 'cuca', pos: pt(CALDEIRAO.x + 22, CALDEIRAO.y + 18), icone: 'caldeirao' },
+  { id: 'boto', pos: pt(1172, 592), icone: 'boto' }
+];
 const PORTAO = { retangulo: [CERCA.portao[0], CERCA.y - 8, CERCA.portao[1], CERCA.y + 3], aviso: pt(1230, 356), raio: 40 };
 // perto da OGIREP a câmera sobe um pouco, para a torre caber na tela (o jogo soma o desvio à
 // posição do Curupira dentro do retângulo e vai soltando na borda, em "borda" px)
@@ -882,6 +892,28 @@ function placaDirecaoMapa(cam, x, y, dir, icone) {
   const I = ICONES_PLACA[icone], wI = I.px[0].length, hI = I.px.length;
   const meio = (X(0) + X(W - 1)) / 2;
   p.carimbo(I.px, Math.round(meio - wI / 2 + 0.5), topo + Math.round((H - hI) / 2), I.cores);
+  cam.colar(p.contornar(CONTORNO_MAPA));
+}
+// placa de entrada da arena: tábua larga em dois postes, com moldura escura e o desenho do ser em
+// dobro (lido de longe), e duas tochas nos postes, que piscam (é a "porta" da luta)
+function placaEntradaMapa(cam, x, y, icone, t) {
+  const p = new Camada(cam.W, cam.H), W = 24, H = 20, topo = y - 34, x0 = x - W / 2;
+  for (const px of [x0 + 2, x0 + W - 4]) for (let yy = topo + 4; yy <= y; yy++) { p.set(px, yy, '#7A4A28'); p.set(px + 1, yy, '#5A341C'); }
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const borda = i === 0 || j === 0 || i === W - 1 || j === H - 1, moldura = i === 1 || j === 1 || i === W - 2 || j === H - 2;
+    const cor = borda ? '#5A341C' : moldura ? (j === 1 ? '#D8A26A' : '#7A4A28') : (i * 5 + j * 3) % 13 === 0 ? '#966434' : j % 5 === 0 ? '#9A6838' : '#B07C44';
+    p.set(x0 + i, topo + j, cor);
+  }
+  for (const [i, j] of [[2, 2], [W - 3, 2], [2, H - 3], [W - 3, H - 3]]) p.set(x0 + i, topo + j, '#E8E0C8');   // pregos
+  const I = ICONES_PLACA[icone], wI = I.px[0].length * 2, hI = I.px.length * 2;
+  carimbo2(p, I.px, Math.round(x - wI / 2), topo + Math.round((H - hI) / 2), I.cores);
+  // tochas em cima dos postes
+  for (const [k, px] of [[0, x0 + 2], [1, x0 + W - 4]]) {
+    const fase = voltaM(t, 1) * TAU + k * 2.1, alto = 3 + Math.round(1 + Math.sin(fase * 2));
+    p.set(px, topo - 1, '#3A2416'); p.set(px + 1, topo - 1, '#3A2416');
+    for (let j = 0; j < alto; j++) { p.set(px, topo - 2 - j, j < 2 ? '#E8360E' : '#FFA82A'); p.set(px + 1, topo - 2 - j, j < alto - 1 ? '#FF6F1A' : '#FFD84A'); }
+    p.set(px + (Math.sin(fase * 3) > 0 ? 1 : 0), topo - 2 - alto, '#FFF6BF');
+  }
   cam.colar(p.contornar(CONTORNO_MAPA));
 }
 function bandeiraMapa(cam, x, y, t) {
@@ -1928,6 +1960,7 @@ function montarMapa() {
   // samaúma do Curupira, no meio da clareira, e as placas em volta dela
   objeto('samauma', SAMAUMA.x, SAMAUMA.y, (c, x, y) => samaumaMapa(c, x, y), { pe: [30, 9], sombra: [56, 12], transparente: true, caixa: [440, 270, 220, 238] });   // as peças desenham em camadas de 480×270: a caixa não passa disso (a copa sobe ~234 px, as tábuas da frente descem ~30)
   for (const pl of PLACAS) objeto('placa_' + pl.id, pl.pos.x, pl.pos.y, (c, x, y) => placaDirecaoMapa(c, x, y, pl.dir, pl.icone), { pe: [2, 1], caixa: [60, 40, 30, 32] });
+  for (const pl of PLACAS_ENTRADA) objeto('placa_entrada_' + pl.id, pl.pos.x, pl.pos.y, (c, x, y, t) => placaEntradaMapa(c, x, y, pl.icone, t), { animado: true, pe: [12, 2], caixa: [48, 48, 24, 44] });
 
   // OGIREP: a sede, a cerca, o portão, o trator e os tocos da mata derrubada.
   // A cerca dos lados vai do alto do mapa até a cerca da frente e a sede encosta nela dos dois lados:
@@ -2060,7 +2093,9 @@ function montarMapa() {
     && Math.hypot(x - CALDEIRAO.x, y - CALDEIRAO.y) > 30
     && Math.hypot(x - TRONCO_TRILHA.x, (y - TRONCO_TRILHA.y) * 1.3) > 34
     // nem a copa (uns 45 px acima do tronco) por cima da clareira e das placas
-    && naClareira(x, y) > 1.12 && naClareira(x, y - 45) > 1.3 && naClareira(x, y - 55) > 1.4 && PLACAS.every(pl => Math.hypot(pl.pos.x - x, pl.pos.y - y) > 18 && Math.hypot(pl.pos.x - x, pl.pos.y - 12 - (y - 50)) > 50);
+    && naClareira(x, y) > 1.12 && naClareira(x, y - 45) > 1.3 && naClareira(x, y - 55) > 1.4 && PLACAS.every(pl => Math.hypot(pl.pos.x - x, pl.pos.y - y) > 18 && Math.hypot(pl.pos.x - x, pl.pos.y - 12 - (y - 50)) > 50)
+    // as placas de entrada das arenas também ficam à vista (nem tronco do lado, nem copa por cima)
+    && PLACAS_ENTRADA.every(pl => Math.hypot(pl.pos.x - x, pl.pos.y - y) > 20 && Math.hypot(pl.pos.x - x, pl.pos.y - 18 - (y - 50)) > (fino ? 0 : 50));
   // pontos da copa (em relação ao pé) para ver se ela tampa a trilha
   const COPA_PONTOS = [], GALHOS_PONTOS = [];
   for (const dy of [30, 46, 62, 78, 94]) for (const dx of [-36, -18, 0, 18, 36]) if (Math.abs(dx) < 30 || (dy > 40 && dy < 90)) COPA_PONTOS.push([dx, dy]);
